@@ -122,6 +122,9 @@ mixin _$SelectTriggerSpec implements Spec<SelectTriggerSpec>, Diagnosticable {
   bool? get selectedWhileOpen;
   double? get placeholderOpacity;
   RemixSelectLabelTransition? get labelTransition;
+  StyleSpec<BoxSpec> get chip;
+  StyleSpec<TextSpec> get chipLabel;
+  StyleSpec<TextSpec> get overflowLabel;
 
   @override
   Type get type => SelectTriggerSpec;
@@ -139,6 +142,9 @@ mixin _$SelectTriggerSpec implements Spec<SelectTriggerSpec>, Diagnosticable {
     bool? selectedWhileOpen,
     double? placeholderOpacity,
     RemixSelectLabelTransition? labelTransition,
+    StyleSpec<BoxSpec>? chip,
+    StyleSpec<TextSpec>? chipLabel,
+    StyleSpec<TextSpec>? overflowLabel,
   }) {
     return SelectTriggerSpec(
       container: container ?? this.container,
@@ -152,6 +158,9 @@ mixin _$SelectTriggerSpec implements Spec<SelectTriggerSpec>, Diagnosticable {
       selectedWhileOpen: selectedWhileOpen ?? this.selectedWhileOpen,
       placeholderOpacity: placeholderOpacity ?? this.placeholderOpacity,
       labelTransition: labelTransition ?? this.labelTransition,
+      chip: chip ?? this.chip,
+      chipLabel: chipLabel ?? this.chipLabel,
+      overflowLabel: overflowLabel ?? this.overflowLabel,
     );
   }
 
@@ -189,6 +198,9 @@ mixin _$SelectTriggerSpec implements Spec<SelectTriggerSpec>, Diagnosticable {
         other?.labelTransition,
         t,
       ),
+      chip: chip.lerp(other?.chip, t),
+      chipLabel: chipLabel.lerp(other?.chipLabel, t),
+      overflowLabel: overflowLabel.lerp(other?.overflowLabel, t),
     );
   }
 
@@ -205,6 +217,9 @@ mixin _$SelectTriggerSpec implements Spec<SelectTriggerSpec>, Diagnosticable {
     selectedWhileOpen,
     placeholderOpacity,
     labelTransition,
+    chip,
+    chipLabel,
+    overflowLabel,
   ];
 
   @override
@@ -257,7 +272,10 @@ mixin _$SelectTriggerSpec implements Spec<SelectTriggerSpec>, Diagnosticable {
       ..add(DoubleProperty('indicatorAngle', indicatorAngle))
       ..add(DiagnosticsProperty('selectedWhileOpen', selectedWhileOpen))
       ..add(DoubleProperty('placeholderOpacity', placeholderOpacity))
-      ..add(DiagnosticsProperty('labelTransition', labelTransition));
+      ..add(DiagnosticsProperty('labelTransition', labelTransition))
+      ..add(DiagnosticsProperty('chip', chip))
+      ..add(DiagnosticsProperty('chipLabel', chipLabel))
+      ..add(DiagnosticsProperty('overflowLabel', overflowLabel));
   }
 }
 
@@ -1175,6 +1193,9 @@ class SelectTriggerStyler
   final Prop<bool>? $selectedWhileOpen;
   final Prop<double>? $placeholderOpacity;
   final Prop<RemixSelectLabelTransition>? $labelTransition;
+  final Prop<StyleSpec<BoxSpec>>? $chip;
+  final Prop<StyleSpec<TextSpec>>? $chipLabel;
+  final Prop<StyleSpec<TextSpec>>? $overflowLabel;
 
   const SelectTriggerStyler.create({
     Prop<StyleSpec<FlexBoxSpec>>? container,
@@ -1188,6 +1209,9 @@ class SelectTriggerStyler
     Prop<bool>? selectedWhileOpen,
     Prop<double>? placeholderOpacity,
     Prop<RemixSelectLabelTransition>? labelTransition,
+    Prop<StyleSpec<BoxSpec>>? chip,
+    Prop<StyleSpec<TextSpec>>? chipLabel,
+    Prop<StyleSpec<TextSpec>>? overflowLabel,
     super.variants,
     super.modifier,
     super.animation,
@@ -1201,7 +1225,10 @@ class SelectTriggerStyler
        $indicatorAngle = indicatorAngle,
        $selectedWhileOpen = selectedWhileOpen,
        $placeholderOpacity = placeholderOpacity,
-       $labelTransition = labelTransition;
+       $labelTransition = labelTransition,
+       $chip = chip,
+       $chipLabel = chipLabel,
+       $overflowLabel = overflowLabel;
 
   SelectTriggerStyler({
     FlexBoxStyler? container,
@@ -1215,6 +1242,9 @@ class SelectTriggerStyler
     bool? selectedWhileOpen,
     double? placeholderOpacity,
     RemixSelectLabelTransition? labelTransition,
+    BoxStyler? chip,
+    TextStyler? chipLabel,
+    TextStyler? overflowLabel,
     AnimationConfig? animation,
     WidgetModifierConfig? modifier,
     List<VariantStyle<SelectTriggerSpec>>? variants,
@@ -1230,6 +1260,9 @@ class SelectTriggerStyler
          selectedWhileOpen: Prop.maybe(selectedWhileOpen),
          placeholderOpacity: Prop.maybe(placeholderOpacity),
          labelTransition: Prop.maybe(labelTransition),
+         chip: Prop.maybeMix(chip),
+         chipLabel: Prop.maybeMix(chipLabel),
+         overflowLabel: Prop.maybeMix(overflowLabel),
          variants: variants,
          modifier: modifier,
          animation: animation,
@@ -1258,6 +1291,12 @@ class SelectTriggerStyler
   factory SelectTriggerStyler.labelTransition(
     RemixSelectLabelTransition value,
   ) => SelectTriggerStyler().labelTransition(value);
+  factory SelectTriggerStyler.chip(BoxStyler value) =>
+      SelectTriggerStyler().chip(value);
+  factory SelectTriggerStyler.chipLabel(TextStyler value) =>
+      SelectTriggerStyler().chipLabel(value);
+  factory SelectTriggerStyler.overflowLabel(TextStyler value) =>
+      SelectTriggerStyler().overflowLabel(value);
   factory SelectTriggerStyler.color(Color value) =>
       SelectTriggerStyler().color(value);
   factory SelectTriggerStyler.gradient(GradientMix value) =>
@@ -1830,6 +1869,9 @@ class SelectTriggerStyler
     'selectedWhileOpen',
     'placeholderOpacity',
     'labelTransition',
+    'chip',
+    'chipLabel',
+    'overflowLabel',
     'animation',
     'modifier',
     'variants',
@@ -1892,6 +1934,21 @@ class SelectTriggerStyler
     return merge(SelectTriggerStyler(labelTransition: value));
   }
 
+  /// Sets the chip.
+  SelectTriggerStyler chip(BoxStyler value) {
+    return merge(SelectTriggerStyler(chip: value));
+  }
+
+  /// Sets the chipLabel.
+  SelectTriggerStyler chipLabel(TextStyler value) {
+    return merge(SelectTriggerStyler(chipLabel: value));
+  }
+
+  /// Sets the overflowLabel.
+  SelectTriggerStyler overflowLabel(TextStyler value) {
+    return merge(SelectTriggerStyler(overflowLabel: value));
+  }
+
   /// Sets the animation configuration.
   @override
   SelectTriggerStyler animate(AnimationConfig value) {
@@ -1942,6 +1999,9 @@ class SelectTriggerStyler
         other?.$placeholderOpacity,
       ),
       labelTransition: MixOps.merge($labelTransition, other?.$labelTransition),
+      chip: MixOps.merge($chip, other?.$chip),
+      chipLabel: MixOps.merge($chipLabel, other?.$chipLabel),
+      overflowLabel: MixOps.merge($overflowLabel, other?.$overflowLabel),
       variants: MixOps.mergeVariants($variants, other?.$variants),
       modifier: MixOps.mergeModifier($modifier, other?.$modifier),
       animation: MixOps.mergeAnimation($animation, other?.$animation),
@@ -1963,6 +2023,9 @@ class SelectTriggerStyler
       selectedWhileOpen: MixOps.resolve(context, $selectedWhileOpen),
       placeholderOpacity: MixOps.resolve(context, $placeholderOpacity),
       labelTransition: MixOps.resolve(context, $labelTransition),
+      chip: MixOps.resolve(context, $chip),
+      chipLabel: MixOps.resolve(context, $chipLabel),
+      overflowLabel: MixOps.resolve(context, $overflowLabel),
     );
 
     return StyleSpec(
@@ -1986,7 +2049,10 @@ class SelectTriggerStyler
       ..add(DiagnosticsProperty('indicatorAngle', $indicatorAngle))
       ..add(DiagnosticsProperty('selectedWhileOpen', $selectedWhileOpen))
       ..add(DiagnosticsProperty('placeholderOpacity', $placeholderOpacity))
-      ..add(DiagnosticsProperty('labelTransition', $labelTransition));
+      ..add(DiagnosticsProperty('labelTransition', $labelTransition))
+      ..add(DiagnosticsProperty('chip', $chip))
+      ..add(DiagnosticsProperty('chipLabel', $chipLabel))
+      ..add(DiagnosticsProperty('overflowLabel', $overflowLabel));
   }
 
   @override
@@ -2002,6 +2068,9 @@ class SelectTriggerStyler
     $selectedWhileOpen,
     $placeholderOpacity,
     $labelTransition,
+    $chip,
+    $chipLabel,
+    $overflowLabel,
     $animation,
     $modifier,
     $variants,
