@@ -29,6 +29,7 @@ export 'components/icon_button.dart';
 export 'components/kbd.dart';
 export 'components/link.dart';
 export 'components/menu.dart';
+export 'components/multi_select.dart';
 export 'components/number_field.dart';
 export 'components/popover.dart';
 export 'components/progress.dart';
