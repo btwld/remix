@@ -30,7 +30,8 @@ preset also includes `base_button`, `code`, `heading`, `kbd`, `text`,
 a one-line trail of `link`s, `search_field`, a `text_field` with a search
 glyph and clear button, `rating`, a star rating over a radio group,
 `number_field`, a stepper with minus and plus controls around the value,
-`surface`, a `card` at four levels of emphasis, and `context_menu`, the
+`multi_select`, a select that keeps several picks as chips over a checked
+list, `surface`, a `card` at four levels of emphasis, and `context_menu`, the
 `menu` panel opened at the pointer.
 Vanilla also provides `range_slider`, which installs
 `slider` and generates a two-bound `<Prefix>RangeSlider`. The `data_table` item
