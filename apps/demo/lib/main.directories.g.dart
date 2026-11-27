@@ -42,14 +42,13 @@ import 'package:demo/components/icon_button.dart'
 import 'package:demo/components/kbd.dart' as _demo_components_kbd;
 import 'package:demo/components/link.dart' as _demo_components_link;
 import 'package:demo/components/menu.dart' as _demo_components_menu;
-import 'package:demo/components/number_field.dart'
-    as _demo_components_number_field;
+import 'package:demo/components/multi_select.dart'
+    as _demo_components_multi_select;
 import 'package:demo/components/popover.dart' as _demo_components_popover;
 import 'package:demo/components/progress.dart' as _demo_components_progress;
 import 'package:demo/components/radio.dart' as _demo_components_radio;
 import 'package:demo/components/range_calendar.dart'
     as _demo_components_range_calendar;
-import 'package:demo/components/rating.dart' as _demo_components_rating;
 import 'package:demo/components/search_field.dart'
     as _demo_components_search_field;
 import 'package:demo/components/segmented_control.dart'
@@ -141,16 +140,16 @@ final directories = <_widgetbook.WidgetbookNode>[
         ],
       ),
       _widgetbook.WidgetbookComponent(
-        name: 'FortalNumberField',
+        name: 'FortalMultiSelect<Object>',
         useCases: [
           _widgetbook.WidgetbookUseCase(
             name: 'Catalog',
             builder:
-                _demo_components_number_field.buildNumberFieldCatalogUseCase,
+                _demo_components_multi_select.buildMultiSelectCatalogUseCase,
           ),
           _widgetbook.WidgetbookUseCase(
-            name: 'Number Field Component',
-            builder: _demo_components_number_field.buildNumberFieldUseCase,
+            name: 'Multi Select Component',
+            builder: _demo_components_multi_select.buildMultiSelectUseCase,
           ),
         ],
       ),
@@ -486,19 +485,6 @@ final directories = <_widgetbook.WidgetbookNode>[
           _widgetbook.WidgetbookUseCase(
             name: 'Range catalog',
             builder: _demo_components_slider.buildRangeSliderCatalogUseCase,
-          ),
-        ],
-      ),
-      _widgetbook.WidgetbookComponent(
-        name: 'RemixRating',
-        useCases: [
-          _widgetbook.WidgetbookUseCase(
-            name: 'Catalog',
-            builder: _demo_components_rating.buildRatingCatalogUseCase,
-          ),
-          _widgetbook.WidgetbookUseCase(
-            name: 'Rating Component',
-            builder: _demo_components_rating.buildRatingUseCase,
           ),
         ],
       ),
