@@ -91,7 +91,7 @@ class UiTabView extends StatelessWidget {
     required this.child,
     this.maintainState = true,
     this.transitionBuilder = uiTabViewTransition,
-    this.animationStyle = uiTabViewAnimation,
+    this.animationStyle = uiTabViewAnimationStyle,
   });
 
   final TabViewStyler style;
@@ -121,7 +121,7 @@ class UiTabView extends StatelessWidget {
 
 /// The timing [uiTabViewTransition] expects: the incoming panel's spring
 /// forward and 100ms back, both linear because the builder applies the eases.
-const uiTabViewAnimation = AnimationStyle(
+const uiTabViewAnimationStyle = AnimationStyle(
   curve: Curves.linear,
   duration: _panelEnter,
   reverseCurve: Curves.linear,
