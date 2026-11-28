@@ -1,29 +1,32 @@
-import 'package:flutter/widgets.dart';
-import 'package:mix_annotations/mix_annotations.dart';
-import 'package:remix/remix.dart';
+import 'dart:math' as math;
 
+import 'package:flutter/widgets.dart';
+import 'package:remix/remix.dart';
+import 'package:remix_ui_icons/remix_ui_icons.dart';
+
+import '../motion/motion.dart';
+import '../theme/computed.dart' show mixOklabPremultiplied;
 import '../theme/theme.dart';
 import 'checkbox.dart';
 import 'icon_button.dart';
 import 'select.dart';
 
-part 'data_table.g.dart';
-
 /// The sizes a data table comes in. Pixel values are at 100% theme scaling.
 enum UiDataTableSize {
-  /// 8px cell padding and 14px text, in rows at least 40px tall.
+  /// 12px cell padding and 12px text, a 40px header and 44px rows.
   size1,
 
-  /// 12px cell padding and 14px text, in rows at least 48px tall. The default.
+  /// 16px cell padding and 13px text, a 44px header and 52px rows. The
+  /// default.
   size2,
 
-  /// 16px by 12px cell padding and 16px text, in rows at least 48px tall.
+  /// 20px cell padding and 15px text, a 48px header and 60px rows.
   size3,
 }
 
 /// The looks a data table comes in.
 enum UiDataTableVariant {
-  /// A panel with a 1px frame and a tinted header.
+  /// A surface panel inside a 1px frame with a 14px corner. The default.
   surface,
 
   /// No panel or frame: rows on the page.
@@ -31,46 +34,55 @@ enum UiDataTableVariant {
 }
 
 typedef _Scale = ({
-  double paddingX,
-  double paddingY,
-  double minHeight,
+  double padding,
+  double headerHeight,
+  double rowHeight,
   double sortIconSize,
-  Radius radius,
   TextStyleToken text,
 });
 
 /// The Fortal DataTable recipe.
 ///
-/// It reads top to bottom: the cells, rows, footer and the controls inside
-/// them at the size, then the variant's panel.
-@MixWidget(target: RemixDataTable.new)
+/// It reads top to bottom: the cells, rows, sort arrow and footer at the
+/// size, then the variant's panel.
+///
+/// Header labels are muted and medium; a hovered or focused sortable header
+/// darkens and shows a faint arrow. The sorted column is tinted from header to
+/// last row, its header reads in ink and its arrow turns a half turn for a
+/// descending sort. Rows fill faintly on hover and with the accent when
+/// selected, easing over 200ms. The theme's high contrast lifts the muted
+/// labels to gray 11 and the frame and rules to gray 10.
 DataTableStyler uiDataTableStyle({
   UiDataTableSize size = .size2,
-  UiDataTableVariant variant = .ghost,
+  UiDataTableVariant variant = .surface,
   DataTableStyler style = const DataTableStyler.create(),
 }) {
   final metrics = _scale(size);
 
   return _base(metrics)
       .merge(switch (variant) {
-        .surface => _surface(metrics.radius),
+        .surface => _surface(),
         .ghost => DataTableStyler().color(const Color(0x00000000)),
       })
       .merge(style);
 }
 
-/// The cells, rows, footer and controls every data table shares.
+/// The cells, rows, sort arrow, footer and controls every data table shares.
 DataTableStyler _base(_Scale metrics) => DataTableStyler()
     .cellText(TextStyler(style: metrics.text.mix()).color(UiTokens.gray12()))
     .headerLabel(
-      TextStyler(
-        style: metrics.text.mix(),
-      ).fontWeight(UiTokens.fontWeightBold()).color(UiTokens.gray12()),
+      TextStyler(style: metrics.text.mix())
+          .fontWeight(UiTokens.fontWeightMedium())
+          .color(_mutedInk())
+          // A sortable header under the pointer or keyboard focus darkens.
+          .onHovered(TextStyler().color(UiTokens.gray12()))
+          .onFocused(TextStyler().color(UiTokens.gray12()))
+          .animate(_fast),
     )
     .footerLabel(
       TextStyler(
-        style: UiTokens.text1.mix(),
-      ).fontWeight(UiTokens.fontWeightRegular()).color(UiTokens.gray11()),
+        style: UiTokens.text2.mix(),
+      ).fontWeight(UiTokens.fontWeightRegular()).color(_mutedInk()),
     )
     .headerCell(
       _cell(metrics)
@@ -84,21 +96,44 @@ DataTableStyler _base(_Scale metrics) => DataTableStyler()
     )
     .bodyCell(_cell(metrics))
     .selectionCell(BoxStyler().alignment(Alignment.center))
-    .headerMinHeight(metrics.minHeight)
-    .rowMinHeight(metrics.minHeight)
-    .selectionColumnWidth(UiTokens.space8())
-    .sortIconSpacing(UiTokens.space1())
-    .sortIcon(IconStyler(color: UiTokens.gray11(), size: metrics.sortIconSize))
-    .headerRow(_rowDivider())
+    .headerMinHeight(metrics.headerHeight)
+    .rowMinHeight(metrics.rowHeight)
+    .selectionColumnWidth(_selectionColumn())
+    .sortIconSpacing(_pixels(6)())
+    .sortIconPlacement(.inward)
+    .sortIcon(
+      IconStyler(color: const Color(0x00000000), size: metrics.sortIconSize)
+          // ...and shows a faint arrow.
+          .onHovered(IconStyler(color: _hintInk()))
+          .onFocused(IconStyler(color: _hintInk()))
+          .animate(_turn),
+    )
+    .headerRow(_rule(_headerRule()))
     .bodyRow(
-      _rowDivider()
+      _rule(_bodyRule())
           .color(const Color(0x00000000))
-          // Hover and selection go beyond the upstream table. Both are pure
-          // color layers, so a row never changes geometry when either applies.
-          .onHovered(.color(UiTokens.grayA3()))
+          // Hover and selection are pure color layers, so a row never changes
+          // geometry when either applies.
+          .onHovered(.color(_hoverFill()))
           .onSelected(
-            .color(UiTokens.accentA3()).onHovered(.color(UiTokens.accentA4())),
+            .color(_selectedFill()).onHovered(.color(_selectedHover())),
+          )
+          .animate(_standard),
+    )
+    .onSorted(
+      DataTableStyler()
+          .headerCell(BoxStyler().color(_columnTint()))
+          .bodyCell(BoxStyler().color(_columnTint()))
+          .headerLabel(TextStyler().color(UiTokens.gray12()))
+          .sortIcon(
+            // The sorted arrow stays solid while its header is hovered.
+            IconStyler(color: UiTokens.gray12())
+                .onHovered(IconStyler(color: UiTokens.gray12()))
+                .onFocused(IconStyler(color: UiTokens.gray12())),
           ),
+    )
+    .onSortedDescending(
+      DataTableStyler().sortIcon(IconStyler().wrap(.rotate(radians: math.pi))),
     )
     .footer(_footer())
     .selectionCheckbox(uiCheckboxStyle(size: .size1))
@@ -107,43 +142,39 @@ DataTableStyler _base(_Scale metrics) => DataTableStyler()
 
 _Scale _scale(UiDataTableSize size) => switch (size) {
   .size1 => (
-    paddingX: UiTokens.space2(),
-    paddingY: UiTokens.space2(),
-    minHeight: UiTokens.touchTargetMin(),
+    padding: UiTokens.space3(),
+    // Sortable headers keep a full touch target.
+    headerHeight: UiTokens.touchTargetMin(),
+    rowHeight: _pixels(44)(),
     sortIconSize: UiTokens.dataTableSortIconSize1(),
-    radius: UiTokens.radius3(),
-    text: UiTokens.text2,
+    text: UiTokens.text1,
   ),
   .size2 => (
-    paddingX: UiTokens.space3(),
-    paddingY: UiTokens.space3(),
-    minHeight: UiTokens.space8(),
+    padding: UiTokens.space4(),
+    headerHeight: _pixels(44)(),
+    rowHeight: _pixels(52)(),
     sortIconSize: UiTokens.space4(),
-    radius: UiTokens.radius4(),
     text: UiTokens.text2,
   ),
   .size3 => (
-    paddingX: UiTokens.space4(),
-    paddingY: UiTokens.space3(),
-    minHeight: UiTokens.space8(),
+    padding: UiTokens.space20(),
+    headerHeight: UiTokens.space8(),
+    rowHeight: _pixels(60)(),
     sortIconSize: UiTokens.dataTableSortIconSize3(),
-    radius: UiTokens.radius4(),
     text: UiTokens.text3,
   ),
 };
 
-BoxStyler _cell(_Scale metrics) => BoxStyler()
-    .padding(.horizontal(metrics.paddingX))
-    .padding(.vertical(metrics.paddingY));
+BoxStyler _cell(_Scale metrics) =>
+    BoxStyler().padding(.horizontal(metrics.padding)).animate(_standard);
 
-BoxStyler _rowDivider() => BoxStyler().foregroundDecoration(
-  BoxDecorationMix(border: BoxBorderMix.bottom(_dividerSide())),
+BoxStyler _rule(Color color) => BoxStyler().foregroundDecoration(
+  BoxDecorationMix(
+    border: BoxBorderMix.bottom(
+      BorderSideMix(color: color, width: UiTokens.borderWidth1()),
+    ),
+  ),
 );
-
-/// The `gray-a5` 1px edge shared by the row divider and the footer's top
-/// border, so the footer reads as a continuation of the last row's divider.
-BorderSideMix _dividerSide() =>
-    BorderSideMix(color: UiTokens.grayA5(), width: UiTokens.borderWidth1());
 
 FlexBoxStyler _footer() => FlexBoxStyler()
     .direction(.horizontal)
@@ -152,24 +183,385 @@ FlexBoxStyler _footer() => FlexBoxStyler()
     .padding(.horizontal(UiTokens.space4()))
     .padding(.vertical(UiTokens.space2()))
     .foregroundDecoration(
-      BoxDecorationMix(border: BoxBorderMix.top(_dividerSide())),
+      BoxDecorationMix(
+        border: BoxBorderMix.top(
+          BorderSideMix(color: _headerRule(), width: UiTokens.borderWidth1()),
+        ),
+      ),
     );
 
-DataTableStyler _surface(Radius radius) {
-  return DataTableStyler()
-      .container(
-        uiSurfaceFrame(
-          fillColor: UiTokens.colorPanel(),
-          borderColor: UiTokens.dataTableBorder(),
-          borderWidth: UiTokens.borderWidth1(),
-          radius: radius,
-        ),
-      )
-      .containerEffects(RemixBoxEffectsMix.backdropBlur(UiTokens.panelBlur()))
-      .headerRow(.color(UiTokens.grayA2()))
-      .lastBodyRow(
-        BoxStyler().foregroundDecoration(
-          BoxDecorationMix(border: BoxBorderMix.bottom(BorderSideMix.none)),
-        ),
-      );
+DataTableStyler _surface() => DataTableStyler()
+    .container(
+      uiSurfaceFrame(
+        fillColor: UiTokens.colorSurface(),
+        borderColor: _headerRule(),
+        borderWidth: UiTokens.borderWidth1(),
+        radius: UiTokens.radius4(),
+      ),
+    )
+    .lastBodyRow(
+      BoxStyler().foregroundDecoration(
+        BoxDecorationMix(border: BoxBorderMix.bottom(BorderSideMix.none)),
+      ),
+    );
+
+const _fast = CurveAnimationConfig(
+  duration: UiMotion.fast,
+  curve: UiMotion.easeStandard,
+);
+
+const _standard = CurveAnimationConfig(
+  duration: UiMotion.standard,
+  curve: UiMotion.easeStandard,
+);
+
+const _turn = SpringAnimationConfig(spring: UiMotion.springSnappy);
+
+bool _strong(BuildContext context) => UiTheme.of(context).highContrast;
+
+/// Header labels and the footer: gray 10, or gray 11 under high contrast.
+final _mutedInk = ContextToken<Color>(
+  (context) =>
+      (_strong(context) ? UiTokens.gray11 : UiTokens.gray10).resolve(context),
+);
+
+/// The faint arrow of a hovered header: gray 10 at 60%, or gray 11 under high
+/// contrast.
+final _hintInk = ContextToken<Color>(
+  (context) => _strong(context)
+      ? UiTokens.gray11.resolve(context)
+      : UiTokens.gray10.resolve(context).withValues(alpha: 0.6),
+);
+
+/// The frame and header rule: gray 7, or gray 10 under high contrast.
+final _headerRule = ContextToken<Color>(
+  (context) =>
+      (_strong(context) ? UiTokens.gray10 : UiTokens.gray7).resolve(context),
+);
+
+/// The rule between rows: gray 6, or gray 10 under high contrast.
+final _bodyRule = ContextToken<Color>(
+  (context) =>
+      (_strong(context) ? UiTokens.gray10 : UiTokens.gray6).resolve(context),
+);
+
+/// The sorted column's tint: the foreground at the alpha that lays gray 3
+/// over the surface, so row hover and selection still show through it.
+final _columnTint = ContextToken<Color>((context) {
+  final surface = UiTokens.colorSurface.resolve(context);
+  final muted = UiTokens.gray3.resolve(context);
+  final ink = UiTokens.gray12.resolve(context);
+  final alpha = ((surface.r - muted.r) / (surface.r - ink.r)).clamp(0.0, 1.0);
+  return ink.withValues(alpha: alpha);
+});
+
+/// 3% of the foreground over the surface.
+final _hoverFill = ContextToken<Color>(
+  (context) => mixOklabPremultiplied(
+    UiTokens.colorSurface.resolve(context),
+    UiTokens.gray12.resolve(context),
+    0.03,
+  ),
+);
+
+/// 8% of the accent over the surface; 11% when hovered.
+final _selectedFill = _accentOver(0.08);
+final _selectedHover = _accentOver(0.11);
+
+ContextToken<Color> _accentOver(double amount) => ContextToken<Color>(
+  (context) => mixOklabPremultiplied(
+    UiTokens.colorSurface.resolve(context),
+    UiTokens.accent9.resolve(context),
+    amount,
+  ),
+);
+
+/// 44px, and never narrower than the touch target its checkbox needs.
+final _selectionColumn = ContextToken<double>(
+  (context) => math.max(
+    44 * UiTheme.of(context).scaling.factor,
+    UiTokens.touchTargetMin.resolve(context),
+  ),
+);
+
+/// [value] pixels at the theme's scaling. One token per value, so equal
+/// recipes stay equal.
+ContextToken<double> _pixels(double value) => _pixelTokens.putIfAbsent(
+  value,
+  () => ContextToken<double>(
+    (context) => value * UiTheme.of(context).scaling.factor,
+  ),
+);
+
+final _pixelTokens = <double, ContextToken<double>>{};
+
+/// The Fortal data table: [uiDataTableStyle] over [RemixDataTable], with
+/// one arrow for every sort state so a flipped sort turns it.
+class UiDataTable<T> extends StatelessWidget {
+  const UiDataTable({
+    super.key,
+    this.size = .size2,
+    this.variant = .surface,
+    this.style = const DataTableStyler.create(),
+    required this.rows,
+    required this.columns,
+    this.semanticLabel,
+    this.sort,
+    this.onSortChanged,
+    this.rowId,
+    this.selectedRowIds = const {},
+    this.onSelectionChanged,
+    this.totalRows,
+    this.pageIndex = 0,
+    this.pageSize = 10,
+    this.pageSizeOptions = const [10, 20, 50],
+    this.onPageChanged,
+    this.onPageSizeChanged,
+    this.minimumWidth = 0,
+    this.emptyBuilder,
+    this.footerBuilder,
+    this.labels = const RemixDataTableLabels(),
+    this.pageRangeFormatter = remixDefaultDataTablePageRangeFormatter,
+    this.sortableIcon = RemixIcons.arrowUp,
+    this.sortAscendingIcon = RemixIcons.arrowUp,
+    this.sortDescendingIcon = RemixIcons.arrowUp,
+    this.previousPageIcon,
+    this.nextPageIcon,
+  });
+
+  /// A panel with a 1px frame and a tinted header.
+  const UiDataTable.surface({
+    super.key,
+    this.size = .size2,
+    this.style = const DataTableStyler.create(),
+    required this.rows,
+    required this.columns,
+    this.semanticLabel,
+    this.sort,
+    this.onSortChanged,
+    this.rowId,
+    this.selectedRowIds = const {},
+    this.onSelectionChanged,
+    this.totalRows,
+    this.pageIndex = 0,
+    this.pageSize = 10,
+    this.pageSizeOptions = const [10, 20, 50],
+    this.onPageChanged,
+    this.onPageSizeChanged,
+    this.minimumWidth = 0,
+    this.emptyBuilder,
+    this.footerBuilder,
+    this.labels = const RemixDataTableLabels(),
+    this.pageRangeFormatter = remixDefaultDataTablePageRangeFormatter,
+    this.sortableIcon = RemixIcons.arrowUp,
+    this.sortAscendingIcon = RemixIcons.arrowUp,
+    this.sortDescendingIcon = RemixIcons.arrowUp,
+    this.previousPageIcon,
+    this.nextPageIcon,
+  }) : variant = UiDataTableVariant.surface;
+
+  /// No panel or frame: rows on the page.
+  const UiDataTable.ghost({
+    super.key,
+    this.size = .size2,
+    this.style = const DataTableStyler.create(),
+    required this.rows,
+    required this.columns,
+    this.semanticLabel,
+    this.sort,
+    this.onSortChanged,
+    this.rowId,
+    this.selectedRowIds = const {},
+    this.onSelectionChanged,
+    this.totalRows,
+    this.pageIndex = 0,
+    this.pageSize = 10,
+    this.pageSizeOptions = const [10, 20, 50],
+    this.onPageChanged,
+    this.onPageSizeChanged,
+    this.minimumWidth = 0,
+    this.emptyBuilder,
+    this.footerBuilder,
+    this.labels = const RemixDataTableLabels(),
+    this.pageRangeFormatter = remixDefaultDataTablePageRangeFormatter,
+    this.sortableIcon = RemixIcons.arrowUp,
+    this.sortAscendingIcon = RemixIcons.arrowUp,
+    this.sortDescendingIcon = RemixIcons.arrowUp,
+    this.previousPageIcon,
+    this.nextPageIcon,
+  }) : variant = UiDataTableVariant.ghost;
+
+  /// The cell padding, row heights and text size.
+  final UiDataTableSize size;
+
+  /// The framed panel or bare rows.
+  final UiDataTableVariant variant;
+
+  /// Merged last into the recipe.
+  final DataTableStyler style;
+
+  final List<T> rows;
+
+  final List<RemixDataTableColumn<T>> columns;
+
+  final String? semanticLabel;
+
+  final RemixDataTableSort? sort;
+
+  final ValueChanged<RemixDataTableSort>? onSortChanged;
+
+  final Object Function(T row)? rowId;
+
+  final Set<Object> selectedRowIds;
+
+  final ValueChanged<Set<Object>>? onSelectionChanged;
+
+  final int? totalRows;
+
+  final int pageIndex;
+
+  final int pageSize;
+
+  final List<int> pageSizeOptions;
+
+  final ValueChanged<int>? onPageChanged;
+
+  final ValueChanged<int>? onPageSizeChanged;
+
+  final double minimumWidth;
+
+  final WidgetBuilder? emptyBuilder;
+
+  final WidgetBuilder? footerBuilder;
+
+  final RemixDataTableLabels labels;
+
+  final RemixDataTablePageRangeFormatter pageRangeFormatter;
+
+  /// The sort arrow. One arrow for all three states turns, rather than
+  /// swaps, when the direction flips.
+  final IconData? sortableIcon;
+
+  final IconData? sortAscendingIcon;
+
+  final IconData? sortDescendingIcon;
+
+  final IconData? previousPageIcon;
+
+  final IconData? nextPageIcon;
+
+  @override
+  Widget build(BuildContext _) {
+    return RemixDataTable<T>(
+      style: uiDataTableStyle(size: size, variant: variant, style: style),
+      rows: rows,
+      columns: columns,
+      semanticLabel: semanticLabel,
+      sort: sort,
+      onSortChanged: onSortChanged,
+      rowId: rowId,
+      selectedRowIds: selectedRowIds,
+      onSelectionChanged: onSelectionChanged,
+      totalRows: totalRows,
+      pageIndex: pageIndex,
+      pageSize: pageSize,
+      pageSizeOptions: pageSizeOptions,
+      onPageChanged: onPageChanged,
+      onPageSizeChanged: onPageSizeChanged,
+      minimumWidth: minimumWidth,
+      emptyBuilder: emptyBuilder,
+      footerBuilder: footerBuilder,
+      labels: labels,
+      pageRangeFormatter: pageRangeFormatter,
+      sortableIcon: sortableIcon,
+      sortAscendingIcon: sortAscendingIcon,
+      sortDescendingIcon: sortDescendingIcon,
+      previousPageIcon: previousPageIcon,
+      nextPageIcon: nextPageIcon,
+    );
+  }
+}
+
+/// The count line a selectable [UiDataTable] can show as its
+/// `footerBuilder`: `N rows` at rest, or `N selected` in ink beside a quiet
+/// Clear selection button once anything is selected. The count swaps with a
+/// short rise when it changes.
+///
+/// The labels are the caller's, so a localized table passes its own.
+class UiDataTableSelectionFooter extends StatelessWidget {
+  const UiDataTableSelectionFooter({
+    super.key,
+    required this.selected,
+    required this.total,
+    required this.onClear,
+    this.rowsLabel = 'rows',
+    this.selectedLabel = 'selected',
+    this.clearLabel = 'Clear selection',
+  });
+
+  /// How many rows are selected.
+  final int selected;
+
+  /// How many rows the table has.
+  final int total;
+
+  /// Clears the selection.
+  final VoidCallback onClear;
+
+  final String rowsLabel;
+  final String selectedLabel;
+  final String clearLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = selected > 0;
+    final style = DefaultTextStyle.of(context).style;
+
+    return Box(
+      style: BoxStyler()
+          .constraints(.minHeight(_pixels(44)()))
+          .padding(
+            .directional(start: UiTokens.space4(), end: UiTokens.space2()),
+          )
+          .foregroundDecoration(
+            BoxDecorationMix(
+              border: BoxBorderMix.top(
+                BorderSideMix(
+                  color: _headerRule(),
+                  width: UiTokens.borderWidth1(),
+                ),
+              ),
+            ),
+          ),
+      child: Row(
+        children: [
+          UiTextSwap(
+            active ? '$selected $selectedLabel' : '$total $rowsLabel',
+            style: active
+                ? style.copyWith(color: UiTokens.gray12.resolve(context))
+                : style,
+          ),
+          const Spacer(),
+          if (active)
+            RemixButton(
+              label: clearLabel,
+              onPressed: onClear,
+              style: ButtonStyler()
+                  .constraints(.minHeight(_pixels(30)()))
+                  .padding(.horizontal(UiTokens.space3()))
+                  .borderRadius(.all(UiTokens.radius4()))
+                  .color(const Color(0x00000000))
+                  .label(
+                    TextStyler(style: UiTokens.text2.mix())
+                        .fontWeight(UiTokens.fontWeightMedium())
+                        .color(UiTokens.gray12()),
+                  )
+                  .onHovered(.color(UiTokens.gray3()))
+                  .onFocusVisible(.containerEffects(uiFocusOutline()))
+                  .animate(_fast),
+            ),
+        ],
+      ),
+    );
+  }
 }
