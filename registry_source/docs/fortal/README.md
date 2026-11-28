@@ -301,7 +301,7 @@ for controls, semantics, and composition guidance.
 - **FortalCheckbox**, **FortalCheckboxGroupItem**, **FortalRadio**, **FortalRating**, **FortalSlider**
 
 ### Input Components
-- **FortalTextField**, **FortalTextArea**, **FortalNumberField**, **FortalSelect**
+- **FortalTextField**, **FortalTextArea**, **FortalNumberField**, **FortalSelect**, **FortalMultiSelect**
 
 ### Display Components
 - **FortalAvatar**, **FortalBadge**, **FortalCard**, **FortalDataList**
