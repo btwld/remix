@@ -40,7 +40,7 @@ Color _mix(BuildContext context) => mixOklabPremultiplied(
   .38,
 );
 
-final _fill = ContextToken<Color>(_mix);
+const _fill = ContextToken<Color>(_mix);
 
 /// The fill at 52% opacity, which the pulse dims to.
 final _dimmed = ContextToken<Color>(
