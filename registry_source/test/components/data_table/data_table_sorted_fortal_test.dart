@@ -73,6 +73,42 @@ void main() {
 
   for (final dark in [false, true]) {
     testWidgets(
+      '${dark ? 'dark' : 'light'}: theme high contrast lifts the hovered '
+      'header arrow to solid gray 11',
+      (tester) async {
+        Future<(Color, Color)> hover({required bool high}) async {
+          await _pump(tester, dark: dark, highContrast: high);
+          final mouse = await tester.createGesture(
+            kind: PointerDeviceKind.mouse,
+          );
+          await mouse.addPointer(location: Offset.zero);
+          addTearDown(mouse.removePointer);
+          await mouse.moveTo(tester.getCenter(find.text('Role')));
+          await tester.pumpAndSettle();
+          final arrow = _arrows(tester)[1].color!;
+          await mouse.removePointer();
+          return (arrow, _tokens(tester).surface);
+        }
+
+        final (faint, surface) = await hover(high: false);
+        final (lifted, _) = await hover(high: true);
+        final context = tester.element(
+          find.byType(RemixDataTable<(String, String, int)>),
+        );
+        final gray11 = MixScope.tokenOf(FortalTokens.gray11, context);
+
+        expect(
+          contrastRatio(Color.alphaBlend(faint, surface), surface),
+          lessThan(3),
+        );
+        expect(lifted.toARGB32(), gray11.toARGB32());
+        expect(contrastRatio(lifted, surface), greaterThanOrEqualTo(3));
+      },
+    );
+  }
+
+  for (final dark in [false, true]) {
+    testWidgets(
       '${dark ? 'dark' : 'light'}: theme high contrast lifts labels to 4.5:1 '
       'and rules to 3:1',
       (tester) async {
