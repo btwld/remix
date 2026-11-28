@@ -9,9 +9,10 @@ part 'app_bar.g.dart';
 
 /// Creates the default [AppBarStyler] for the Fortal app bar.
 ///
-/// Configures a solid panel surface, a `space9` toolbar height with an inset
-/// bottom border, `space4` horizontal padding, and bold `size4` title
-/// typography.
+/// Configures a solid panel surface, a `space9` toolbar height over a 1px
+/// gray-7 rule (gray 10 under the theme's high contrast), `space4`
+/// horizontal padding, and a medium `size4` (17px) title, the weight of card
+/// and dialog titles.
 ///
 /// Merges [style] after the default styling to allow caller overrides.
 @MixWidget(target: RemixAppBar.new)
@@ -21,13 +22,15 @@ AppBarStyler {{valuePrefix}}AppBarStyle({
   container: BoxStyler().color({{typePrefix}}Tokens.colorPanelSolid()),
   toolbar: BoxStyler()
       .padding(.horizontal({{typePrefix}}Tokens.space4()))
-      .border(
-        .bottom(
-          .color({{typePrefix}}Tokens.grayA6()).width({{typePrefix}}Tokens.borderWidth1()),
-        ),
-      ),
-  title: {{valuePrefix}}TextStyle(size: .size4, weight: .bold),
+      .border(.bottom(.color(_ruleInk()).width({{typePrefix}}Tokens.borderWidth1()))),
+  title: {{valuePrefix}}TextStyle(size: .size4, weight: .medium),
   actions: FlexBoxStyler().spacing({{typePrefix}}Tokens.space3()),
   toolbarHeight: {{typePrefix}}Tokens.space9(),
   spacing: {{typePrefix}}Tokens.space3(),
 ).merge(style);
+
+final _ruleInk = ContextToken<Color>(
+  (context) => {{typePrefix}}Theme.of(context).highContrast
+      ? {{typePrefix}}Tokens.gray10.resolve(context)
+      : {{typePrefix}}Tokens.gray7.resolve(context),
+);
