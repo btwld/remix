@@ -37,8 +37,13 @@ enum UiAccordionVariant {
 /// foreground under the pointer and while open, and turns over as the item
 /// opens. Colours and the turn ride the snappy spring. Panels open over 200ms
 /// on the enter ease and close over 150ms on the standard ease, with 13px
-/// secondary text and no inset on the start side. The end inset is a margin,
-/// so a padding you merge keeps it. A disabled item shows at 50%.
+/// secondary text and no inset on the start side. A disabled item shows at
+/// 50%.
+///
+/// The panel's end inset is a padding modifier around the content box, so a
+/// padding or margin you merge into `.content` adds to it. Clear it with
+/// `.content(BoxStyler().wrap(.padding(EdgeInsetsGeometryMix.end(0))))`; a
+/// padding modifier you merge must be directional too.
 ///
 /// Under the theme's high contrast the rules move to gray step 10, which keeps
 /// 3:1 against the page.
@@ -96,13 +101,14 @@ AccordionStyler uiAccordionStyle({
         BoxStyler()
             .width(.infinity)
             .padding(.only(bottom: m.contentBottom))
-            .margin(EdgeInsetsGeometryMix.end(m.contentEnd))
             .wrap(
-              WidgetModifierConfig.defaultTextStyle(
-                style: m.content.mix(),
-              ).defaultTextStyle(
-                style: TextStyleMix().color(UiTokens.gray11()),
-              ),
+              WidgetModifierConfig.padding(
+                    EdgeInsetsGeometryMix.end(m.contentEnd),
+                  )
+                  .defaultTextStyle(style: m.content.mix())
+                  .defaultTextStyle(
+                    style: TextStyleMix().color(UiTokens.gray11()),
+                  ),
             ),
       )
       .onHovered(
@@ -156,7 +162,8 @@ class UiAccordionGroup<T> extends StatelessWidget {
 ///
 /// By default the panel's content fades in with its height, settling 6px down
 /// out of a 2px blur, and fades, lifts and blurs again as it closes. Pass
-/// [transitionBuilder] to replace that.
+/// [transitionBuilder] to replace that. The panel keeps an end inset that a
+/// merged padding or margin does not remove; see [uiAccordionStyle].
 class UiAccordion<T> extends StatelessWidget {
   const UiAccordion({
     super.key,

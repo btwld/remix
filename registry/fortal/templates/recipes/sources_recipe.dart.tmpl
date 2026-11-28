@@ -82,7 +82,7 @@ DisclosureStyler _quietDisclosure() => {{valuePrefix}}DisclosureStyle(
       .content(
         BoxStyler()
             .padding(.all(0).top({{typePrefix}}Tokens.space2()))
-            .margin(EdgeInsetsGeometryMix.end(0))
+            .wrap(.padding(EdgeInsetsGeometryMix.end(0)))
             .foregroundDecoration(BoxDecorationMix.border(.style(.none))),
       )
       .onHovered(.trigger(.color(const Color(0x00000000))))

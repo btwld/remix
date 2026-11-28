@@ -99,7 +99,7 @@ DisclosureStyler _quietDisclosure() => fortalDisclosureStyle(
       .content(
         BoxStyler()
             .padding(.all(0).top(FortalTokens.space3()))
-            .margin(EdgeInsetsGeometryMix.end(0))
+            .wrap(.padding(EdgeInsetsGeometryMix.end(0)))
             .foregroundDecoration(BoxDecorationMix.border(.style(.none))),
       )
       .onHovered(.trigger(.color(const Color(0x00000000))))
