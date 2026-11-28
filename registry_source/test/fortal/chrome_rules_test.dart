@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:registry_source/fortal.dart';
-import 'package:remix/remix.dart';
 
 import '../helpers/contrast.dart';
 import '../helpers/test_helpers.dart';
