@@ -11,8 +11,8 @@ part of 'card.dart';
 /// It reads top to bottom: the size and focus, then the variant's colors for
 /// rest, hover and selected, then disabled. A surface card's frame darkens,
 /// a raised shadow appears and the card lifts 2px on hover, all on the snappy
-/// spring. Keyboard focus darkens the frame; the theme's high contrast draws
-/// the focus ring instead and strengthens the frame.
+/// spring. Keyboard focus darkens the frame inside the focus ring. The theme's
+/// high contrast strengthens both frames.
 ///
 /// [padded] false runs content to the frame, as full-bleed media needs.
 class FortalCard extends StatelessWidget {
