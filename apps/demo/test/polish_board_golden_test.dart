@@ -26,15 +26,18 @@ void main() {
       }
       await loader.load();
     }
-    final mono = FontLoader('Menlo');
-    for (final weight in ['Regular', 'Medium']) {
-      mono.addFont(
-        File(
-          '../../packages/remix_ui_fonts/lib/fonts/geist/GeistMono-$weight.ttf',
-        ).readAsBytes().then((bytes) => ByteData.sublistView(bytes)),
-      );
+    // Fortal code names the packaged Geist Mono; Menlo is its fallback.
+    for (final family in ['Menlo', 'packages/remix_ui_fonts/GeistMono']) {
+      final mono = FontLoader(family);
+      for (final weight in ['Regular', 'Medium']) {
+        mono.addFont(
+          File(
+            '../../packages/remix_ui_fonts/lib/fonts/geist/GeistMono-$weight.ttf',
+          ).readAsBytes().then((bytes) => ByteData.sublistView(bytes)),
+        );
+      }
+      await mono.load();
     }
-    await mono.load();
     await (FontLoader(
       'MaterialIcons',
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
