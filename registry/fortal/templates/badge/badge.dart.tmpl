@@ -274,15 +274,26 @@ MixToken<Color> _toneColor({{typePrefix}}BadgeTone tone) => switch (tone) {
   .amber => {{typePrefix}}Tokens.toneAmber,
 };
 
-/// [pixels] at the theme's scaling.
-ContextToken<double> _metric(double pixels) => ContextToken<double>(
-  (context) => pixels * {{typePrefix}}Theme.of(context).scaling.factor,
+/// [pixels] at the theme's scaling. One token per value, so equal recipes
+/// stay equal.
+ContextToken<double> _metric(double pixels) => _metrics.putIfAbsent(
+  pixels,
+  () => ContextToken<double>(
+    (context) => pixels * {{typePrefix}}Theme.of(context).scaling.factor,
+  ),
 );
+
+final _metrics = <double, ContextToken<double>>{};
 
 /// The small-mark corner, [pixels] at the default theme radius, following
 /// radius step 1 through the theme's radius and its full setting.
-ContextToken<Radius> _corner(double pixels) => ContextToken<Radius>((context) {
-  final step = {{typePrefix}}Tokens.radius1OrFull.resolve(context);
-  final base = {{typePrefix}}Tokens.radius1.resolve(context);
-  return step.x > base.x ? step : step * (pixels / 6);
-});
+ContextToken<Radius> _corner(double pixels) => _corners.putIfAbsent(
+  pixels,
+  () => ContextToken<Radius>((context) {
+    final step = {{typePrefix}}Tokens.radius1OrFull.resolve(context);
+    final base = {{typePrefix}}Tokens.radius1.resolve(context);
+    return step.x > base.x ? step : step * (pixels / 6);
+  }),
+);
+
+final _corners = <double, ContextToken<Radius>>{};
