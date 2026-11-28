@@ -2235,6 +2235,36 @@
       "flutterExceptions": [
         "Hand-written composition retains Remix civil-date, focus, overlay and selection behavior; child styles merge last."
       ]
+    },
+    {
+      "id": "action_button",
+      "fortalType": "FortalActionButton",
+      "enums": {},
+      "defaults": {
+        "pendingLabel": "Saving",
+        "successLabel": "Saved",
+        "enabled": true,
+        "highContrast": false,
+        "autofocus": false
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius",
+        "highContrast"
+      ],
+      "states": [
+        "idle",
+        "hovered",
+        "pressed",
+        "focused",
+        "pending",
+        "success",
+        "disabled",
+        "reducedMotion"
+      ],
+      "tests": [
+        "test/fortal/action_button_test.dart"
+      ]
     }
   ],
   "visualGate": "apps/demo/test/polish_board_golden_test.dart"

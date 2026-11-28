@@ -1,5 +1,10 @@
 ## Unreleased
 
+- Add `FortalActionButton`: a solid 40px button with 18px sides that runs an
+  async action and shows it in place. The label crossfades to a pending
+  label beside a spinner, then to a success label beside a check that draws
+  itself, and resets after 2400ms; the width follows on a spring. Hover only
+  lifts it; disabled shows at 70%.
 - Add `FortalRating`: outlined stars that fill in the warning tone, with the
   value in words beside them, a faint mark of the committed value under a hover
   preview, and a star-by-star fill sweep. Sizes `size1` to `size3`; needs the

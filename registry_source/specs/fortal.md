@@ -657,6 +657,24 @@ an enabled, editable field, the input method keeps the press through release.
 A fresh Escape in a read-only or empty field bubbles, even if a read-only
 editor retains a composing range. A caller `style` merges last.
 
+## Action button
+
+`FortalActionButton` composes `FortalButton.solid` at `size2`: 40px tall,
+18px (`space18`) sides, an 8px gap and a 17px trailing icon slot. Hover
+adds the resting shadow and keeps the fill and opacity; a press scales to
+0.97 without thinning; disabled shows at 70%. The widget holds one visual
+phase (`FortalActionPhase` idle, pending, success) and runs `onAction`:
+pending shows `pendingLabel` ("Saving") beside a 16px spinner, keeps the
+button enabled and focused, ignores presses and does not scale; success shows
+`successLabel` ("Saved") beside a check that draws its stroke over 200ms
+after 50ms, and returns to idle after `resetAfter` (2400ms). A throw returns
+to idle and goes to `onActionError`. Labels crossfade (in: 2px rise over
+150ms ease-enter; out: 100ms) while the width follows on the snappy spring.
+The arrow leaves 8px forward and returns from 6px behind; the spinner and
+the check grow from 0.6 out of a 2px blur. Under reduced motion everything
+crossfades over 100ms and the check is drawn at once. Semantics, focus and
+keys are the button's own.
+
 ## Surface
 
 Surface promotes the dashboard's emphasis surfaces into the registry. The card
