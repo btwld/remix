@@ -79,6 +79,10 @@ final _customizationTokens = {
   // The badge sizes by height and centres its label instead.
   'badgePaddingY1',
   'accentA6',
+  // Avatars are circles at every radius; icons fill half the circle.
+  'avatarIconSize3',
+  'radius5OrFull',
+  'radius6OrFull',
 };
 
 void main() {

@@ -466,28 +466,47 @@ field value; there is no persistent selected state, and rows that
 added. Test coverage includes both modes, every accent, field states,
 contrast, panel motion and RTL at 200% text.
 
+## Avatar
+
+Every avatar is a circle at every theme radius: 24, 28, 36 (size3, the
+default), 48, 64, 88, 96, 128 and 160px. `soft`, the default, is neutral under
+every accent: a gray 3 fill inside a 1px gray 7 hairline under gray 12
+initials. `solid` keeps the accent's solid roles, ink under every accent. One
+and two initials share each size's medium label: 10, 10, 12, 13, 15 and 20px,
+then 20px scaled with the circle from 88px, tracked -0.01em. Icons fill half
+the circle. A photo that loads after the first frame fades in from a 4px blur
+over 200ms on the enter curve; reduced motion swaps it at once. High
+contrast, the family flag or the theme switch, draws the hairline in gray 10.
+
+`FortalAvatarStatusDot`, passed as the avatar's `badge`, draws presence at
+the bottom end corner inside the hairline: a success-green dot for online and
+a gray 10 dot for offline, 8px at sizes 1 and 2 (1.5px ring), 10, 12 and 13px
+at sizes 3 to 5, and 14px inset 4px from size 6 (2px rings in the surface
+colour, inside a gray 7 hairline at 70%). A new status grows in from 0.6 on
+the snappy spring while the old one shrinks away over 150ms.
+
 ## Avatar group
 
-Avatar group promotes the dashboard's avatar stack into the registry. It is a
-hand-written row of the avatar recipe, so it adds no colors or radii of its own.
-`FortalAvatarGroupSize` size1–size4 select avatar sizes 1–4 (24/32/40/48px),
-with a space1 gap at sizes 1–2 and space2 at sizes 3–4. Each
-`FortalAvatarGroupMember` is a soft avatar showing its image over its initials,
-under its own accent when it names one. `max` (default 4) counts every visible
-slot, the count included: a group of up to `max` members shows them all; a
-larger one shows the first `max − 1` and one solid `+N` avatar in the ambient
-accent for the rest, capped at `99+`. Labels of two or more characters, the
-count included, use the two-character fallback type.
+Avatar group stacks soft avatars: `FortalAvatarGroupSize` size1–size4 select
+avatar sizes 2–5 (28/36/48/64px; size2, 36px, is the default). Each avatar
+slides 6px under the next, later faces on top, and wears a 2px ring in the
+surface colour inside a 1px gray 7 hairline, so faces stay distinct where they
+cross. A hovered face rises above its neighbours, its hairline darkens to
+gray 8 over 150ms, and an ink pill with the member's name rises 3px into view
+8px above it. A member that names an `accent` keeps that accent's tint.
+`max` (default 4) counts every visible slot, the count included: a group of
+up to `max` members shows them all; a larger one shows the first `max − 1`
+and a `+N` counter for the rest, capped at `99+`. The counter is a soft
+avatar with gray 11 tabular figures; a changed count rises in (or drops in,
+when it falls) with a short blur.
 
-The avatars never overlap. An overlapping stack needs a seam to keep each
-avatar distinct: a page-colored ring, which is a shadow outside a floating
-layer, or a cut that follows the next avatar's corner, which would read the
-radius the avatar recipe keeps private. Fortal therefore spaces them. The row
-is one semantics node labelled with every member's name, the counted ones
-included, or with `semanticLabel`; it has no focus stop. `highContrast`
-reaches every avatar, and a caller `style` merges last into each. Tests cover
+The row is one semantics node labelled with every member's name, the counted
+ones included, or with `semanticLabel`; it has no focus stop, and the name pill
+is visual only. `highContrast` reaches every avatar, draws every hairline in
+gray 10 and the count in gray 12, and the theme's high contrast lifts the
+hairlines the same way. A caller `style` merges last into each. Tests cover
 both modes, per-member accents, images, the count and its edges (`max` 1,
-exactly `max`, one more, 150 members), RTL order and 200% text.
+exactly `max`, one more, 150 members), hover, RTL order and 200% text.
 
 ## Badge
 
