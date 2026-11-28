@@ -31,6 +31,7 @@ export 'src/fortal/motion/motion.dart';
 
 /// RECIPES
 export 'src/fortal/components/accordion.dart';
+export 'src/fortal/components/action_button.dart';
 export 'src/fortal/components/app_bar.dart';
 export 'src/fortal/components/avatar.dart';
 export 'src/fortal/components/avatar_group.dart';
