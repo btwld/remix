@@ -5,6 +5,7 @@ import 'package:registry_source/fortal.dart';
 import 'package:remix_ui_icons/remix_ui_icons.dart';
 
 import '../../helpers/contrast.dart';
+import '../../helpers/test_helpers.dart';
 
 void main() {
   test('defaults to size2, surface and info', () {
@@ -32,7 +33,7 @@ void main() {
         expect(spec.title.spec.style!.fontSize, title);
         expect(spec.title.spec.style!.fontWeight, FontWeight.w500);
         expect(spec.text.spec.style!.fontSize, text);
-        expect(spec.content.spec.flex!.spec.spacing, 4);
+        expect(spec.content.spec.flex!.spec.spacing, 3);
         expect(spec.icon.spec.size, icon);
         expect(flex.flex!.spec.crossAxisAlignment, CrossAxisAlignment.start);
       });
@@ -163,6 +164,24 @@ void main() {
         );
       });
     }
+  });
+
+  testWidgets('the description sits 3px under the title with 1px below it, '
+      'so its glyphs land on the browser rows', (tester) async {
+    await tester.pumpRemixApp(
+      const Center(
+        child: SizedBox(
+          width: 320,
+          child: FortalCallout(title: 'Saved', text: 'Done.'),
+        ),
+      ),
+    );
+    final card = tester.getRect(find.byType(FortalCallout));
+    final title = tester.getRect(find.text('Saved'));
+    final text = tester.getRect(find.text('Done.'));
+
+    expect(text.top - title.bottom, 3);
+    expect(card.bottom - text.bottom, 1 + 16 + 1, reason: 'gap, pad, frame');
   });
 
   testWidgets('the close button is a 28px circle around a 16px glyph', (
