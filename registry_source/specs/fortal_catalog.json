@@ -2305,6 +2305,39 @@
       "tests": [
         "test/fortal/copy_button_test.dart"
       ]
+    },
+    {
+      "id": "split_button",
+      "fortalType": "FortalSplitButton",
+      "enums": {
+        "variant": {
+          "values": [
+            "solid",
+            "surface"
+          ],
+          "default": "solid"
+        }
+      },
+      "defaults": {
+        "enabled": true
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius"
+      ],
+      "states": [
+        "idle",
+        "hovered",
+        "pressed",
+        "focused",
+        "open",
+        "disabled",
+        "highContrast",
+        "reducedMotion"
+      ],
+      "tests": [
+        "test/fortal/split_button_test.dart"
+      ]
     }
   ],
   "visualGate": "apps/demo/test/polish_board_golden_test.dart"

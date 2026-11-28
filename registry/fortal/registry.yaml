@@ -898,6 +898,17 @@ items:
     exports:
       - components/spinner.dart
 
+  split_button:
+    registryDependencies:
+      - theme
+      - motion
+      - menu
+    files:
+      - source: templates/split_button/split_button.dart.tmpl
+        target: "@ui/components/split_button.dart"
+    exports:
+      - components/split_button.dart
+
   steps_recipe:
     registryDependencies:
       - theme
