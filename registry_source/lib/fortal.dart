@@ -70,6 +70,7 @@ export 'src/fortal/components/sidebar.dart';
 export 'src/fortal/components/sidebar_layout.dart';
 export 'src/fortal/components/skeleton.dart';
 export 'src/fortal/components/slider.dart';
+export 'src/fortal/components/split_button.dart';
 export 'src/fortal/components/spinner.dart';
 export 'src/fortal/components/surface.dart';
 export 'src/fortal/components/switch.dart';
