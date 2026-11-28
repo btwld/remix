@@ -2,59 +2,72 @@ import 'package:flutter/widgets.dart';
 import 'package:mix_annotations/mix_annotations.dart';
 import 'package:remix/remix.dart';
 
+import '../motion/motion.dart';
 import '../theme/theme.dart';
 
 part 'avatar.g.dart';
 
 /// The sizes an avatar comes in. Pixel values are at 100% theme scaling.
 enum {{typePrefix}}AvatarSize {
-  /// 24px square.
+  /// 24px circle.
   size1,
 
-  /// 32px square.
+  /// 28px circle.
   size2,
 
-  /// 40px square. The default.
+  /// 36px circle. The default.
   size3,
 
-  /// 48px square.
+  /// 48px circle.
   size4,
 
-  /// 64px square.
+  /// 64px circle.
   size5,
 
-  /// 80px square.
+  /// 88px circle.
   size6,
 
-  /// 96px square.
+  /// 96px circle.
   size7,
 
-  /// 128px square.
+  /// 128px circle.
   size8,
 
-  /// 160px square.
+  /// 160px circle.
   size9,
 }
 
 /// The looks an avatar comes in.
 enum {{typePrefix}}AvatarVariant {
-  /// A tinted accent fill under accent text.
+  /// A muted gray circle inside a 1px hairline under ink initials. The
+  /// default; it ignores the theme accent.
   soft,
 
-  /// The accent's solid fill under its contrast text.
+  /// The accent's solid fill under its contrast text: ink under every accent.
   solid,
+}
+
+/// Whether the person behind an avatar is reachable, drawn by
+/// [{{typePrefix}}AvatarStatusDot].
+enum {{typePrefix}}AvatarStatus {
+  /// A green dot.
+  online,
+
+  /// A muted gray dot.
+  offline,
 }
 
 /// The Fortal Avatar recipe.
 ///
 /// It reads top to bottom: the size and fallback text, then the variant's
-/// colors. The corners turn into a circle when the theme radius is `full`.
+/// colors. Every size is a circle at every theme radius. A photo that loads
+/// after the first frame fades in from a 4px blur over 200ms.
 ///
-/// [highContrast] moves the solid fill, and the text of the soft variant, to
-/// accent step 12.
+/// [highContrast], or the theme's high contrast, moves the soft hairline to
+/// gray step 10 and the solid fill to accent step 12.
 ///
-/// [fallbackLength] selects the pinned one- or two-character fallback
-/// typography. Pass `2` when [RemixAvatar.label] contains two initials.
+/// [fallbackLength] is kept for compatibility: one and two initials share
+/// the size's fallback type.
 @MixWidget(target: RemixAvatar.new)
 AvatarStyler {{valuePrefix}}AvatarStyle({
   {{typePrefix}}AvatarVariant variant = .soft,
@@ -69,70 +82,41 @@ AvatarStyler {{valuePrefix}}AvatarStyle({
     })
     .merge(style);
 
-/// The square, corner, fallback text and icon size of each step.
+/// The circle, fallback text and icon size of each step.
 AvatarStyler _base({{typePrefix}}AvatarSize size, {required int fallbackLength}) {
-  final (:dimension, :icon, :radius) = switch (size) {
-    .size1 => (
-      dimension: {{typePrefix}}Tokens.space5(),
-      icon: {{typePrefix}}Tokens.space3(),
-      radius: {{typePrefix}}Tokens.radius2OrFull(),
-    ),
-    .size2 => (
-      dimension: {{typePrefix}}Tokens.space6(),
-      icon: {{typePrefix}}Tokens.space4(),
-      radius: {{typePrefix}}Tokens.radius2OrFull(),
-    ),
-    .size3 => (
-      dimension: {{typePrefix}}Tokens.space7(),
-      icon: {{typePrefix}}Tokens.avatarIconSize3(),
-      radius: {{typePrefix}}Tokens.radius3OrFull(),
-    ),
-    .size4 => (
-      dimension: {{typePrefix}}Tokens.space8(),
-      icon: {{typePrefix}}Tokens.space5(),
-      radius: {{typePrefix}}Tokens.radius3OrFull(),
-    ),
-    .size5 => (
-      dimension: {{typePrefix}}Tokens.space9(),
-      icon: {{typePrefix}}Tokens.space6(),
-      radius: {{typePrefix}}Tokens.radius4OrFull(),
-    ),
-    .size6 => (
-      dimension: {{typePrefix}}Tokens.avatarSize6(),
-      icon: {{typePrefix}}Tokens.space7(),
-      radius: {{typePrefix}}Tokens.radius5OrFull(),
-    ),
-    .size7 => (
-      dimension: {{typePrefix}}Tokens.avatarSize7(),
-      icon: {{typePrefix}}Tokens.space8(),
-      radius: {{typePrefix}}Tokens.radius5OrFull(),
-    ),
-    .size8 => (
-      dimension: {{typePrefix}}Tokens.avatarSize8(),
-      icon: {{typePrefix}}Tokens.space9(),
-      radius: {{typePrefix}}Tokens.radius6OrFull(),
-    ),
-    .size9 => (
-      dimension: {{typePrefix}}Tokens.avatarSize9(),
-      icon: {{typePrefix}}Tokens.avatarIconSize9(),
-      radius: {{typePrefix}}Tokens.radius6OrFull(),
-    ),
+  // Icons fill half the circle.
+  final (dimension, icon) = switch (size) {
+    .size1 => ({{typePrefix}}Tokens.space5(), _pixels(12)()),
+    .size2 => (_pixels(28)(), _pixels(14)()),
+    .size3 => (_pixels(36)(), _pixels(18)()),
+    .size4 => ({{typePrefix}}Tokens.space8(), {{typePrefix}}Tokens.space5()),
+    .size5 => ({{typePrefix}}Tokens.space9(), {{typePrefix}}Tokens.space6()),
+    .size6 => ({{typePrefix}}Tokens.avatarSize6(), _pixels(44)()),
+    .size7 => ({{typePrefix}}Tokens.avatarSize7(), {{typePrefix}}Tokens.space8()),
+    .size8 => ({{typePrefix}}Tokens.avatarSize8(), {{typePrefix}}Tokens.space9()),
+    .size9 => ({{typePrefix}}Tokens.avatarSize9(), {{typePrefix}}Tokens.avatarIconSize9()),
   };
 
   return AvatarStyler()
-      .clipBehavior(.hardEdge)
+      .clipBehavior(.antiAlias)
       .label(
         TextStyler(
           style: _fallbackText(size, fallbackLength).mix(),
         ).fontWeight({{typePrefix}}Tokens.fontWeightMedium()),
       )
-      .icon(.size(icon).color({{typePrefix}}Tokens.accentContentAlpha()))
+      .icon(.size(icon))
       .size(dimension, dimension)
-      .borderRadius(.all(radius));
+      .borderRadius(.all({{typePrefix}}Tokens.radiusCircle()))
+      .imageTransition(
+        const RemixAvatarImageTransition(
+          duration: {{typePrefix}}Motion.standard,
+          curve: {{typePrefix}}Motion.easeEnter,
+          blurSigma: {{typePrefix}}Motion.blurSoft,
+        ),
+      );
 }
 
-/// The fallback text style. The first four sizes have a one-character and a
-/// two-character style; larger sizes have one.
+/// The fallback text style. One and two initials share each size's style.
 TextStyleToken _fallbackText({{typePrefix}}AvatarSize size, int fallbackLength) =>
     switch ((size, fallbackLength == 2)) {
       (.size1, false) => {{typePrefix}}Tokens.avatarFallback1One,
@@ -150,16 +134,18 @@ TextStyleToken _fallbackText({{typePrefix}}AvatarSize size, int fallbackLength) 
       (.size9, _) => {{typePrefix}}Tokens.avatarFallback9,
     };
 
-AvatarStyler _soft(bool highContrast) {
-  final content = highContrast
-      ? {{typePrefix}}Tokens.accent12()
-      : {{typePrefix}}Tokens.accentContentAlpha();
-
-  return AvatarStyler()
-      .color({{typePrefix}}Tokens.accentA3())
-      .labelColor(content)
-      .iconColor(content);
-}
+AvatarStyler _soft(bool highContrast) => AvatarStyler()
+    .color({{typePrefix}}Tokens.gray3())
+    .border(
+      .all(
+        BorderSideMix(
+          color: highContrast ? {{typePrefix}}Tokens.gray10() : _hairline(),
+          width: {{typePrefix}}Tokens.borderWidth1(),
+        ),
+      ),
+    )
+    .labelColor({{typePrefix}}Tokens.gray12())
+    .iconColor({{typePrefix}}Tokens.gray11());
 
 AvatarStyler _solid(bool highContrast) {
   final content = highContrast
@@ -173,3 +159,115 @@ AvatarStyler _solid(bool highContrast) {
       .labelColor(content)
       .iconColor(content);
 }
+
+/// Gray 7, or gray 10 under the theme's high contrast.
+final _hairline = ContextToken<Color>(
+  (context) => {{typePrefix}}Theme.of(context).highContrast
+      ? {{typePrefix}}Tokens.gray10.resolve(context)
+      : {{typePrefix}}Tokens.gray7.resolve(context),
+);
+
+/// [value] pixels at the theme's scaling. One token per value, so equal
+/// recipes stay equal.
+ContextToken<double> _pixels(double value) => _pixelTokens.putIfAbsent(
+  value,
+  () => ContextToken<double>(
+    (context) => value * {{typePrefix}}Theme.of(context).scaling.factor,
+  ),
+);
+
+final _pixelTokens = <double, ContextToken<double>>{};
+
+/// The presence dot an avatar wears at its bottom end corner: pass it as
+/// [{{typePrefix}}Avatar.badge] with the avatar's [size].
+///
+/// A green dot for [{{typePrefix}}AvatarStatus.online] and a muted one for
+/// [{{typePrefix}}AvatarStatus.offline], inside a ring in the surface color and a
+/// faint hairline. A new status grows in from 0.6 on the snappy spring while
+/// the old one shrinks away over 150ms; null removes the dot the same way.
+class {{typePrefix}}AvatarStatusDot extends StatelessWidget {
+  const {{typePrefix}}AvatarStatusDot({
+    super.key,
+    required this.status,
+    this.size = .size3,
+  });
+
+  /// The status shown, or null for no dot.
+  final {{typePrefix}}AvatarStatus? status;
+
+  /// The size of the avatar the dot sits on.
+  final {{typePrefix}}AvatarSize size;
+
+  @override
+  Widget build(BuildContext context) {
+    final scaling = {{typePrefix}}Theme.of(context).scaling.factor;
+    final (:dot, :ring, :inset) = switch (size) {
+      .size1 || .size2 => (dot: 8.0, ring: 1.5, inset: 0.0),
+      .size3 => (dot: 10.0, ring: 2.0, inset: 0.0),
+      .size4 => (dot: 12.0, ring: 2.0, inset: 0.0),
+      .size5 => (dot: 13.0, ring: 2.0, inset: 0.0),
+      _ => (dot: 14.0, ring: 2.0, inset: 4.0),
+    };
+    final status = this.status;
+
+    // The dot sits inside the avatar's 1px hairline, as an absolutely placed
+    // child sits inside its parent's border.
+    final shift = (inset + 1) * scaling;
+
+    return Transform.translate(
+      offset: Offset(-shift * _endSign(context), -shift),
+      child: {{typePrefix}}Swap(
+        motion: _dotMotion,
+        alignment: AlignmentDirectional.bottomEnd,
+        child: status == null
+            ? const SizedBox.shrink(key: ValueKey('none'))
+            : Box(
+                key: ValueKey(status),
+                style: BoxStyler()
+                    .size(dot * scaling, dot * scaling)
+                    .color(
+                      status == .online
+                          ? {{typePrefix}}Tokens.success()
+                          : {{typePrefix}}Tokens.gray10(),
+                    )
+                    .border(
+                      .all(
+                        BorderSideMix(
+                          color: {{typePrefix}}Tokens.colorSurface(),
+                          width: ring,
+                        ),
+                      ),
+                    )
+                    .borderRadius(.all({{typePrefix}}Tokens.radiusCircle()))
+                    .shadow(
+                      BoxShadowMix(
+                        color: _dotHairline(),
+                        spreadRadius: {{typePrefix}}Tokens.borderWidth1(),
+                      ),
+                    ),
+              ),
+      ),
+    );
+  }
+}
+
+double _endSign(BuildContext context) =>
+    Directionality.of(context) == TextDirection.rtl ? -1 : 1;
+
+/// The status hairline: gray 7 at 70%, or gray 10 under high contrast.
+final _dotHairline = ContextToken<Color>(
+  (context) => {{typePrefix}}Theme.of(context).highContrast
+      ? {{typePrefix}}Tokens.gray10.resolve(context)
+      : {{typePrefix}}Tokens.gray7.resolve(context).withValues(alpha: 0.7),
+);
+
+const _dotMotion = {{typePrefix}}SwapMotion(
+  enter: {{typePrefix}}SwapPhase(
+    visual: {{typePrefix}}Visual(opacity: 0, scale: 0.6),
+    timing: {{typePrefix}}VisualTiming.all({{typePrefix}}Timing.snappy),
+  ),
+  exit: {{typePrefix}}SwapPhase(
+    visual: {{typePrefix}}Visual(opacity: 0, scale: 0.6),
+    timing: {{typePrefix}}VisualTiming.all({{typePrefix}}Timing.fade),
+  ),
+);
