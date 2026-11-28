@@ -190,6 +190,7 @@ final _families = <_Family>[
   ),
   (id: 'tabs', group: 'Actions', build: tabs.buildTabsCatalogUseCase),
   (id: 'link', group: 'Actions', build: link.buildLinkCatalogUseCase),
+  (id: 'action_button', group: 'Actions', build: _actionButtonMatrix),
   (
     id: 'breadcrumbs',
     group: 'Actions',
@@ -473,6 +474,16 @@ class _Grid extends CustomPainter {
   @override
   bool shouldRepaint(_Grid oldDelegate) => color != oldDelegate.color;
 }
+
+Widget _actionButtonMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['default'],
+  rows: const ['idle', 'disabled'],
+  cellWidth: 200,
+  cell: (row, column) => FortalActionButton(
+    label: 'Save changes',
+    onAction: row == 0 ? () async {} : null,
+  ),
+);
 
 Widget _tagInputMatrix(BuildContext context) => CatalogMatrix(
   columns: const ['default'],
