@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:remix/remix.dart';
 import 'package:registry_source/fortal.dart';
 
+import '../../helpers/contrast.dart';
 import '../../helpers/test_helpers.dart';
 
 Future<Rect> _pumpDialogSurface(
@@ -106,8 +107,12 @@ void main() {
         },
       ),
     );
-    expect(plain.header, isNull, reason: 'no close button, one column');
-    expect(plain.container.spec.padding, const EdgeInsets.all(20));
+    expect(
+      plain.header,
+      isNotNull,
+      reason: 'the divided header does not depend on a close button',
+    );
+    expect(plain.container.spec.padding, const EdgeInsets.only(bottom: 20));
 
     final box = spec.container.spec;
     final decoration = box.decoration! as BoxDecoration;
@@ -156,6 +161,98 @@ void main() {
     );
     await tester.tap(button);
     expect(closed, 1);
+  });
+
+  for (final mode in [FortalThemeMode.light, FortalThemeMode.dark]) {
+    testWidgets('theme high contrast lifts the frame, divider and close frame '
+        'to 3:1 (${mode.name})', (tester) async {
+      late DialogSpec rest, lifted;
+      late IconButtonSpec restClose, liftedClose;
+      for (final highContrast in [false, true]) {
+        await tester.pumpRemixApp(
+          Builder(
+            builder: (context) {
+              final spec = fortalDialogStyle().build(context).spec;
+              final close = spec.closeButton!.build(context).spec;
+              if (highContrast) {
+                lifted = spec;
+                liftedClose = close;
+              } else {
+                rest = spec;
+                restClose = close;
+              }
+              return const SizedBox.shrink();
+            },
+          ),
+          mode: mode,
+          highContrast: highContrast,
+        );
+      }
+      BoxDecoration panel(DialogSpec spec) =>
+          spec.container.spec.decoration! as BoxDecoration;
+      List<Color> edges(DialogSpec spec, IconButtonSpec close) => [
+        (panel(spec).border! as Border).top.color,
+        ((spec.header!.spec.box!.spec.decoration! as BoxDecoration).border!
+                as Border)
+            .bottom
+            .color,
+        ((close.container.spec.decoration! as BoxDecoration).border! as Border)
+            .top
+            .color,
+      ];
+
+      for (final edge in edges(rest, restClose)) {
+        expect(contrastRatio(edge, panel(rest).color!), lessThan(3));
+      }
+      for (final edge in edges(lifted, liftedClose)) {
+        expect(
+          contrastRatio(edge, panel(lifted).color!),
+          greaterThanOrEqualTo(3),
+        );
+      }
+    });
+  }
+
+  testWidgets('without onClose the header keeps its divider and height', (
+    tester,
+  ) async {
+    Future<Size> panel({VoidCallback? onClose}) async {
+      final surface = await _pumpDialogSurface(
+        tester,
+        FortalDialog(
+          title: 'Rename workspace',
+          description: 'Pick a name.',
+          onClose: onClose,
+          closeLabel: onClose == null ? null : 'Close',
+          child: const SizedBox(height: 40),
+        ),
+      );
+      return surface.size;
+    }
+
+    final withClose = await panel(onClose: () {});
+    final withoutClose = await panel();
+    expect(find.byType(RemixIconButton), findsNothing);
+    expect(withoutClose, withClose);
+  });
+
+  testWidgets('a long title without onClose wraps inside the header padding', (
+    tester,
+  ) async {
+    final surface = await _pumpDialogSurface(
+      tester,
+      FortalDialog(
+        title: 'A title long enough to need a second line ' * 3,
+        description: 'And a description that also runs long enough to wrap.',
+        child: const SizedBox(height: 40),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    final title = tester.getRect(find.textContaining('A title long'));
+    expect(title.left, surface.left + 21);
+    expect(title.right, lessThanOrEqualTo(surface.right - 21));
+    expect(title.height, greaterThan(17 * 1.4 * 2));
   });
 
   group('showFortalDialog', () {
