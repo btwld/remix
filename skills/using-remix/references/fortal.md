@@ -286,6 +286,13 @@ Style a destructive row with `fortalMenuItemStyle(size: .size1,
 destructive: true)`. The chevron half is named "<label> more actions";
 pass a localized `menuSemanticLabel`.
 
+## Pagination
+
+`remix add pagination` installs `<Prefix>Pagination`. Pass `page` (from 1),
+`pageCount` and `onPageChanged`; the app owns the page. A null
+`onPageChanged` disables every control. Localize `previousSemanticLabel`,
+`nextSemanticLabel` and `pageSemanticLabel`.
+
 ## Surface
 
 `remix add surface` installs `<Prefix>Surface` and `<prefix>SurfaceStyle()`,

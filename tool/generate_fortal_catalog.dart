@@ -144,6 +144,7 @@ const _unpagedFamilies = {
   'action_button': 'Actions and inputs',
   'copy_button': 'Actions and inputs',
   'split_button': 'Actions and inputs',
+  'pagination': 'Navigation',
   'surface': 'Layout',
 };
 

@@ -712,6 +712,24 @@ over on the 440ms spring while the menu is open. The menu is a `size1`
 from the viewport. A changed label rises in and the main half's width
 follows on the snappy spring; a changed icon swaps on the icon motion.
 
+## Pagination
+
+`FortalPagination` lays out a previous step, up to five page buttons and a
+next step, 4px apart, wrapping when the row is too narrow. The window is
+centered on `page` and clamped to `1..pageCount`. Every control is a 32px
+(`controlHeight1`) square with a 14px corner (`radius4`), no fill and no
+touch-target growth, in 12px (`text1`) tabular gray-11 text or a 16px
+chevron; hover fills gray 3 and inks to gray 12 over 150ms. The current page
+is gray 12 over one mark: gray 2 in a 1px gray-7 border (gray 10 under the
+theme's high contrast) with the resting shadow, which moves to the next
+current page on the snappy spring. The steps press to 0.96 and show at 40%
+at either end of the range. When the window shifts, every number starts the
+shift's slots along (a slot is ten ninths of a control) and springs home on
+the smooth spring, and arriving numbers fade in over 200ms (ease-enter);
+leaving numbers go at once. Under reduced motion nothing slides and the mark
+jumps. Pages are named "Page n"; the steps "Previous page" and "Next
+page".
+
 ## Surface
 
 Surface promotes the dashboard's emphasis surfaces into the registry. The card

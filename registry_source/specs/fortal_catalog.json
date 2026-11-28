@@ -2338,6 +2338,33 @@
       "tests": [
         "test/fortal/split_button_test.dart"
       ]
+    },
+    {
+      "id": "pagination",
+      "fortalType": "FortalPagination",
+      "enums": {},
+      "defaults": {
+        "previousSemanticLabel": "Previous page",
+        "nextSemanticLabel": "Next page"
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius"
+      ],
+      "states": [
+        "idle",
+        "hovered",
+        "pressed",
+        "focused",
+        "current",
+        "disabled",
+        "windowShift",
+        "highContrast",
+        "reducedMotion"
+      ],
+      "tests": [
+        "test/fortal/pagination_test.dart"
+      ]
     }
   ],
   "visualGate": "apps/demo/test/polish_board_golden_test.dart"

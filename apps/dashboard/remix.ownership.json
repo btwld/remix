@@ -28,6 +28,7 @@
     "lib/ui/components/multi_select.g.dart": "btwld/remix/registry#fortal/multi_select",
     "lib/ui/components/number_field.dart": "btwld/remix/registry#fortal/number_field",
     "lib/ui/components/number_field.g.dart": "btwld/remix/registry#fortal/number_field",
+    "lib/ui/components/pagination.dart": "btwld/remix/registry#fortal/pagination",
     "lib/ui/components/popover.dart": "btwld/remix/registry#fortal/popover",
     "lib/ui/components/popover.g.dart": "btwld/remix/registry#fortal/popover",
     "lib/ui/components/range_calendar.dart": "btwld/remix/registry#fortal/range_calendar",
