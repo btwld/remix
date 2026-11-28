@@ -6,7 +6,10 @@ part of 'skeleton.dart';
 // MixWidgetGenerator
 // **************************************************************************
 
-/// The Fortal Skeleton recipe: a gray placeholder block that pulses.
+/// The Fortal Skeleton recipe: a block of the border color mixed 38% into
+/// the surface, with 14px corners, that dims to 52% and back every 1.8s on an
+/// ease-in-out and rests after 11 cycles. When loading ends, the content
+/// fades in over 200ms as it rises 4px.
 class UiSkeleton extends StatelessWidget {
   const UiSkeleton({
     super.key,

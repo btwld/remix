@@ -6,7 +6,9 @@ part of 'spinner.dart';
 // MixWidgetGenerator
 // **************************************************************************
 
-/// The Fortal Spinner recipe, drawn in the inherited foreground color.
+/// The Fortal Spinner recipe: three quarters of a thin ring in the
+/// foreground color, one turn every 700ms, the same ring a loading button
+/// draws.
 class UiSpinner extends StatelessWidget {
   const UiSpinner({
     super.key,
