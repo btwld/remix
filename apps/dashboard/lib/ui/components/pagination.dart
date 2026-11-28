@@ -307,7 +307,7 @@ const _pressedScale = 0.96;
 const _disabledOpacity = 0.4;
 const _transparent = Color(0x00000000);
 
-final _control = UiTokens.controlHeight1;
+const _control = UiTokens.controlHeight1;
 
 final _fill = AnimationConfig.curve(
   duration: UiMotion.fast,
