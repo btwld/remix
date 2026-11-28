@@ -128,8 +128,14 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('only fades under reduced motion', (tester) async {
+    testWidgets('only fades under reduced motion, announced from its first '
+        'transparent frame', (tester) async {
+      final semantics = tester.ensureSemantics();
       final motion = await pump(tester, reduceMotion: true);
+      expect(motion.opacity(), 0);
+      expect(find.bySemanticsLabel('Tip'), findsOneWidget);
+      semantics.dispose();
+
       motion.controller.value = .5;
       await tester.pump();
       expect(motion.opacity(), .5);

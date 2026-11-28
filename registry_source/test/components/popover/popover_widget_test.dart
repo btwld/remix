@@ -159,8 +159,14 @@ void main() {
       expect(panel(), findsNothing);
     });
 
-    testWidgets('only fades, over 100ms, under reduced motion', (tester) async {
+    testWidgets('only fades, over 100ms, under reduced motion, announced from '
+        'its first transparent frame', (tester) async {
+      final semantics = tester.ensureSemantics();
       await open(tester, reduceMotion: true);
+      expect(opacity(tester), 0);
+      expect(find.bySemanticsLabel('Panel'), findsOneWidget);
+      semantics.dispose();
+
       await tester.pump(const Duration(milliseconds: 50));
       expect(opacity(tester), closeTo(.5, .02));
       final mid = tester.getRect(panel());
