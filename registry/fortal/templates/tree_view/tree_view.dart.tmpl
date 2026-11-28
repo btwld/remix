@@ -164,7 +164,9 @@ TreeViewItemStyler {{valuePrefix}}TreeViewItemStyle({bool highContrast = false})
               ),
             ),
       )
-      .onFocusVisible(TreeViewItemStyler().containerEffects({{valuePrefix}}FocusOutline()))
+      .onFocusVisible(
+        TreeViewItemStyler().containerEffects({{valuePrefix}}FocusOutline()),
+      )
       .onDisabled(
         TreeViewItemStyler()
             .label(TextStyler().color({{typePrefix}}Tokens.gray9()))
