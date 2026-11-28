@@ -30,13 +30,8 @@ TextStyler uiTextStyle({
       ? uiAccentForeground(text, highContrast: highContrast)
       : text.color(UiTokens.gray12());
 
-  // `inherit(false)` drops the text token's even leading (the text style mix
-  // has no leading distribution), so set it here to keep the glyphs centred
-  // in the line box as CSS does.
   return uiApplyTextFlow(
-    colored
-        .inherit(false)
-        .textHeightBehavior(TextHeightBehaviorMix(leadingDistribution: .even)),
+    uiOwnTextStyle(colored),
     align: align,
     softWrap: softWrap,
     truncate: truncate,

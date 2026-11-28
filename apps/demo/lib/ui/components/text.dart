@@ -30,13 +30,8 @@ TextStyler fortalTextStyle({
       ? fortalAccentForeground(text, highContrast: highContrast)
       : text.color(FortalTokens.gray12());
 
-  // `inherit(false)` drops the text token's even leading (the text style mix
-  // has no leading distribution), so set it here to keep the glyphs centred
-  // in the line box as CSS does.
   return fortalApplyTextFlow(
-    colored
-        .inherit(false)
-        .textHeightBehavior(TextHeightBehaviorMix(leadingDistribution: .even)),
+    fortalOwnTextStyle(colored),
     align: align,
     softWrap: softWrap,
     truncate: truncate,

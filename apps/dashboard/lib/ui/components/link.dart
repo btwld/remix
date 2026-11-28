@@ -92,12 +92,7 @@ LinkStyler _stateStyle(
   if (weight != null) {
     textStyle = textStyle.fontWeight(uiTextWeightToken(weight)());
   }
-  // `inherit(false)` drops the text token's even leading (the text style mix
-  // has no leading distribution), so set it here to keep the glyphs centred
-  // in the line box as CSS does.
-  textStyle = textStyle
-      .inherit(false)
-      .textHeightBehavior(TextHeightBehaviorMix(leadingDistribution: .even));
+  textStyle = uiOwnTextStyle(textStyle);
 
   final effectiveText = uiResolveTextToken(context, size ?? UiTextSize.size3);
   final fontSize = effectiveText.fontSize!;

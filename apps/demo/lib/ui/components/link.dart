@@ -97,12 +97,7 @@ LinkStyler _stateStyle(
   if (weight != null) {
     textStyle = textStyle.fontWeight(fortalTextWeightToken(weight)());
   }
-  // `inherit(false)` drops the text token's even leading (the text style mix
-  // has no leading distribution), so set it here to keep the glyphs centred
-  // in the line box as CSS does.
-  textStyle = textStyle
-      .inherit(false)
-      .textHeightBehavior(TextHeightBehaviorMix(leadingDistribution: .even));
+  textStyle = fortalOwnTextStyle(textStyle);
 
   final effectiveText = fortalResolveTextToken(
     context,

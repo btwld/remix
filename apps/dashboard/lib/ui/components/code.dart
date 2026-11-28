@@ -52,19 +52,20 @@ BadgeStyler uiCodeStyle(
       : (baseFontSize * (base.height ?? 1)) / fontSize;
   final letterSpacing = (base.letterSpacing ?? 0) - (0.007 * fontSize);
 
-  var textStyle = TextStyler()
-      .fontFamily('Menlo')
-      .fontFamilyFallback(const [
-        'Consolas',
-        'Bitstream Vera Sans Mono',
-        'monospace',
-        'Apple Color Emoji',
-        'Segoe UI Emoji',
-      ])
-      .fontSize(fontSize)
-      .height(lineHeight)
-      .letterSpacing(letterSpacing)
-      .inherit(false);
+  var textStyle = uiOwnTextStyle(
+    TextStyler()
+        .fontFamily('Menlo')
+        .fontFamilyFallback(const [
+          'Consolas',
+          'Bitstream Vera Sans Mono',
+          'monospace',
+          'Apple Color Emoji',
+          'Segoe UI Emoji',
+        ])
+        .fontSize(fontSize)
+        .height(lineHeight)
+        .letterSpacing(letterSpacing),
+  );
   if (weight != null) {
     textStyle = textStyle.fontWeight(uiTextWeightToken(weight)());
   }
