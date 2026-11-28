@@ -466,6 +466,20 @@ field value; there is no persistent selected state, and rows that
 added. Test coverage includes both modes, every accent, field states,
 contrast, panel motion and RTL at 200% text.
 
+## Card
+
+A card is the page surface (`colorSurface`) inside a 1px gray 7 frame with a
+20px corner and 18px padding (size1, the default); size2 is 20px padding, and
+sizes 3 to 5 pad 24, 32 and 48px inside a 24px corner. On hover the frame
+darkens to gray 8, the raised shadow (`shadow3`) appears and the card lifts
+2px, all on the snappy spring; the hover variant owns that timing, so focus
+lands at once. Keyboard focus darkens the frame inside the shared focus ring.
+There is no press fill; selection tints the card gray 3. `padded: false` runs
+content to the frame for full-bleed media. The ghost card has no fill or frame
+until hovered or focused (gray alpha 3) and sits in a negative margin equal to
+its padding. High contrast, from the theme switch, draws the frame in gray 10
+and the hovered or focused frame in gray 11.
+
 ## Avatar
 
 Every avatar is a circle at every theme radius: 24, 28, 36 (size3, the
@@ -605,13 +619,14 @@ Surface promotes the dashboard's emphasis surfaces into the registry. The card
 has one resting look, so a page built from cards alone asks the same
 attention of every block; `FortalSurfaceVariant` settles that hierarchy once.
 `fortalSurfaceStyle()` is the card recipe at a `FortalCardSize`
-(size1–size5: 12/16/24/32/48px padding, radius4/4/5/5/6; default size2) with
-the variant's fill and hairline. Emphasis comes from fill and contrast alone:
-no variant casts a shadow.
+(size1–size5: 18/20/24/32/48px padding, radius 6/6/7/7/7, that is 20/20/24/24/24px;
+default size2) with the variant's fill and hairline. Emphasis comes from fill
+and contrast alone: unlike the card, no surface variant lifts or casts a
+shadow on hover.
 
 | Variant | Rest | Hover | Press |
 | --- | --- | --- | --- |
-| `surface` | colorPanel, gray6 frame | gray7 frame | gray3 fill |
+| `surface` | colorSurface, gray7 frame | gray8 frame | no change |
 | `soft` | accentA3, accentA4 frame | accentA5 frame | accentA4 fill |
 | `quiet` | grayA2, grayA3 frame | grayA4 frame | grayA3 fill |
 | `inverse` | the surface card in the opposite appearance | | |

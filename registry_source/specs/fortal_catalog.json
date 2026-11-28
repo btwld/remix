@@ -370,7 +370,8 @@
         }
       },
       "defaults": {
-        "enabled": true
+        "enabled": true,
+        "padded": true
       },
       "supportedStyleProps": [],
       "states": [
