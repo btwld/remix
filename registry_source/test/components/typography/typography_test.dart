@@ -235,6 +235,51 @@ void main() {
     });
   });
 
+  // CSS splits a line's leading evenly above and below the glyphs, so a
+  // heading, code run or key sits on the same rows as body text of its size.
+  // Line boxes land on whole pixels, which moves up to half a pixel to one
+  // side; splitting by font metrics instead is 2px or more off centre.
+  group('even leading', () {
+    final cases = <String, Widget Function(String, FortalTextSize)>{
+      'heading': (label, size) => FortalHeading(label, size: size),
+      'code': (label, size) => FortalCode(label, size: size),
+      'kbd': (label, size) => FortalKbd(label, size: size),
+    };
+    for (final MapEntry(key: name, value: build) in cases.entries) {
+      testWidgets('$name glyphs sit centred in the line at every size', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          Column(
+            children: [
+              for (final size in FortalTextSize.values)
+                build('$name ${size.name}', size),
+            ],
+          ),
+        );
+
+        for (final size in FortalTextSize.values) {
+          final label = '$name ${size.name}';
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.text(label),
+          );
+          final glyphs = paragraph
+              .getBoxesForSelection(
+                TextSelection(baseOffset: 0, extentOffset: label.length),
+              )
+              .first;
+
+          expect(
+            glyphs.top,
+            closeTo(paragraph.size.height - glyphs.bottom, 0.5),
+            reason: label,
+          );
+        }
+      });
+    }
+  });
+
   group('flow', () {
     testWidgets('truncate wins over softWrap and TextAlign passes through', (
       tester,
