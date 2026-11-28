@@ -34,8 +34,6 @@ final _customizationTokens = {
   'shadow2',
   'shadow1Layers',
   // Foundation roles the per-component re-skins will read.
-  'success',
-  'info',
   'toneTeal',
   'toneSky',
   'toneOrchid',
