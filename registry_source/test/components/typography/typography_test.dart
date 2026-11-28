@@ -9,6 +9,7 @@ import 'package:remix/remix.dart';
 import 'package:registry_source/fortal.dart';
 import 'package:remix_ui_fonts/remix_ui_fonts.dart';
 
+import '../../helpers/contrast.dart';
 import '../../helpers/test_helpers.dart';
 
 void main() {
@@ -124,7 +125,7 @@ void main() {
         unsized.letterSpacing,
         closeTo(-0.15 - 0.007 * 15 * 0.95 * 0.95, 1e-9),
       );
-      expect(unsized.fontFamily, 'Menlo');
+      expect(unsized.fontFamily, RemixFonts.geistMono);
 
       final explicit = _text(tester, 'explicit').style!;
       expect(explicit.fontSize, closeTo(13 * 0.95 * 0.95, 1e-9));
@@ -311,6 +312,7 @@ void main() {
       'token-default typography isolates every hostile ambient field',
       (tester) async {
         final gray12 = await _resolveToken(tester, FortalTokens.gray12);
+        final gray11 = await _resolveToken(tester, FortalTokens.gray11);
         final accentContentAlpha = await _resolveToken(
           tester,
           FortalTokens.accentContentAlpha,
@@ -371,9 +373,9 @@ void main() {
         final expected = <String, (double, Color)>{
           'body copy': (15, gray12),
           'section heading': (22, gray12),
-          'soft code': (15 * 0.95 * 0.95, accentContentAlpha),
+          'soft code': (15 * 0.95 * 0.95, gray12),
           'ghost code': (15 * 0.95, Colors.green),
-          'command key': (15 * 0.75, gray12),
+          'command key': (15 * 0.75, gray11),
           'inert link': (15, accentContentAlpha),
           'actionable link': (15, accentContentAlpha),
         };
@@ -407,8 +409,14 @@ void main() {
           _renderedTextStyle(tester, 'command key').fontWeight,
           FontWeight.w400,
         );
-        expect(_renderedTextStyle(tester, 'soft code').fontFamily, 'Menlo');
-        expect(_renderedTextStyle(tester, 'ghost code').fontFamily, 'Menlo');
+        expect(
+          _renderedTextStyle(tester, 'soft code').fontFamily,
+          RemixFonts.geistMono,
+        );
+        expect(
+          _renderedTextStyle(tester, 'ghost code').fontFamily,
+          RemixFonts.geistMono,
+        );
         for (final label in [
           'body copy',
           'section heading',
@@ -628,6 +636,18 @@ void main() {
     ) async {
       for (final brightness in Brightness.values) {
         final tokens = await _accentTokens(tester, brightness);
+        final neutral = (
+          gray3: await _resolveToken(
+            tester,
+            FortalTokens.gray3,
+            brightness: brightness,
+          ),
+          gray12: await _resolveToken(
+            tester,
+            FortalTokens.gray12,
+            brightness: brightness,
+          ),
+        );
         for (final highContrast in [false, true]) {
           for (final variant in FortalCodeVariant.values) {
             await _pump(
@@ -656,17 +676,12 @@ void main() {
                   fg,
                   highContrast ? tokens.accent1 : tokens.accentContrast,
                 );
+              // Soft and outline are neutral without `accent`.
               case FortalCodeVariant.soft:
-                expect(fill, tokens.accentA3);
-                expect(
-                  fg,
-                  highContrast ? tokens.accent12 : tokens.accentContentAlpha,
-                );
+                expect(fill, neutral.gray3);
+                expect(fg, neutral.gray12);
               case FortalCodeVariant.outline:
-                expect(
-                  fg,
-                  highContrast ? tokens.accent12 : tokens.accentContentAlpha,
-                );
+                expect(fg, neutral.gray12);
               case FortalCodeVariant.ghost:
                 // Upstream gates ghost's colour on an explicit accent, so an
                 // opt-out ghost inherits the ambient foreground.
@@ -685,29 +700,55 @@ void main() {
       }
     });
 
-    testWidgets('outline draws one ring, two at high contrast', (tester) async {
+    testWidgets('outline draws a gray ring, or the accent ring when opted '
+        'in, two at high contrast', (tester) async {
       final tokens = await _accentTokens(tester, Brightness.light);
-      for (final highContrast in [false, true]) {
+      final gray7 = await _resolveToken(
+        tester,
+        FortalTokens.gray7,
+        brightness: Brightness.light,
+      );
+      final gray10 = await _resolveToken(
+        tester,
+        FortalTokens.gray10,
+        brightness: Brightness.light,
+      );
+      for (final (accent, highContrast, rings, color) in [
+        (false, false, 1, gray7),
+        (false, true, 1, gray10),
+        (true, false, 1, tokens.accentA8),
+        (true, true, 2, tokens.accentA7),
+      ]) {
         await _pump(
           tester,
           FortalCode.outline(
-            'ring-$highContrast',
+            'ring-$accent-$highContrast',
             size: FortalTextSize.size9,
+            accent: accent,
             highContrast: highContrast,
           ),
         );
         final shadows = _surface(
           tester,
         ).containerEffects!.behindContent!.shadows;
-        expect(shadows, hasLength(highContrast ? 2 : 1));
-        expect(
-          shadows.first.color,
-          highContrast ? tokens.accentA7 : tokens.accentA8,
-        );
+        expect(shadows, hasLength(rings));
+        expect(shadows.first.color, color);
         for (final shadow in shadows) {
           expect(shadow.spreadRadius, closeTo(0.033 * 40 * 0.95 * 0.95, 1e-9));
         }
       }
+    });
+
+    testWidgets('soft takes the accent tint only when opted in', (
+      tester,
+    ) async {
+      final tokens = await _accentTokens(tester, Brightness.light);
+      await _pump(tester, const FortalCode.soft('accent soft', accent: true));
+      expect(_boxColor(_surface(tester)), tokens.accentA3);
+      expect(
+        _text(tester, 'accent soft').style?.color,
+        tokens.accentContentAlpha,
+      );
     });
 
     testWidgets('ghost gains the accent foreground only when opted in', (
@@ -759,25 +800,48 @@ void main() {
   });
 
   group('kbd fill', () {
-    testWidgets('grayA3 key cap with gray12 text in both modes', (
-      tester,
-    ) async {
+    testWidgets('gray 3 key cap in a gray 7 hairline with gray 11 text, '
+        'lifted under high contrast', (tester) async {
       for (final brightness in Brightness.values) {
-        final grayA3 = await _resolveToken(
-          tester,
-          FortalTokens.grayA3,
-          brightness: brightness,
-        );
-        final gray12 = await _resolveToken(
-          tester,
-          FortalTokens.gray12,
-          brightness: brightness,
-        );
+        Future<Color> token(ColorToken value) =>
+            _resolveToken(tester, value, brightness: brightness);
+        final gray3 = await token(FortalTokens.gray3);
+        final gray7 = await token(FortalTokens.gray7);
+        final gray11 = await token(FortalTokens.gray11);
+        final page = await token(FortalTokens.colorBackground);
 
         final label = brightness.name;
         await _pump(tester, FortalKbd(label), brightness: brightness);
-        expect(_boxColor(_surface(tester)), grayA3, reason: label);
-        expect(_text(tester, label).style?.color, gray12, reason: label);
+        final box =
+            _surface(tester).container.spec.decoration! as BoxDecoration;
+        expect(box.color, gray3, reason: label);
+        expect((box.border! as Border).top.color, gray7, reason: label);
+        expect(_text(tester, label).style?.color, gray11, reason: label);
+
+        await tester.pumpWidget(
+          FortalTheme(
+            mode: brightness == Brightness.dark ? .dark : .light,
+            highContrast: true,
+            child: Directionality(
+              textDirection: .ltr,
+              child: Center(child: FortalKbd('high $label')),
+            ),
+          ),
+        );
+        final lifted =
+            _surface(tester).container.spec.decoration! as BoxDecoration;
+        expect(
+          contrastRatio(_text(tester, 'high $label').style!.color!, gray3),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          contrastRatio((lifted.border! as Border).top.color, page),
+          greaterThanOrEqualTo(3),
+        );
+        expect(
+          contrastRatio((box.border! as Border).top.color, page),
+          lessThan(3),
+        );
       }
     });
 

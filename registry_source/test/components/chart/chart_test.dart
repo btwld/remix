@@ -44,10 +44,7 @@ void main() {
       expect(spec.palette!.first, colors.accent.indicator);
       expect(spec.palette, hasLength(greaterThanOrEqualTo(7)));
       expect(spec.palette!.toSet(), hasLength(spec.palette!.length));
-      expect(
-        spec.grid!.spec.stroke!.spec.color,
-        colors.gray.scale.alphaStep(5),
-      );
+      expect(spec.grid!.spec.stroke!.spec.color, colors.gray.scale.step(6));
       expect(spec.tooltip!.spec.backgroundColor, colors.colorPanelSolid);
     });
 
