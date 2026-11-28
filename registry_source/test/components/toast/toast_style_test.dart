@@ -226,19 +226,20 @@ void main() {
       double top(WidgetTester tester) =>
           tester.getTopLeft(find.byType(RemixToast)).dy;
 
-      testWidgets('is announced from its first, transparent frame', (
-        tester,
-      ) async {
-        final semantics = tester.ensureSemantics();
-        await show(tester);
+      for (final reduceMotion in [false, true]) {
+        testWidgets('is announced from its first, transparent frame '
+            '(reduced motion: $reduceMotion)', (tester) async {
+          final semantics = tester.ensureSemantics();
+          await show(tester, reduceMotion: reduceMotion);
 
-        expect(opacity(tester), 0);
-        expect(find.bySemanticsLabel(RegExp('Draft saved')), findsWidgets);
-        // The close button lives inside the fade; an opacity-0 subtree
-        // without kept semantics would drop it.
-        expect(find.bySemanticsLabel('Dismiss notification'), findsOneWidget);
-        semantics.dispose();
-      });
+          expect(opacity(tester), 0);
+          expect(find.bySemanticsLabel(RegExp('Draft saved')), findsWidgets);
+          // The close button lives inside the fade; an opacity-0 subtree
+          // without kept semantics would drop it.
+          expect(find.bySemanticsLabel('Dismiss notification'), findsOneWidget);
+          semantics.dispose();
+        });
+      }
 
       testWidgets('rises 16px on the morph spring and fades in over 200ms', (
         tester,
