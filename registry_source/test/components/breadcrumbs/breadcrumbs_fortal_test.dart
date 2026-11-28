@@ -186,6 +186,43 @@ void main() {
   });
 
   group('geometry', () {
+    // CSS splits a line's leading evenly above and below the glyphs; a
+    // label that splits it by font metrics sits lower than the reference.
+    // The paragraph rounds its line height to a whole pixel, hence 0.25.
+    for (final size in FortalBreadcrumbsSize.values) {
+      testWidgets('${size.name} labels split their leading evenly', (
+        tester,
+      ) async {
+        await tester.pumpRemixApp(
+          FortalBreadcrumbs(
+            size: size,
+            items: [
+              FortalBreadcrumbItem('Home', onPressed: () {}),
+              const FortalBreadcrumbItem('Settings'),
+              const FortalBreadcrumbItem('Billing'),
+            ],
+          ),
+        );
+
+        for (final label in ['Home', 'Settings', 'Billing']) {
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.text(label),
+          );
+          final glyphs = paragraph
+              .getBoxesForSelection(
+                TextSelection(baseOffset: 0, extentOffset: label.length),
+              )
+              .first;
+
+          expect(
+            glyphs.top,
+            closeTo(paragraph.size.height - glyphs.bottom, 0.25),
+            reason: label,
+          );
+        }
+      });
+    }
+
     for (final (size, fontSize, chevron, gap) in const [
       (FortalBreadcrumbsSize.size1, 12.0, 12 * 16 / 13, 12 * 6 / 13),
       (FortalBreadcrumbsSize.size2, 13.0, 16.0, 6.0),
