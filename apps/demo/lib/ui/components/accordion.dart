@@ -54,7 +54,7 @@ AccordionStyler fortalAccordionStyle({
   };
 
   return AccordionStyler()
-      .animate(SpringAnimationConfig(spring: FortalMotion.springSnappy))
+      .animate(const SpringAnimationConfig(spring: FortalMotion.springSnappy))
       // Measured against the reference: panels open on the enter ease over
       // 200ms (sum of squared error .009) and close on the standard ease over
       // 150ms (.0003), not on the smooth spring (1.4 and 2.1).
