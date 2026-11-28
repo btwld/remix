@@ -389,6 +389,34 @@ grid. Check padding against height, text centering, matched icon size/gap,
 40px hit targets, and distinct hover/press/disabled states in both modes.
 Caller style overrides are always merged last.
 
+## Tabs
+
+The tab bar hugs its tabs: a gray-3 fill inside a 1px gray-7 border with
+14px corners. Each tab carries half of the 4px gap on either side, so the
+gap holds in whatever row the caller lays the tabs out in. The selected tab
+shows a raised pill: gray 2 with a 1px gray-7 border, 11px corners and
+`shadow1`, inset 4px from the top and bottom of the tab's 40px touch target,
+so a 32px pill sits in a 42px bar. The pill glides over 200ms on
+`easeStandard`; a capture of the reference glide fits that ease (sum of
+squared error .013) and not the snappy spring (.52). Triggers are 32px tall
+with 11px corners, an 88px minimum width (64px at size 1), 12px side padding
+(8px) and a 13px (12px) medium label that never changes weight. Labels are
+gray 10 at rest, gray 12 under the pointer and accent 11 when selected; a
+disabled tab shows at 50%. Colours change over 150ms.
+
+High contrast, from the theme or a tab's `highContrast`, lifts resting labels
+to gray 11 and the selected label to accent 12 (4.5:1 on the bar and the
+pill), and the theme's switch moves both borders to gray 10 (3:1 on the bar
+and the page).
+
+`FortalTabView` is hand-written so that it can default its transition. The
+panel sits 16px under the bar in 13px gray-11 text. The incoming panel fades
+in over 200ms on `easeEnter` while it slides 8px into place on the smooth
+spring; the outgoing panel fades out over 100ms while it slides 6px the
+other way, out of layout. The slide follows the direction the selection
+moved. A `null` `transitionBuilder` swaps at once, as reduced motion does.
+Wrap the views in `FortalSizeMorph` to spring the height between panels.
+
 ## Combobox
 
 Combobox promotes `apps/demo/lib/components/combobox.dart` into the registry.
