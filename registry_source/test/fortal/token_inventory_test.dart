@@ -35,9 +35,6 @@ final _customizationTokens = {
   'shadow2',
   'shadow1Layers',
   // Foundation roles the per-component re-skins will read.
-  'controlTrack',
-  'controlTrackHover',
-  'controlThumb',
   'success',
   'info',
   'toneTeal',
@@ -48,10 +45,8 @@ final _customizationTokens = {
   'toneAmber',
   'toneGreen',
   'accentRange',
-  'accentThumb',
   'space56',
   'radius7',
-  'shadowThumb',
   // Text areas now size from the control heights; the token stays for callers.
   'textAreaMinHeight3',
   'grayA7',
