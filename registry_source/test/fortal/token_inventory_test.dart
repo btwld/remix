@@ -52,7 +52,8 @@ final _customizationTokens = {
   'space56',
   'radius7',
   'shadowThumb',
-  'textField',
+  // Text areas now size from the control heights; the token stays for callers.
+  'textAreaMinHeight3',
   'grayA7',
   // The pill fill before the segmented control moved to the surface role.
   'segmentedControlIndicatorBackground',
@@ -66,6 +67,9 @@ final _customizationTokens = {
   'baseButtonGhostMarginY4',
   'iconButtonGhostMargin3',
   'iconButtonGhostMargin4',
+  // The search field's clear button no longer borrows the ghost icon button box.
+  'iconButtonGhostMargin1',
+  'iconButtonGhostMargin2',
 };
 
 void main() {
