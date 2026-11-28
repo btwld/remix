@@ -129,6 +129,7 @@ void main() {
     ]);
     expect(catalog.items['data_table']!.registryDependencies, [
       'theme',
+      'motion',
       'checkbox',
       'icon_button',
       'select',
