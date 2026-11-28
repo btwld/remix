@@ -338,8 +338,12 @@ void main() {
       );
 
       final table = find.byWidgetPredicate((widget) => widget is Table);
-      // A 44px header plus two 52px body rows.
-      expect(tester.getSize(table).height, 44 + 52 * 2);
+      // A 44px header over its 1px rule, plus two 52px body rows.
+      expect(tester.getSize(table).height, 45 + 52 * 2);
+      expect(
+        tester.getCenter(find.text('Value')).dy - tester.getTopLeft(table).dy,
+        22,
+      );
       expect(tester.takeException(), isNull);
 
       // The surface variant's last row merges lastBodyRow over bodyRow, so
@@ -365,9 +369,9 @@ void main() {
     });
 
     for (final (size, rowHeight) in const [
-      (FortalDataTableSize.size1, 40.0 + 44.0),
-      (FortalDataTableSize.size2, 44.0 + 52.0),
-      (FortalDataTableSize.size3, 48.0 + 60.0),
+      (FortalDataTableSize.size1, 40.0 + 1 + 44.0),
+      (FortalDataTableSize.size2, 44.0 + 1 + 52.0),
+      (FortalDataTableSize.size3, 48.0 + 1 + 60.0),
     ]) {
       testWidgets(
         '${size.name} keeps its specified row height with selection',

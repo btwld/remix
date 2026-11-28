@@ -11,7 +11,8 @@ import 'checkbox.dart';
 import 'icon_button.dart';
 import 'select.dart';
 
-/// The sizes a data table comes in. Pixel values are at 100% theme scaling.
+/// The sizes a data table comes in. Pixel values are at 100% theme scaling;
+/// the header's 1px rule sits below its height.
 enum {{typePrefix}}DataTableSize {
   /// 12px cell padding and 12px text, a 40px header and 44px rows.
   size1,
@@ -115,7 +116,10 @@ DataTableStyler _base(_Scale metrics) => DataTableStyler()
           .onFocused(IconStyler(color: _hintInk()))
           .animate(_turn),
     )
-    .headerRow(_rule(_headerRule()))
+    // The rule takes its own pixel below the label row instead of covering it.
+    .headerRow(
+      _rule(_headerRule()).padding(.bottom({{typePrefix}}Tokens.borderWidth1())),
+    )
     .bodyRow(
       _rule(_bodyRule())
           .color(const Color(0x00000000))
