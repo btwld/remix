@@ -140,6 +140,7 @@ const _unpagedFamilies = {
   'multi_select': 'Actions and inputs',
   'number_field': 'Actions and inputs',
   'search_field': 'Actions and inputs',
+  'tag_input': 'Actions and inputs',
   'surface': 'Layout',
 };
 
