@@ -675,6 +675,24 @@ the check grow from 0.6 out of a 2px blur. Under reduced motion everything
 crossfades over 100ms and the check is drawn at once. Semantics, focus and
 keys are the button's own.
 
+## Copy button
+
+`FortalCopyButton` composes `FortalButton` at `size1`: `outline` is the
+`surface` look and `plain` the `ghost` look. It is 32px tall with 12px
+sides, a 14px corner (`radius4`), 13px medium text and a 16px glyph 8px
+before the label. Outline hover mutes the fill to gray 3 with no shadow;
+plain hover inks gray-11 text to gray 12 over gray 3. Disabled shows at 50%
+and keeps its colors. The label keeps the width of the widest of `label`,
+`copiedLabel` and `failedLabel`, so the button never resizes; `iconOnly`
+makes it a 32px square named by `label`. A press writes `value` to the
+clipboard. Success draws a check in `success` and shows "Copied"; a refused
+write shows an alert mark in `error9` and "Failed"; both reset after
+`resetAfter` (1800ms). Glyphs grow from 0.7 on the snappy spring and fade
+over 100ms; the check draws over 200ms after 60ms and redraws on every copy;
+the new word rises 3px over 200ms after 40ms while the old one lifts 3px
+over 100ms; the glyph color moves over 150ms. Under the theme's high
+contrast the outline border is gray 10.
+
 ## Surface
 
 Surface promotes the dashboard's emphasis surfaces into the registry. The card

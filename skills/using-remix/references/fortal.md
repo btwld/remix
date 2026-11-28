@@ -268,6 +268,15 @@ beside a drawn check, back to `label` after `resetAfter`. It stays enabled
 while pending and ignores repeat presses. Pass `onActionError` to handle a
 throw; without `onAction` the button is disabled.
 
+## Copy button
+
+`remix add copy_button` installs `<Prefix>CopyButton`. Pass the `value` to
+copy. `variant` is `.outline` (default) or `.plain`; `iconOnly` shows the
+glyph alone in a 32px square and names it by `label`. It confirms with
+"Copied" and a drawn check, or "Failed" when the clipboard refuses, then
+resets after `resetAfter`. `onCopied` runs after each successful copy.
+Localize `label`, `copiedLabel` and `failedLabel`.
+
 ## Surface
 
 `remix add surface` installs `<Prefix>Surface` and `<prefix>SurfaceStyle()`,
