@@ -35,10 +35,8 @@ Future<StyleSpec<ButtonSpec>> _resolve(
 Color? _fill(StyleSpec<ButtonSpec> style) =>
     (style.spec.container.spec.box?.spec.decoration as BoxDecoration?)?.color;
 
-double? _opacity(StyleSpec<ButtonSpec> style) => style.widgetModifiers
-    ?.whereType<OpacityModifier>()
-    .lastOrNull
-    ?.opacity;
+double? _opacity(StyleSpec<ButtonSpec> style) =>
+    style.widgetModifiers?.whereType<OpacityModifier>().lastOrNull?.opacity;
 
 double? _scale(StyleSpec<ButtonSpec> style) =>
     style.spec.container.spec.box?.spec.transform?.storage[0];
@@ -241,10 +239,7 @@ void main() {
     });
 
     testWidgets('disabled shows at 70%', (tester) async {
-      final disabled = await _resolve(
-        tester,
-        states: {WidgetState.disabled},
-      );
+      final disabled = await _resolve(tester, states: {WidgetState.disabled});
 
       expect(_opacity(disabled), 0.7);
     });
