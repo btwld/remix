@@ -33,6 +33,7 @@ or see the [documentation source](../../naked_ui_docs/README.md) to contribute.
 - NakedNumberField — spin button behavior for a caller-built numeric editor and step controls: bounds, steps, keys, and draft commits
 - NakedScrollbar — styleable scrollbar thumb and track
 - NakedSearchField — clearable search input behavior for a caller-built editor, with focus restoration and IME-safe Escape
+- NakedTagInput / NakedTagInputTag — commits typed text into a caller-owned tag list, with keyboard picking and a remove action per tag
 - NakedSlider — arbitrary multi-thumb slider with per-thumb focus + semantics
 - NakedTextField — headless text input on EditableText with observable interaction states
 - NakedTextMagnifier — headless text magnifier on RawMagnifier with line-jump animation
