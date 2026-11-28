@@ -9,13 +9,15 @@ part of 'tabs.dart';
 /// The Fortal TabBar recipe: a muted, framed bar whose raised pill glides to
 /// the selected tab.
 ///
-/// The bar is the muted fill inside a 1px border with 14px corners, with 4px
-/// beside and between the tabs. The pill is the surface fill with a 1px
-/// border, 11px corners and the resting shadow, inset 4px from the top and
-/// bottom of the selected tab's 40px touch target, so it is 32px tall in a
-/// 42px bar. It glides on the snappy spring. Under the theme's high contrast
-/// both borders move to gray step 10, which keeps 3:1 against the bar and the
-/// page.
+/// The bar hugs its tabs: the muted fill inside a 1px border with 14px
+/// corners, with 4px beside and between the tabs. Each tab carries half of
+/// that gap on either side, so the gap holds in whatever row the caller lays
+/// the tabs out in. The pill is the surface fill with a 1px border, 11px
+/// corners and the resting shadow, inset from the selected tab's 40px touch
+/// target by that half gap and by 4px top and bottom, so it is 32px tall in a
+/// 42px bar. It glides over 200ms on the standard ease. Under the theme's
+/// high contrast both borders move to gray step 10, which keeps 3:1 against
+/// the bar and the page.
 class FortalTabBar extends StatelessWidget {
   const FortalTabBar({
     super.key,
