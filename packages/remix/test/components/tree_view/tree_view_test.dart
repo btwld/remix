@@ -216,10 +216,12 @@ Future<Rect?> _paintedRect(WidgetTester tester, Color color) async {
   return result?.shift(origin);
 }
 
+final _growing = find.byWidgetPredicate(
+  (widget) => widget is Align && widget.heightFactor != null,
+);
+
 double _rowHeight(WidgetTester tester, String label) => tester
-    .getSize(
-      find.ancestor(of: _row(label), matching: find.byType(ClipRect)).first,
-    )
+    .getSize(find.ancestor(of: _row(label), matching: _growing).first)
     .height;
 
 void main() {
@@ -385,9 +387,9 @@ void main() {
     await tester.pumpWidget(_Harness(style: _style(rowMotion: _rowMotion)));
     await tester.tap(find.text('src'));
     await tester.pump();
-    expect(_rowHeight(tester, 'app.dart'), 0);
-    expect(find.bySemanticsLabel('app.dart'), findsOneWidget);
-    expect(find.bySemanticsLabel('components'), findsOneWidget);
+    expect(_rowHeight(tester, 'app.dart'), lessThan(0.1));
+    expect(find.semantics.byLabel('app.dart'), findsOne);
+    expect(find.semantics.byLabel('components'), findsOne);
 
     await tester.pump(const Duration(milliseconds: 50));
     double opacityOf(String label) => tester
@@ -413,7 +415,7 @@ void main() {
     expect(components.alwaysIncludeSemantics, isTrue);
 
     await tester.pumpAndSettle();
-    expect(find.byType(ClipRect), findsNothing);
+    expect(_growing, findsNothing);
     expect(tester.getSize(_row('app.dart')).height, 36);
     handle.dispose();
   });
@@ -450,9 +452,9 @@ void main() {
     );
     await tester.tap(find.text('src'));
     await tester.pump();
-    expect(find.bySemanticsLabel('app.dart'), findsOneWidget);
+    expect(find.semantics.byLabel('app.dart'), findsOne);
     expect(tester.getSize(_row('app.dart')).height, 36);
-    expect(find.byType(ClipRect), findsNothing);
+    expect(_growing, findsNothing);
 
     await tester.tap(find.text('src'));
     await tester.pump();

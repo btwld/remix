@@ -329,6 +329,8 @@ class _TreeGroupPresenceState extends State<_TreeGroupPresence>
   }
 }
 
+const _minHeightFactor = 0.001;
+
 /// Grows, fades, and slides one row with the nearest moving group above it.
 class _TreeRowPresence extends StatelessWidget {
   const _TreeRowPresence({
@@ -376,10 +378,12 @@ class _TreeRowPresence extends StatelessWidget {
           opacity = 1 - progress;
           offset = motion.exitOffset * progress;
         }
-        return ClipRect(
+        // A row never lays out to zero height while it moves: a branch whose
+        // rows are all zero high has an empty semantics rect and drops out.
+        return _PaintClip(
           child: Align(
             alignment: AlignmentDirectional.topStart,
-            heightFactor: factor.clamp(0.0, 1.0),
+            heightFactor: factor.clamp(_minHeightFactor, 1.0),
             child: Transform.translate(
               offset: Offset(offset * sign, 0),
               child: Opacity(
@@ -392,6 +396,37 @@ class _TreeRowPresence extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+/// Clips painting to its size but not semantics, so a row that has not grown
+/// yet keeps its node from the first frame, the way its opacity does.
+class _PaintClip extends SingleChildRenderObjectWidget {
+  const _PaintClip({required super.child});
+
+  @override
+  _RenderPaintClip createRenderObject(BuildContext context) =>
+      _RenderPaintClip();
+}
+
+class _RenderPaintClip extends RenderProxyBox {
+  final _layer = LayerHandle<ClipRectLayer>();
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    _layer.layer = context.pushClipRect(
+      needsCompositing,
+      offset,
+      Offset.zero & size,
+      super.paint,
+      oldLayer: _layer.layer,
+    );
+  }
+
+  @override
+  void dispose() {
+    _layer.layer = null;
+    super.dispose();
   }
 }
 
