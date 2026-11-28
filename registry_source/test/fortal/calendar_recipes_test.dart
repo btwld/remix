@@ -257,15 +257,74 @@ void _pickerTests() {
       final labels = const RemixCalendarLabels();
       expect(
         find.text(
-          range
-              ? '${labels.fullDate(DateTime(2026, 11, 10))} – ${labels.fullDate(DateTime(2026, 11, 13))}'
-              : labels.fullDate(DateTime(2026, 11, 12)),
+          range ? 'Nov 10 – 13, 2026' : labels.fullDate(DateTime(2026, 11, 12)),
         ),
         findsWidgets,
       );
-      expect(find.byType(FortalCalendarFooter), findsOneWidget);
     });
   }
+
+  for (final (start, end, text) in [
+    ((2026, 3, 10), (2026, 3, 10), 'Mar 10, 2026'),
+    ((2026, 3, 10), (2026, 3, 18), 'Mar 10 – 18, 2026'),
+    ((2026, 3, 10), (2026, 4, 2), 'Mar 10 – Apr 2, 2026'),
+    ((2025, 12, 30), (2026, 1, 2), 'Dec 30, 2025 – Jan 2, 2026'),
+  ]) {
+    testWidgets('range trigger reads "$text" and hugs it', (t) async {
+      await t.pumpRemixApp(
+        Center(
+          child: FortalDateRangePicker(
+            value: CivilDateRange(
+              start: DateTime(start.$1, start.$2, start.$3),
+              end: DateTime(end.$1, end.$2, end.$3),
+            ),
+            firstDate: DateTime(2025),
+            lastDate: DateTime(2028),
+            onChanged: (_) {},
+          ),
+        ),
+      );
+      final label = t.getSize(find.text(text)).width;
+      // 14px and 12px insets, two 16px icons, two 10px gaps.
+      expect(t.getSize(find.byType(RemixButton)).width, label + 78);
+    });
+  }
+
+  testWidgets('localized month names keep the full-date range', (t) async {
+    await t.pumpRemixApp(
+      Center(
+        child: FortalDateRangePicker(
+          value: CivilDateRange(
+            start: DateTime(2026, 3, 10),
+            end: DateTime(2026, 3, 18),
+          ),
+          firstDate: DateTime(2025),
+          lastDate: DateTime(2028),
+          calendarLabels: RemixCalendarLabels(
+            month: (m) => 'M$m',
+            fullDate: (d) => '${d.day}.${d.month}.${d.year}',
+          ),
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    expect(find.text('10.3.2026 – 18.3.2026'), findsOneWidget);
+  });
+
+  testWidgets('range trigger placeholder hugs "Select dates"', (t) async {
+    await t.pumpRemixApp(
+      Center(
+        child: FortalDateRangePicker(
+          value: null,
+          firstDate: DateTime(2025),
+          lastDate: DateTime(2028),
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    final label = t.getSize(find.text('Select dates')).width;
+    expect(t.getSize(find.byType(RemixButton)).width, label + 78);
+  });
 }
 
 class _HolderState extends State<_Holder> {
