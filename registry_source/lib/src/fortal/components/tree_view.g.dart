@@ -11,11 +11,11 @@ part of 'tree_view.dart';
 ///
 /// Each level indents a row by 18px. Rows rest with `gray11` labels and take
 /// `gray12` and a `gray3` fill under the pointer. The selected row keeps a
-/// `gray12` label over one `gray3` fill that glides between rows on the
-/// morph spring. Chevrons and file icons are `gray10`; folder icons are
+/// `gray12` label over one `gray3` fill that glides between rows. Chevrons and file icons are `gray10`; folder icons are
 /// `gray11` and turn `gray12` when open or selected. A 1px `gray7` guide runs
-/// beside rows below the first level. Opening a branch grows its rows on the
-/// smooth spring while they fade in and slide 6px into place, 35ms apart;
+/// beside rows below the first level. Opening a branch grows its rows on a
+/// critically damped spring while they fade in and slide 6px into place,
+/// 35ms apart;
 /// closing one shrinks them as they fade and slide 4px out over 100ms. The
 /// chevron turns on the snappy spring.
 ///
