@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:registry_source/fortal.dart';
 import 'package:remix/remix.dart';
@@ -240,5 +241,25 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 60));
     expect(find.text('Copy'), findsNothing);
+  });
+
+  testWidgets('rows stay menu items while the panel fades in', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(tester);
+
+    await _rightClickAt(tester, tester.getCenter(find.byKey(_targetKey)));
+
+    for (final label in ['Copy', 'Delete']) {
+      final fades = tester.widgetList<Opacity>(
+        find.ancestor(of: find.text(label), matching: find.byType(Opacity)),
+      );
+      expect(fades.map((fade) => fade.opacity), contains(0), reason: label);
+      expect(
+        tester.getSemantics(find.text(label)).getSemanticsData().role,
+        SemanticsRole.menuItem,
+        reason: label,
+      );
+    }
+    semantics.dispose();
   });
 }
