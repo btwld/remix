@@ -37,8 +37,8 @@ enum UiAccordionVariant {
 /// foreground under the pointer and while open, and turns over as the item
 /// opens. Colours and the turn ride the snappy spring. Panels open over 200ms
 /// on the enter ease and close over 150ms on the standard ease, with 13px
-/// secondary text and no inset on the start side. A disabled item shows at
-/// 50%.
+/// secondary text and no inset on the start side. The end inset is a margin,
+/// so a padding you merge keeps it. A disabled item shows at 50%.
 ///
 /// Under the theme's high contrast the rules move to gray step 10, which keeps
 /// 3:1 against the page.
@@ -95,7 +95,8 @@ AccordionStyler uiAccordionStyle({
       .content(
         BoxStyler()
             .width(.infinity)
-            .padding(.only(right: m.contentEnd, bottom: m.contentBottom))
+            .padding(.only(bottom: m.contentBottom))
+            .margin(EdgeInsetsGeometryMix.end(m.contentEnd))
             .wrap(
               WidgetModifierConfig.defaultTextStyle(
                 style: m.content.mix(),

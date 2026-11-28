@@ -33,9 +33,9 @@ enum FortalDisclosureVariant {
 /// The trigger has no fill. Its text is medium weight, foreground at rest and
 /// secondary under the pointer; its icons are muted at rest and foreground
 /// under the pointer and while open. The content is secondary text with no
-/// inset on the start side. A disabled disclosure shows at 50%. Under the
-/// theme's high contrast the rules move to gray step 10, which keeps 3:1
-/// against the page.
+/// inset on the start side; the end inset is a margin, so a padding you merge
+/// keeps it. A disabled disclosure shows at 50%. Under the theme's high
+/// contrast the rules move to gray step 10, which keeps 3:1 against the page.
 @MixWidget(target: RemixDisclosure.new)
 DisclosureStyler fortalDisclosureStyle({
   FortalDisclosureVariant variant = .surface,
@@ -75,7 +75,8 @@ DisclosureStyler fortalDisclosureStyle({
       .content(
         BoxStyler()
             .width(.infinity)
-            .padding(.only(right: m.contentEnd, bottom: m.contentBottom))
+            .padding(.only(bottom: m.contentBottom))
+            .margin(EdgeInsetsGeometryMix.end(m.contentEnd))
             .wrap(
               _text(
                 m.content,

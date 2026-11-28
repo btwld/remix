@@ -81,7 +81,7 @@ const _railInset = 7.0;
 IconStyler _glyph({Color? color}) =>
     IconStyler().size(UiTokens.space4()).color(color ?? UiTokens.gray11());
 
-/// A disclosure with no frame, fill or padding of its own, 12px above the rail.
+/// A disclosure with no frame, fill or inset of its own, 12px above the rail.
 DisclosureStyler _quietDisclosure() => uiDisclosureStyle(
   style: DisclosureStyler()
       .container(
@@ -94,6 +94,7 @@ DisclosureStyler _quietDisclosure() => uiDisclosureStyle(
       .content(
         BoxStyler()
             .padding(.all(0).top(UiTokens.space3()))
+            .margin(EdgeInsetsGeometryMix.end(0))
             .foregroundDecoration(BoxDecorationMix.border(.style(.none))),
       )
       .onHovered(.trigger(.color(const Color(0x00000000))))

@@ -63,7 +63,7 @@ UiAgentSourcesRecipe uiAgentSourcesRecipe({
 IconStyler _glyph() =>
     IconStyler().size(UiTokens.space4()).color(UiTokens.gray11());
 
-/// A disclosure with no frame, fill or padding of its own, 8px above the list.
+/// A disclosure with no frame, fill or inset of its own, 8px above the list.
 DisclosureStyler _quietDisclosure() => uiDisclosureStyle(
   style: DisclosureStyler()
       .container(
@@ -76,6 +76,7 @@ DisclosureStyler _quietDisclosure() => uiDisclosureStyle(
       .content(
         BoxStyler()
             .padding(.all(0).top(UiTokens.space2()))
+            .margin(EdgeInsetsGeometryMix.end(0))
             .foregroundDecoration(BoxDecorationMix.border(.style(.none))),
       )
       .onHovered(.trigger(.color(const Color(0x00000000))))
