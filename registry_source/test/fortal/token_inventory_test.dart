@@ -70,6 +70,13 @@ final _customizationTokens = {
   // The search field's clear button no longer borrows the ghost icon button box.
   'iconButtonGhostMargin1',
   'iconButtonGhostMargin2',
+  // The select now sizes its chevron and check from the spacing scale.
+  'selectIndicatorWidth1',
+  'selectTriggerIndicatorSize12',
+  'selectTriggerIndicatorSize3',
+  // Recipes reach the opaque neutral steps for these roles now.
+  'grayA9',
+  'grayA10',
 };
 
 void main() {
