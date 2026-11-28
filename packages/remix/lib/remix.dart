@@ -45,6 +45,7 @@ export 'src/components/toast/toast.dart';
 export 'src/components/toggle/toggle.dart';
 export 'src/components/toggle_group/toggle_group.dart';
 export 'src/components/tooltip/tooltip.dart';
+export 'src/components/tree_view/tree_view.dart';
 
 /// EXTERNAL DEPENDENCIES
 export 'package:mix/mix.dart';
@@ -70,6 +71,7 @@ export 'package:naked_ui/naked_ui.dart'
         NakedTabsScope,
         NakedTagInputDuplicates,
         NakedTagInputMessages,
+        NakedTreeItemState,
         OverlayAlignment,
         OverlayPlacement,
         OverlayPositionConfig,

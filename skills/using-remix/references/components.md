@@ -475,6 +475,17 @@ for Overlay, Navigator and toast scope placement.
   no trailing-icon slot; compose the expand indicator with `triggerBuilder`
   and `state.isExpanded`.
 
+- **RemixTreeView\<T\>** — nested rows over `NakedTree`. Nodes are
+  `RemixTreeNode(value, label, {icon, children, enabled, semanticLabel})`;
+  the caller owns `expanded` (`Set<T>`) and `selected` (`T?`) with
+  `onExpandedChanged` and `onSelected`. Keys: Up/Down, Home/End, Right
+  expands or enters, Left collapses or goes to the parent, Enter/Space
+  select and toggle, letters jump. Style rows through `.item(...)` (a
+  `TreeViewItemStyler`, resolved per row; `onExpanded` and `onBranch` are
+  extra variants), the depth step through `.indent(...)`, and the shared
+  gliding fill through `.selection(...)` plus `.selectionMotion(...)`. Rows
+  animate in and out only when `.rowMotion(TreeViewRowMotion(...))` is set.
+
 ## Typography
 
 

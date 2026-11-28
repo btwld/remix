@@ -2,6 +2,14 @@
 
 ### Features
 
+- Tree view: add `RemixTreeView<T>` and `RemixTreeNode<T>` on `NakedTree`.
+  `TreeViewSpec` has a frame, a per-level `indent`, an unresolved `item`
+  style that each row resolves (with `onExpanded` and `onBranch` variants), a
+  `selection` fill that glides between rows on `selectionMotion`,
+  `disclosureMotion` for the chevron's quarter turn, and `rowMotion`
+  (`TreeViewRowMotion`) for rows growing, fading and sliding in and out.
+  `TreeViewItemSpec` styles the row box, focus effects, disclosure glyph,
+  icon, label and branch guide. Re-export `NakedTreeItemState`.
 - Re-export `NakedScrollbar` and `NakedTabsScope` from `package:remix/remix.dart`.
 - State animations from a style's `.animate(...)` land on their end value in
   one frame while motion is reduced (`MediaQuery.disableAnimations` or the
