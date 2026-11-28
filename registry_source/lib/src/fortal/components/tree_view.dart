@@ -30,6 +30,11 @@ final _rowSpring = SpringDescription.withDurationAndBounce(
   duration: const Duration(milliseconds: 165),
 );
 
+// The chevron's spring is two thirds as long, as its design token is.
+final _turnSpring = SpringDescription.withDurationAndBounce(
+  duration: const Duration(milliseconds: 110),
+);
+
 /// The Fortal tree view recipe: 36px rows in a `gray2` frame with a 1px
 /// `gray7` edge and a 16px radius.
 ///
@@ -41,7 +46,7 @@ final _rowSpring = SpringDescription.withDurationAndBounce(
 /// critically damped spring while they fade in and slide 6px into place,
 /// 35ms apart;
 /// closing one shrinks them as they fade and slide 4px out over 100ms. The
-/// chevron turns on the snappy spring.
+/// chevron turns on a shorter spring.
 ///
 /// [highContrast], or the theme's switch, moves the frame edge to `gray8`,
 /// the guides to `gray10`, and outlines the selection fill in `gray10`.
@@ -75,9 +80,7 @@ TreeViewStyler fortalTreeViewStyle({
             .border(.all(.color(outline).width(FortalTokens.borderWidth1()))),
       )
       .selectionMotion(SpringAnimationConfig(spring: _rowSpring))
-      .disclosureMotion(
-        const SpringAnimationConfig(spring: FortalMotion.springSnappy),
-      )
+      .disclosureMotion(SpringAnimationConfig(spring: _turnSpring))
       .rowMotion(
         TreeViewRowMotion(
           size: SpringAnimationConfig(spring: _rowSpring),
@@ -161,7 +164,9 @@ TreeViewItemStyler fortalTreeViewItemStyle({bool highContrast = false}) {
               ),
             ),
       )
-      .onFocusVisible(TreeViewItemStyler().containerEffects(fortalFocusOutline()))
+      .onFocusVisible(
+        TreeViewItemStyler().containerEffects(fortalFocusOutline()),
+      )
       .onDisabled(
         TreeViewItemStyler()
             .label(TextStyler().color(FortalTokens.gray9()))

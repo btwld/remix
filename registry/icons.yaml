@@ -59,6 +59,7 @@ icons:
   download: {remix: download, rounded: download, lucide: download}
   exclamationTriangle: {remix: warning, rounded: warning, lucide: triangleAlert}
   file: {remix: file, rounded: file, lucide: file}
+  folder: {remix: folder, rounded: folder, lucide: folder}
   fontBold: {remix: bold, rounded: bold, lucide: bold}
   fontSize: {remix: type, rounded: type, lucide: type}
   gear: {remix: gear, rounded: gear, lucide: settings}

@@ -17,7 +17,7 @@ part of 'tree_view.dart';
 /// critically damped spring while they fade in and slide 6px into place,
 /// 35ms apart;
 /// closing one shrinks them as they fade and slide 4px out over 100ms. The
-/// chevron turns on the snappy spring.
+/// chevron turns on a shorter spring.
 ///
 /// [highContrast], or the theme's switch, moves the frame edge to `gray8`,
 /// the guides to `gray10`, and outlines the selection fill in `gray10`.

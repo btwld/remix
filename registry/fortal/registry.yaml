@@ -1132,6 +1132,22 @@ items:
     exports:
       - components/tooltip.dart
 
+  tree_view:
+    registryDependencies:
+      - theme
+    dependencies:
+      mix_annotations: ^2.2.0-beta.1
+    devDependencies:
+      build_runner: ^2.10.1
+      mix_generator: ^2.3.0
+    files:
+      - source: templates/tree_view/tree_view.dart.tmpl
+        target: "@ui/components/tree_view.dart"
+    generated:
+      - "@ui/components/tree_view.g.dart"
+    exports:
+      - components/tree_view.dart
+
   typography:
     registryDependencies:
       - theme
