@@ -197,6 +197,17 @@ void main() {
           reduceMotion: reduce,
         );
 
+    testWidgets('the arriving text is announced on its first frame, the '
+        'leaving text is not', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(swap('one'));
+      await tester.pumpWidget(swap('two'));
+
+      expect(find.semantics.byLabel('two'), findsOne);
+      expect(find.semantics.byLabel('one'), findsNothing);
+      semantics.dispose();
+    });
+
     testWidgets('the new text rises out of a blur over 200 ms', (tester) async {
       await tester.pumpWidget(swap('Draft'));
       expect(_visual(tester).opacity, 1, reason: 'no motion on first build');
