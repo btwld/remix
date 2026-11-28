@@ -16,6 +16,7 @@ BadgeStyler {{valuePrefix}}KbdStyle(
 }) {
   final base = {{valuePrefix}}ResolveTextToken(context, size ?? {{typePrefix}}TextSize.size3);
   final fontSize = base.fontSize! * (size == null ? 0.75 : 0.8);
+  final high = {{typePrefix}}Theme.of(context).highContrast;
   final letterSpacing = (base.letterSpacing ?? 0) * (size == null ? 1 : 0.8);
 
   // Kbd pins its own weight and line box regardless of the surrounding style,
@@ -35,10 +36,16 @@ BadgeStyler {{valuePrefix}}KbdStyle(
       .textAlign(TextAlign.center)
       .softWrap(false)
       .maxLines(1)
-      .color({{typePrefix}}Tokens.gray12());
+      .color(
+        {{valuePrefix}}ResolveColor(
+          context,
+          high ? {{typePrefix}}Tokens.gray12 : {{typePrefix}}Tokens.gray11,
+        ),
+      )
+      .inherit(false);
 
   final recipe = BadgeStyler()
-      .label({{valuePrefix}}OwnTextStyle(textStyle))
+      .label(textStyle)
       .minWidth(1.75 * fontSize)
       .padding(.horizontal(0.5 * fontSize).bottom(0.05 * fontSize))
       .borderRadius(
@@ -46,7 +53,18 @@ BadgeStyler {{valuePrefix}}KbdStyle(
           0.35 * fontSize * {{valuePrefix}}RadiusFactor(context),
         ),
       )
-      .color({{valuePrefix}}ResolveColor(context, {{typePrefix}}Tokens.grayA3));
+      .color({{valuePrefix}}ResolveColor(context, {{typePrefix}}Tokens.gray3))
+      .border(
+        BoxBorderMix.all(
+          BorderSideMix(
+            color: {{valuePrefix}}ResolveColor(
+              context,
+              high ? {{typePrefix}}Tokens.gray10 : {{typePrefix}}Tokens.gray7,
+            ),
+            width: {{typePrefix}}Tokens.borderWidth1(),
+          ),
+        ),
+      );
 
   return recipe.merge(style);
 }

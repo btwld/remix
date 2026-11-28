@@ -27,10 +27,8 @@ DividerStyler uiDividerStyle({
   UiDividerSize size = .size1,
   Axis orientation = Axis.horizontal,
   DividerStyler style = const DividerStyler.create(),
-}) => DividerStyler()
-    .color(UiTokens.gray6())
-    .merge(_line(size, orientation))
-    .merge(style);
+}) =>
+    DividerStyler().color(_rule()).merge(_line(size, orientation)).merge(style);
 
 /// A line [orientation] wide or tall by one border width, and as long as
 /// [size].
@@ -60,3 +58,10 @@ DividerStyler _line(UiDividerSize size, Axis orientation) {
         )
       : line.height(length);
 }
+
+/// The page hairline, gray 7, or gray 10 under the theme's high contrast.
+final _rule = ContextToken<Color>(
+  (context) => UiTheme.of(context).highContrast
+      ? UiTokens.gray10.resolve(context)
+      : UiTokens.gray7.resolve(context),
+);
