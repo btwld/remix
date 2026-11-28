@@ -12,9 +12,14 @@ part of 'disclosure.dart';
 /// The trigger has no fill. Its text is medium weight, foreground at rest and
 /// secondary under the pointer; its icons are muted at rest and foreground
 /// under the pointer and while open. The content is secondary text with no
-/// inset on the start side; the end inset is a margin, so a padding you merge
-/// keeps it. A disabled disclosure shows at 50%. Under the theme's high
-/// contrast the rules move to gray step 10, which keeps 3:1 against the page.
+/// inset on the start side. A disabled disclosure shows at 50%. Under the
+/// theme's high contrast the rules move to gray step 10, which keeps 3:1
+/// against the page.
+///
+/// The panel's end inset is a padding modifier around the content box, so a
+/// padding or margin you merge into `.content` adds to it. Clear it with
+/// `.content(BoxStyler().wrap(.padding(EdgeInsetsGeometryMix.end(0))))`; a
+/// padding modifier you merge must be directional too.
 class FortalDisclosure extends StatelessWidget {
   const FortalDisclosure({
     super.key,
