@@ -191,6 +191,7 @@ final _families = <_Family>[
   (id: 'tabs', group: 'Actions', build: tabs.buildTabsCatalogUseCase),
   (id: 'link', group: 'Actions', build: link.buildLinkCatalogUseCase),
   (id: 'action_button', group: 'Actions', build: _actionButtonMatrix),
+  (id: 'copy_button', group: 'Actions', build: _copyButtonMatrix),
   (
     id: 'breadcrumbs',
     group: 'Actions',
@@ -482,6 +483,17 @@ Widget _actionButtonMatrix(BuildContext context) => CatalogMatrix(
   cell: (row, column) => FortalActionButton(
     label: 'Save changes',
     onAction: row == 0 ? () async {} : null,
+  ),
+);
+
+Widget _copyButtonMatrix(BuildContext context) => CatalogMatrix(
+  columns: labelsOf(FortalCopyButtonVariant.values),
+  rows: const ['label', 'icon only'],
+  cellWidth: 140,
+  cell: (row, column) => FortalCopyButton(
+    value: 'npm i remix',
+    variant: FortalCopyButtonVariant.values[column],
+    iconOnly: row == 1,
   ),
 );
 
