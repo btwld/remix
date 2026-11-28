@@ -43,7 +43,6 @@ final _customizationTokens = {
   'toneAmber',
   'toneGreen',
   'space56',
-  'radius7',
   // Text areas now size from the control heights; the token stays for callers.
   'textAreaMinHeight3',
   'grayA7',
