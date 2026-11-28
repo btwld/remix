@@ -32,6 +32,7 @@ final _customizationTokens = {
   'grayStroke7',
   'radiusThumb',
   'shadow2',
+  'shadow4',
   'shadow1Layers',
   // Foundation roles the per-component re-skins will read.
   'toneTeal',
