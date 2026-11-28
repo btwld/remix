@@ -52,8 +52,8 @@ final _customizationTokens = {
   'space56',
   'radius7',
   'shadowThumb',
-  'textField',
-  'grayA7',
+  // Text areas now size from the control heights; the token stays for callers.
+  'textAreaMinHeight3',
   // The pill fill before the segmented control moved to the surface role.
   'segmentedControlIndicatorBackground',
   // The inline ghost button boxes, kept for callers that rebuild that look;
