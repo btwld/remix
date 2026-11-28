@@ -235,7 +235,7 @@ class {{typePrefix}}SearchField extends StatelessWidget {
                               semanticLabel: clearSemanticLabel,
                               size: .size1,
                               onPressed: field.clear,
-                              style: _clearStyle(),
+                              style: _clearStyle(context),
                             ),
                           ),
                         ),
@@ -264,23 +264,32 @@ TextFieldStyler _glass({required bool filled}) {
 
 /// The clear button: a 24px circle with a 16px muted glyph that takes the
 /// muted fill and the text color under the pointer, and presses in to 0.96.
-IconButtonStyler _clearStyle() => IconButtonStyler()
-    .padding(.all({{typePrefix}}Tokens.space1()))
-    .margin(.all(0))
-    .borderRadius(.all({{typePrefix}}Tokens.radiusCircle()))
-    .icon(.size({{typePrefix}}Tokens.space4()).color({{typePrefix}}Tokens.gray10()))
-    .onHovered(
-      IconButtonStyler()
-          .color({{typePrefix}}Tokens.gray3())
-          .icon(.color({{typePrefix}}Tokens.gray12())),
-    )
-    .onPressed(IconButtonStyler().wrap(.scale(x: 0.96, y: 0.96)))
-    .animate(
-      AnimationConfig.curve(
-        duration: {{typePrefix}}Motion.fast,
-        curve: {{typePrefix}}Motion.easeStandard,
-      ),
-    );
+IconButtonStyler _clearStyle(BuildContext context) {
+  // Pinned to the 24px circle: the ghost icon button now draws a full control
+  // box, which would otherwise outgrow the field's reserved slot.
+  final edge =
+      {{typePrefix}}Tokens.space4.resolve(context) +
+      2 * {{typePrefix}}Tokens.space1.resolve(context);
+
+  return IconButtonStyler()
+      .size(edge, edge)
+      .padding(.all({{typePrefix}}Tokens.space1()))
+      .margin(.all(0))
+      .borderRadius(.all({{typePrefix}}Tokens.radiusCircle()))
+      .icon(.size({{typePrefix}}Tokens.space4()).color({{typePrefix}}Tokens.gray10()))
+      .onHovered(
+        IconButtonStyler()
+            .color({{typePrefix}}Tokens.gray3())
+            .icon(.color({{typePrefix}}Tokens.gray12())),
+      )
+      .onPressed(IconButtonStyler().wrap(.scale(x: 0.96, y: 0.96)))
+      .animate(
+        AnimationConfig.curve(
+          duration: {{typePrefix}}Motion.fast,
+          curve: {{typePrefix}}Motion.easeStandard,
+        ),
+      );
+}
 
 /// The clear button grows in from 0.8 out of a 2px blur, its scale on the
 /// snappy spring and its fade over 150ms, and leaves the same way in 100ms.

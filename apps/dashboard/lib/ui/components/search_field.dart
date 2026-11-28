@@ -235,7 +235,7 @@ class UiSearchField extends StatelessWidget {
                               semanticLabel: clearSemanticLabel,
                               size: .size1,
                               onPressed: field.clear,
-                              style: _clearStyle(),
+                              style: _clearStyle(context),
                             ),
                           ),
                         ),
@@ -260,23 +260,31 @@ TextFieldStyler _glass({required bool filled}) {
 
 /// The clear button: a 24px circle with a 16px muted glyph that takes the
 /// muted fill and the text color under the pointer, and presses in to 0.96.
-IconButtonStyler _clearStyle() => IconButtonStyler()
-    .padding(.all(UiTokens.space1()))
-    .margin(.all(0))
-    .borderRadius(.all(UiTokens.radiusCircle()))
-    .icon(.size(UiTokens.space4()).color(UiTokens.gray10()))
-    .onHovered(
-      IconButtonStyler()
-          .color(UiTokens.gray3())
-          .icon(.color(UiTokens.gray12())),
-    )
-    .onPressed(IconButtonStyler().wrap(.scale(x: 0.96, y: 0.96)))
-    .animate(
-      AnimationConfig.curve(
-        duration: UiMotion.fast,
-        curve: UiMotion.easeStandard,
-      ),
-    );
+IconButtonStyler _clearStyle(BuildContext context) {
+  // Pinned to the 24px circle: the ghost icon button now draws a full control
+  // box, which would otherwise outgrow the field's reserved slot.
+  final edge =
+      UiTokens.space4.resolve(context) + 2 * UiTokens.space1.resolve(context);
+
+  return IconButtonStyler()
+      .size(edge, edge)
+      .padding(.all(UiTokens.space1()))
+      .margin(.all(0))
+      .borderRadius(.all(UiTokens.radiusCircle()))
+      .icon(.size(UiTokens.space4()).color(UiTokens.gray10()))
+      .onHovered(
+        IconButtonStyler()
+            .color(UiTokens.gray3())
+            .icon(.color(UiTokens.gray12())),
+      )
+      .onPressed(IconButtonStyler().wrap(.scale(x: 0.96, y: 0.96)))
+      .animate(
+        AnimationConfig.curve(
+          duration: UiMotion.fast,
+          curve: UiMotion.easeStandard,
+        ),
+      );
+}
 
 /// The clear button grows in from 0.8 out of a 2px blur, its scale on the
 /// snappy spring and its fade over 150ms, and leaves the same way in 100ms.
