@@ -72,6 +72,7 @@ final _customizationTokens = {
   'iconButtonGhostMargin2',
   // The select now sizes its chevron and check from the spacing scale.
   'selectIndicatorWidth1',
+  'selectIndicatorSize2',
   'selectTriggerIndicatorSize12',
   'selectTriggerIndicatorSize3',
   // Recipes reach the opaque neutral steps for these roles now.
