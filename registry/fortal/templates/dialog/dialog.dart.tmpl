@@ -40,10 +40,10 @@ final _dialogViewportInsets = ContextToken<EdgeInsetsGeometry>((context) {
   );
 });
 
-/// The Fortal Dialog recipe: a floating 440px panel. With a close button,
-/// the title, description and close button form a header row over a
-/// divider, then come the body and actions; without one, they stack in one
-/// padded column.
+/// The Fortal Dialog recipe: a floating 440px panel. The title, description
+/// and close button, when there is one, form a header row over a divider;
+/// the body and actions come below it. A scrollable dialog without a close
+/// button stacks them in one padded column instead.
 ///
 /// The generated [{{typePrefix}}Dialog] defaults to [{{typePrefix}}DialogSize.size3] and
 /// [Alignment.center], keeps 12px from the viewport edges, and is modal. Open
@@ -73,14 +73,16 @@ DialogStyler {{valuePrefix}}DialogStyle({
       .title(
         .style({{typePrefix}}Tokens.text4.mix())
             .fontWeight({{typePrefix}}Tokens.fontWeightMedium())
-            .color({{typePrefix}}Tokens.gray12()),
+            .color({{typePrefix}}Tokens.gray12())
+            .wrap(_headingWidth),
       )
       .description(
         TextStyler(style: {{typePrefix}}Tokens.text2.mix())
             .color({{typePrefix}}Tokens.gray11())
             .wrap(
               .padding(EdgeInsetsMix.fromLTRB(0, {{typePrefix}}Tokens.space2(), 0, 0)),
-            ),
+            )
+            .wrap(_headingWidth),
       )
       .actions(
         FlexBoxStyler()
@@ -90,16 +92,14 @@ DialogStyler {{valuePrefix}}DialogStyle({
       )
       .padding(.all(padding))
       .onBuilder(
-        (context) => _hasClose(context)
+        (context) => _divided(context)
             ? _withHeader(padding)
             : const DialogStyler.create(),
       )
       .closeButton(_closeButton())
       .width({{typePrefix}}Tokens.dialogMaxWidth())
       .borderRadius(.all({{typePrefix}}Tokens.radius7()))
-      .border(
-        .all(.color({{typePrefix}}Tokens.gray7()).width({{typePrefix}}Tokens.borderWidth1())),
-      )
+      .border(.all(.color(_frame()).width({{typePrefix}}Tokens.borderWidth1())))
       .color({{typePrefix}}Tokens.colorPanelSolid())
       .decoration(
         BoxDecorationMix.create(boxShadow: {{typePrefix}}Tokens.shadow5.mix()),
@@ -107,13 +107,16 @@ DialogStyler {{valuePrefix}}DialogStyle({
       .merge(style);
 }
 
-/// Whether the dialog being styled draws a close button.
+/// Whether the dialog being styled draws the divided header.
 ///
-/// Remix gives the header row a flexible heading only when there is a close
-/// button, so the divided header applies to those dialogs alone; the others
-/// keep one padded column, which lets long titles wrap.
-bool _hasClose(BuildContext context) =>
-    context.findAncestorWidgetOfExactType<RemixDialog>()?.onClose != null;
+/// Remix keeps the header outside a scrollable dialog's scroll region, so a
+/// scrollable dialog without a close button keeps one padded column: its
+/// description then scrolls with the body instead of overflowing under large
+/// text.
+bool _divided(BuildContext context) {
+  final dialog = context.findAncestorWidgetOfExactType<RemixDialog>();
+  return dialog == null || dialog.onClose != null || !dialog.scrollable;
+}
 
 /// The header row over a divider, then the body and actions. The container's
 /// bottom padding closes whichever part comes last, so the body and actions
@@ -124,11 +127,8 @@ DialogStyler _withHeader(double padding) => DialogStyler()
           .crossAxisAlignment(.start)
           .spacing({{typePrefix}}Tokens.space18())
           .padding(.all(padding))
-          .border(
-            .bottom(
-              .color({{typePrefix}}Tokens.gray7()).width({{typePrefix}}Tokens.borderWidth1()),
-            ),
-          ),
+          .border(.bottom(.color(_frame()).width({{typePrefix}}Tokens.borderWidth1())))
+          .wrap(_publishHeadingWidth(padding)),
     )
     .body(BoxStyler().padding(.fromLTRB(padding, padding, padding, 0)))
     .actions(
@@ -137,6 +137,116 @@ DialogStyler _withHeader(double padding) => DialogStyler()
           .padding(.fromLTRB(padding, padding, padding, 0)),
     )
     .padding(.fromLTRB(0, 0, 0, padding));
+
+/// The quiet border, or gray 10 (3:1 on the panel) under the theme's high
+/// contrast.
+final _frame = ContextToken<Color>(
+  (context) => ({{typePrefix}}Theme.maybeOf(context)?.highContrast ?? false)
+      ? {{typePrefix}}Tokens.gray10.resolve(context)
+      : {{typePrefix}}Tokens.gray7.resolve(context),
+);
+
+/// Remix lays a heading without a close button out as the only child of the
+/// header row, which gives it unbounded width. The header publishes the
+/// width inside its padding so the title and description wrap there.
+WidgetModifierConfig _publishHeadingWidth(double padding) =>
+    WidgetModifierConfig.modifier(_PublishHeadingWidthMix(padding));
+
+final _headingWidth = WidgetModifierConfig.modifier(
+  const _BoundHeadingWidthMix(),
+);
+
+final class _HeadingWidth extends InheritedWidget {
+  const _HeadingWidth({required this.width, required super.child});
+  final double width;
+
+  @override
+  bool updateShouldNotify(_HeadingWidth oldWidget) => width != oldWidget.width;
+}
+
+final class _PublishHeadingWidthMix extends ModifierMix<_PublishHeadingWidth> {
+  const _PublishHeadingWidthMix(this.padding);
+  final double padding;
+
+  @override
+  _PublishHeadingWidth resolve(BuildContext context) =>
+      _PublishHeadingWidth(MixOps.resolve(context, Prop.value(padding)) ?? 0);
+
+  @override
+  _PublishHeadingWidthMix merge(_PublishHeadingWidthMix? other) =>
+      other ?? this;
+
+  @override
+  List<Object?> get props => [padding];
+}
+
+final class _PublishHeadingWidth extends WidgetModifier<_PublishHeadingWidth> {
+  const _PublishHeadingWidth(this.padding);
+  final double padding;
+
+  @override
+  Widget build(Widget child) => LayoutBuilder(
+    builder: (context, constraints) => _HeadingWidth(
+      width: math.max(0, constraints.maxWidth - 2 * padding),
+      child: child,
+    ),
+  );
+
+  @override
+  _PublishHeadingWidth copyWith({double? padding}) =>
+      _PublishHeadingWidth(padding ?? this.padding);
+
+  @override
+  _PublishHeadingWidth lerp(_PublishHeadingWidth? other, double t) =>
+      _PublishHeadingWidth(
+        padding + ((other?.padding ?? padding) - padding) * t,
+      );
+
+  @override
+  List<Object?> get props => [padding];
+}
+
+final class _BoundHeadingWidthMix extends ModifierMix<_BoundHeadingWidth> {
+  const _BoundHeadingWidthMix();
+
+  @override
+  _BoundHeadingWidth resolve(BuildContext context) =>
+      const _BoundHeadingWidth();
+
+  @override
+  _BoundHeadingWidthMix merge(_BoundHeadingWidthMix? other) => other ?? this;
+
+  @override
+  List<Object?> get props => const [];
+}
+
+final class _BoundHeadingWidth extends WidgetModifier<_BoundHeadingWidth> {
+  const _BoundHeadingWidth();
+
+  @override
+  Widget build(Widget child) => Builder(
+    builder: (context) {
+      final width = context
+          .dependOnInheritedWidgetOfExactType<_HeadingWidth>()
+          ?.width;
+      return width == null
+          ? child
+          : ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: width),
+              child: child,
+            );
+    },
+  );
+
+  @override
+  _BoundHeadingWidth copyWith() => this;
+
+  @override
+  _BoundHeadingWidth lerp(_BoundHeadingWidth? other, double t) => this;
+
+  @override
+  List<Object?> get props => const [];
+}
 
 final _closeFill = ContextToken<Color>(
   (context) => {{typePrefix}}Tokens.gray3.resolve(context).withValues(alpha: .5),
@@ -147,9 +257,7 @@ IconButtonStyler _closeButton() => IconButtonStyler()
     .size(32, 32)
     .alignment(.center)
     .borderRadius(.all({{typePrefix}}Tokens.radius4()))
-    .border(
-      .all(.color({{typePrefix}}Tokens.gray7()).width({{typePrefix}}Tokens.borderWidth1())),
-    )
+    .border(.all(.color(_frame()).width({{typePrefix}}Tokens.borderWidth1())))
     .color(_closeFill())
     .icon(IconStyler().size({{typePrefix}}Tokens.space4()).color({{typePrefix}}Tokens.gray11()))
     .wrap(.transform(transform: Matrix4.translationValues(0, -4, 0)))

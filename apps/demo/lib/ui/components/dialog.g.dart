@@ -6,10 +6,10 @@ part of 'dialog.dart';
 // MixWidgetGenerator
 // **************************************************************************
 
-/// The Fortal Dialog recipe: a floating 440px panel. With a close button,
-/// the title, description and close button form a header row over a
-/// divider, then come the body and actions; without one, they stack in one
-/// padded column.
+/// The Fortal Dialog recipe: a floating 440px panel. The title, description
+/// and close button, when there is one, form a header row over a divider;
+/// the body and actions come below it. A scrollable dialog without a close
+/// button stacks them in one padded column instead.
 ///
 /// The generated [FortalDialog] defaults to [FortalDialogSize.size3] and
 /// [Alignment.center], keeps 12px from the viewport edges, and is modal. Open
