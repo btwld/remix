@@ -480,6 +480,35 @@ until hovered or focused (gray alpha 3) and sits in a negative margin equal to
 its padding. High contrast, from the theme switch, draws the frame in gray 10
 and the hovered or focused frame in gray 11.
 
+## Data table
+
+The data table defaults to `surface`: a `colorSurface` panel inside a 1px
+gray 7 frame with a 14px corner (radius step 4). size2, the default, pads
+cells 16px across with no vertical padding, in a 44px header and 52px rows,
+with 13px text tracked -0.01em; size1 is 12px, 12px text, a 40px header (the
+touch target) and 44px rows, and size3 is 20px, 15px text, 48px and 60px.
+Header labels are medium gray 10; a hovered or focused sortable header turns
+its label gray 12 and shows a gray 10 arrow at 60%, 6px from the label and
+leading it in end-aligned columns. Every state draws the same `arrowUp`
+glyph, 16px at size2. The sorted column is tinted from header to last row
+with the foreground at the alpha that lays gray 3 over the surface, so row
+hover and selection still show through; its label and arrow are gray 12, and
+a descending sort turns the arrow a half turn on the snappy spring. Gray 7
+rules the header and the footer, gray 6 the rows, and the surface drops the
+last row's rule. Rows fill with 3% of the foreground on hover, 8% of the
+accent when selected and 11% when both, easing over 200ms; labels ease over
+150ms. The selection column is 44px and never narrower than the touch
+target. `ghost` keeps the cells and rules on the page with no frame.
+
+`FortalDataTableSelectionFooter`, passed as `footerBuilder`, shows `N rows`
+or `N selected` in gray 12 beside a quiet Clear selection button, 44px tall
+under a gray 7 rule; the count swaps with the motion kit's text swap and the
+arriving text keeps its semantics. The labels are the caller's.
+
+High contrast, from the theme switch, draws the header labels and footer in
+gray 11, the hover arrow in solid gray 11, and the frame and every rule in
+gray 10.
+
 ## Avatar
 
 Every avatar is a circle at every theme radius: 24, 28, 36 (size3, the

@@ -450,7 +450,7 @@
             "surface",
             "ghost"
           ],
-          "default": "ghost"
+          "default": "surface"
         }
       },
       "defaults": {

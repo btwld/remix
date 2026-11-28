@@ -207,6 +207,7 @@ const _familyParts = {
   'FortalAvatarStatusDot',
   'FortalBarChart',
   'FortalCheckboxGroupItem',
+  'FortalDataTableSelectionFooter',
   'FortalPieChart',
   'FortalTab',
   'FortalTabView',
