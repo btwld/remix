@@ -131,8 +131,14 @@ CalloutStyler _scale(FortalCalloutSize size) {
         title: TextStyler()
             .style(title.mix())
             .fontWeight(FortalTokens.fontWeightMedium()),
-        text: .style(text.mix()),
-        content: .spacing(FortalTokens.space1()),
+        // Flutter rounds the 1.4 line heights to whole pixels and seats the
+        // description's glyphs about 1px lower than a browser does under a
+        // 4px gap. A 3px gap with 1px under the text puts the glyphs on the
+        // reference rows and keeps the card's height.
+        text: .style(
+          text.mix(),
+        ).wrap(.padding(EdgeInsetsGeometryMix.only(bottom: 1))),
+        content: .spacing(3),
         // The glyph sits 1px low so it centers on the title's first line.
         icon: IconStyler()
             .size(icon)
