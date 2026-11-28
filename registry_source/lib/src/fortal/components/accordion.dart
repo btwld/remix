@@ -180,6 +180,29 @@ class FortalAccordion<T> extends StatelessWidget {
     this.transitionBuilder = fortalAccordionTransition,
   });
 
+  /// The flush gray look.
+  const FortalAccordion.surface({
+    super.key,
+    this.size = .size2,
+    this.style = const AccordionStyler.create(),
+    required this.value,
+    required this.child,
+    this.title,
+    this.leadingIcon,
+    this.trailingIcon,
+    this.builder,
+    this.enabled = true,
+    this.mouseCursor = SystemMouseCursors.click,
+    this.enableFeedback = true,
+    this.autofocus = false,
+    this.focusNode,
+    this.onFocusChange,
+    this.onHoverChange,
+    this.onPressChange,
+    this.semanticLabel,
+    this.transitionBuilder = fortalAccordionTransition,
+  }) : variant = FortalAccordionVariant.surface;
+
   /// The accent-tinted look.
   const FortalAccordion.soft({
     super.key,

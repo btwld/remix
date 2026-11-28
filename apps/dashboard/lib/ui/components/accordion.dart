@@ -180,6 +180,29 @@ class UiAccordion<T> extends StatelessWidget {
     this.transitionBuilder = uiAccordionTransition,
   });
 
+  /// The flush gray look.
+  const UiAccordion.surface({
+    super.key,
+    this.size = .size2,
+    this.style = const AccordionStyler.create(),
+    required this.value,
+    required this.child,
+    this.title,
+    this.leadingIcon,
+    this.trailingIcon,
+    this.builder,
+    this.enabled = true,
+    this.mouseCursor = SystemMouseCursors.click,
+    this.enableFeedback = true,
+    this.autofocus = false,
+    this.focusNode,
+    this.onFocusChange,
+    this.onHoverChange,
+    this.onPressChange,
+    this.semanticLabel,
+    this.transitionBuilder = uiAccordionTransition,
+  }) : variant = UiAccordionVariant.surface;
+
   /// The accent-tinted look.
   const UiAccordion.soft({
     super.key,

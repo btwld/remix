@@ -180,6 +180,29 @@ class {{typePrefix}}Accordion<T> extends StatelessWidget {
     this.transitionBuilder = {{valuePrefix}}AccordionTransition,
   });
 
+  /// The flush gray look.
+  const {{typePrefix}}Accordion.surface({
+    super.key,
+    this.size = .size2,
+    this.style = const AccordionStyler.create(),
+    required this.value,
+    required this.child,
+    this.title,
+    this.leadingIcon,
+    this.trailingIcon,
+    this.builder,
+    this.enabled = true,
+    this.mouseCursor = SystemMouseCursors.click,
+    this.enableFeedback = true,
+    this.autofocus = false,
+    this.focusNode,
+    this.onFocusChange,
+    this.onHoverChange,
+    this.onPressChange,
+    this.semanticLabel,
+    this.transitionBuilder = {{valuePrefix}}AccordionTransition,
+  }) : variant = {{typePrefix}}AccordionVariant.surface;
+
   /// The accent-tinted look.
   const {{typePrefix}}Accordion.soft({
     super.key,
