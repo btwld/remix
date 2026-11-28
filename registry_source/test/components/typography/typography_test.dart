@@ -825,12 +825,10 @@ void main() {
       }
     });
 
-    testWidgets('high-contrast auto underlines from a different accent step', (
-      tester,
-    ) async {
-      final accentA5 = await _resolveToken(tester, FortalTokens.accentA5);
-      final accentA6 = await _resolveToken(tester, FortalTokens.accentA6);
-      final grayA6 = await _resolveToken(tester, FortalTokens.grayA6);
+    testWidgets('the underline is the text colour at 45%, whole under high '
+        'contrast', (tester) async {
+      final ink = await _resolveToken(tester, FortalTokens.accentContentAlpha);
+      final accent12 = await _resolveToken(tester, FortalTokens.accent12);
 
       await _pump(
         tester,
@@ -853,12 +851,9 @@ void main() {
 
       expect(
         _text(tester, 'always').style?.decorationColor,
-        Color.lerp(accentA5, grayA6, 0.5),
+        ink.withValues(alpha: ink.a * 0.45),
       );
-      expect(
-        _text(tester, 'auto high').style?.decorationColor,
-        Color.lerp(accentA6, grayA6, 0.5),
-      );
+      expect(_text(tester, 'auto high').style?.decorationColor, accent12);
     });
 
     testWidgets('size and weight resolve the shared typography tokens', (

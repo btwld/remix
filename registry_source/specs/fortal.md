@@ -493,15 +493,19 @@ exactly `max`, one more, 150 members), RTL order and 200% text.
 
 Breadcrumbs promote the dashboard header's trail into the registry: a
 hand-written row of `FortalBreadcrumbItem(label, onPressed:, semanticLabel:)`
-steps. `FortalBreadcrumbsSize` size1–size3 set text1/text2/text3, with
-12/12/16px (space3/space3/space4) chevrons a space1/space2/space2 gap from
-the steps; size2 is the default and the dashboard's. A step with `onPressed` is
-a `FortalLink` at the trail's size, so it keeps the link's accent text, hover
-underline, 40px target, focus ring and Enter activation. A step without one
-is gray11 regular text. The last step is the current page in gray12 medium
-and is never a link, whatever its `onPressed`.
+steps. `FortalBreadcrumbsSize` size1–size3 set text1/text2/text3 (12, 13 and
+15px); chevrons are 16/13 of the text size and sit 6/13 of it from the steps,
+so size2, the default and the dashboard's, has 16px chevrons 6px away. Every
+step sits in a 2px by 4px inset with 7px corners, which shape its focus
+ring. A step with `onPressed` is a `FortalLink` at the trail's size in gray
+11 that turns accent 11 under the pointer with an underline in its own colour
+at 45%, and keeps the link's 40px target, focus ring and Enter activation. A
+step without one is gray 10 regular text. The last step is the current page
+in accent 11 medium and is never a link, whatever its `onPressed`. Colours
+change over 150ms. High contrast lifts plain steps to gray 11 (4.5:1), the
+current page to accent 12 and the chevrons to gray 10 (3:1).
 
-Chevrons are gray11 `chevronRight` glyphs, mirrored in right-to-left text and
+Chevrons are gray-8 `chevronRight` glyphs, mirrored in right-to-left text and
 excluded from semantics. The trail keeps to one line. Every step keeps its
 natural width while the trail fits; past that, the chevrons and gaps keep
 theirs and the steps take fair shares of the rest, so a short step stays
@@ -513,6 +517,12 @@ whose steps stay their own nodes, named by its `semanticLabel` or
 and clips its painting when even its chevrons and gaps are wider than the box.
 Tests cover both modes, sizes, keyboard focus and activation, fitting and
 truncation, RTL and 200% text.
+
+## Link
+
+A link is accent text (accent 12 under `highContrast`). Its underline, shown
+per `underline`, is the text's own colour at 45%, and whole under
+`highContrast`, where `auto` always underlines.
 
 ## Search field
 

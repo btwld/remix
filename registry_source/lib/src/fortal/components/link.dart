@@ -21,8 +21,9 @@ enum FortalLinkUnderline {
   none,
 }
 
-/// The style of a link: accent text that underlines per [underline], and rings
-/// on keyboard focus.
+/// The style of a link: accent text that underlines per [underline] in its
+/// own colour at 45% (whole under [highContrast]), and rings on keyboard
+/// focus.
 ///
 /// Takes a [context] because the focus outline's radius is em-relative to the
 /// resolved font size.
@@ -114,14 +115,15 @@ LinkStyler _stateStyle(
         .none => false,
       };
   if (underlined) {
-    final accentStep = underline == FortalLinkUnderline.auto && highContrast
-        ? FortalTokens.accentA6
-        : FortalTokens.accentA5;
-    final decorationColor = Color.lerp(
-      fortalResolveColor(context, accentStep),
-      fortalResolveColor(context, FortalTokens.grayA6),
-      0.5,
-    )!;
+    // The text's own colour at 45%, or whole when high contrast leans on the
+    // underline to mark the link.
+    final ink = fortalResolveColor(
+      context,
+      highContrast ? FortalTokens.accent12 : FortalTokens.accentContentAlpha,
+    );
+    final decorationColor = highContrast
+        ? ink
+        : ink.withValues(alpha: ink.a * 0.45);
     textStyle = textStyle
         .decoration(TextDecoration.underline)
         .decorationStyle(TextDecorationStyle.solid)
