@@ -216,8 +216,11 @@ class _AnimatedVisualState extends State<_AnimatedVisual>
   Widget build(BuildContext context) {
     final blur = _blur.value < 0 ? 0.0 : _blur.value;
 
+    // A child fading in from 0 keeps its semantics, so it is announced on
+    // the frame it appears; callers exclude what is leaving.
     return Opacity(
       opacity: _opacity.value.clamp(0.0, 1.0),
+      alwaysIncludeSemantics: true,
       child: Transform.translate(
         offset: Offset(_dx.value, _dy.value),
         child: Transform.scale(
