@@ -116,7 +116,7 @@ class UiDeltaBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final badge = UiBadge(highContrast: true, label: delta);
+    final badge = UiBadge(tone: .accent, highContrast: true, label: delta);
     return positive
         ? UiAccentScope(accent: .mar, child: badge)
         : UiAccentScope.error(child: badge);
@@ -174,7 +174,7 @@ class UiStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final badge = UiBadge(highContrast: true, label: label);
+    final badge = UiBadge(tone: .accent, highContrast: true, label: label);
     return switch (accent) {
       final accent? => UiAccentScope(accent: accent, child: badge),
       null => UiAccentScope.error(child: badge),
