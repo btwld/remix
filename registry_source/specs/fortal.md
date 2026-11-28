@@ -359,13 +359,13 @@ toward the track. Disabled sliders fade to 50% and keep their colours; the
 thumb keeps the contiguous slider focus ring. Geometry and state precedence are
 shared with the range slider.
 
-Progress bars carry their value without text, in two extents. The whole track
-(gray alpha 3, or gray alpha 4 for soft) is edged in a 1px inset
-`controlBorder`, so the total stays readable at 0. The surface fill is the
-track role with a 1px inset `accentThumbRing` outline: seamless where the fill
-already contrasts, warm brown on bright Sol fills. The soft fill is
-the fitted `focus8` role, which keeps 3:1 on the page and panels. High contrast fills with
-step 12 and no outline. Height, radius, value and semantics are unchanged.
+Progress bars carry their value without text, in two extents. The bar is a
+5, 7 or 9px pill in a 1px gray 7 border, with a gray 3 track. The fill is
+accent step 9 (step 8 for soft) at the track's full width, slid in from the
+start, so its rounded end keeps its shape at every value. The default look
+follows the foundation's literals; under the theme's high contrast, or the
+`highContrast` flag, the fill is step 12 and the border gray 10, which hold
+3:1 under every accent. Value and semantics are unchanged.
 
 Buttons and icon buttons are 32, 40, 44 and 48px tall at sizes 1 to 4 (the
 `controlHeight` steps), with 12, 14, 16 and 16px corners, 12, 16, 18 and 20px
