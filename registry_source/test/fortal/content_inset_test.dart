@@ -120,6 +120,55 @@ void main() {
         expect(disclosure, (8, 32, 9));
       });
 
+      testWidgets('a caller margin adds to both insets', (tester) async {
+        final accordion = await _gaps(
+          tester,
+          direction,
+          _accordion(
+            .size2,
+            AccordionStyler().content(BoxStyler().margin(.all(8))),
+          ),
+          FortalAccordion<String>,
+        );
+        final disclosure = await _gaps(
+          tester,
+          direction,
+          _disclosure(
+            .size2,
+            DisclosureStyler().content(BoxStyler().margin(.only(left: 8))),
+          ),
+          FortalDisclosure,
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(accordion, (8, 32, 18 + 8 + 1));
+        expect(
+          disclosure,
+          direction == TextDirection.ltr ? (8, 24, 18 + 1) : (0, 32, 18 + 1),
+        );
+      });
+
+      testWidgets('an end padding modifier of zero removes the end inset', (
+        tester,
+      ) async {
+        final clear = BoxStyler().wrap(.padding(EdgeInsetsGeometryMix.end(0)));
+        final accordion = await _gaps(
+          tester,
+          direction,
+          _accordion(.size2, AccordionStyler().content(clear)),
+          FortalAccordion<String>,
+        );
+        final disclosure = await _gaps(
+          tester,
+          direction,
+          _disclosure(.size2, DisclosureStyler().content(clear)),
+          FortalDisclosure,
+        );
+
+        expect((accordion.$1, accordion.$2), (0, 0));
+        expect((disclosure.$1, disclosure.$2), (0, 0));
+      });
+
       for (final (name, style) in [
         ('sources', fortalAgentSourcesRecipe().disclosureStyle),
         ('steps', fortalAgentStepsRecipe().disclosureStyle),
