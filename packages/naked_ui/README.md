@@ -45,6 +45,7 @@ or see the [documentation source](../../naked_ui_docs/README.md) to contribute.
 - NakedContextMenu — menu opened at the pointer by right click, long press, or the menu key
 - NakedMenubar — menu bar that closes sibling menus and moves with the arrow keys
 - NakedToolbar — one Tab stop and horizontal arrow-key focus for existing actions
+- NakedTree — nested rows with roving focus, caller-owned expansion and single selection, and expand and collapse keys
 - NakedDialog — normal and alert dialog (`showNakedAlertDialog`) semantics + modal focus trap
 - NakedTooltip — hover, focus, and touch tooltip on `RawTooltip` with hoverable content and collision-aware positioning
 - NakedPopover — anchored, dismissible overlay with optional separate anchor
