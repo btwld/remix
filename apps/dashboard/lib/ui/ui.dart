@@ -34,6 +34,7 @@ export 'components/menu.dart';
 export 'components/multi_select.dart';
 export 'components/number_field.dart';
 export 'components/pagination.dart';
+export 'components/password_field.dart';
 export 'components/popover.dart';
 export 'components/progress.dart';
 export 'components/radio.dart';

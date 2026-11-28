@@ -690,6 +690,16 @@ items:
     exports:
       - components/pagination.dart
 
+  password_field:
+    registryDependencies:
+      - theme
+      - text_field
+    files:
+      - source: templates/password_field/password_field.dart.tmpl
+        target: "@ui/components/password_field.dart"
+    exports:
+      - components/password_field.dart
+
   popover:
     registryDependencies:
       - theme

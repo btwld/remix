@@ -247,6 +247,7 @@ final _families = <_Family>[
     group: 'Inputs',
     build: search_field.buildSearchFieldCatalogUseCase,
   ),
+  (id: 'password_field', group: 'Inputs', build: _passwordFieldMatrix),
   (id: 'tag_input', group: 'Inputs', build: _tagInputMatrix),
   (
     id: 'number_field',
@@ -520,6 +521,17 @@ Widget _paginationMatrix(BuildContext context) => CatalogMatrix(
     page: row == 0 ? 1 : 6,
     pageCount: 12,
     onPageChanged: (_) {},
+  ),
+);
+
+Widget _passwordFieldMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['default'],
+  rows: const ['empty', 'helper'],
+  cellWidth: 280,
+  cell: (row, column) => FortalPasswordField(
+    label: 'Password',
+    hintText: 'Enter a password',
+    helperText: row == 1 ? 'At least 12 characters.' : null,
   ),
 );
 
