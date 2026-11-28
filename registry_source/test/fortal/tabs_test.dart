@@ -297,6 +297,17 @@ void main() {
   });
 
   group('FortalTabView', () {
+    test('defaults to the exported panel animation style', () {
+      const view = FortalTabView(tabId: 'a', child: SizedBox());
+
+      expect(view.animationStyle, same(fortalTabViewAnimationStyle));
+      expect(
+        fortalTabViewAnimationStyle.duration,
+        const Duration(milliseconds: 460),
+      );
+      expect(fortalTabViewAnimationStyle.reverseDuration, FortalMotion.instant);
+    });
+
     testWidgets('the panel sits 16px under the bar in 13px secondary text', (
       tester,
     ) async {

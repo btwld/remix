@@ -91,7 +91,7 @@ class FortalTabView extends StatelessWidget {
     required this.child,
     this.maintainState = true,
     this.transitionBuilder = fortalTabViewTransition,
-    this.animationStyle = fortalTabViewAnimation,
+    this.animationStyle = fortalTabViewAnimationStyle,
   });
 
   final TabViewStyler style;
@@ -121,7 +121,7 @@ class FortalTabView extends StatelessWidget {
 
 /// The timing [fortalTabViewTransition] expects: the incoming panel's spring
 /// forward and 100ms back, both linear because the builder applies the eases.
-const fortalTabViewAnimation = AnimationStyle(
+const fortalTabViewAnimationStyle = AnimationStyle(
   curve: Curves.linear,
   duration: _panelEnter,
   reverseCurve: Curves.linear,

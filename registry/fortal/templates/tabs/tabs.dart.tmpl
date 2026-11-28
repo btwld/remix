@@ -91,7 +91,7 @@ class {{typePrefix}}TabView extends StatelessWidget {
     required this.child,
     this.maintainState = true,
     this.transitionBuilder = {{valuePrefix}}TabViewTransition,
-    this.animationStyle = {{valuePrefix}}TabViewAnimation,
+    this.animationStyle = {{valuePrefix}}TabViewAnimationStyle,
   });
 
   final TabViewStyler style;
@@ -121,7 +121,7 @@ class {{typePrefix}}TabView extends StatelessWidget {
 
 /// The timing [{{valuePrefix}}TabViewTransition] expects: the incoming panel's spring
 /// forward and 100ms back, both linear because the builder applies the eases.
-const {{valuePrefix}}TabViewAnimation = AnimationStyle(
+const {{valuePrefix}}TabViewAnimationStyle = AnimationStyle(
   curve: Curves.linear,
   duration: _panelEnter,
   reverseCurve: Curves.linear,
