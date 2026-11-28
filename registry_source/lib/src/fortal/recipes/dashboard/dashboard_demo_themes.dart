@@ -362,6 +362,7 @@ class _FortalSpecimenCardState extends State<FortalSpecimenCard> {
               ),
             const FortalAccentScope.error(
               child: FortalBadge(
+                tone: .accent,
                 size: .size2,
                 highContrast: true,
                 label: 'Error',

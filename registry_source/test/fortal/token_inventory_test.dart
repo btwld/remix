@@ -38,12 +38,6 @@ final _customizationTokens = {
   'skeletonPulseDuration',
   'shadow1Layers',
   // Foundation roles the per-component re-skins will read.
-  'toneTeal',
-  'toneSky',
-  'toneOrchid',
-  'toneViolet',
-  'toneRose',
-  'toneAmber',
   'toneGreen',
   'space56',
   // Text areas now size from the control heights; the token stays for callers.
@@ -82,6 +76,8 @@ final _customizationTokens = {
   'tabActiveLetterSpacing1',
   'tabActiveLetterSpacing2',
   'accent4',
+  // The badge sizes by height and centres its label instead.
+  'badgePaddingY1',
 };
 
 void main() {

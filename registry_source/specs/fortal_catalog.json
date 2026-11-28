@@ -172,7 +172,7 @@
             "size2",
             "size3"
           ],
-          "default": "size1"
+          "default": "size2"
         },
         "variant": {
           "values": [
@@ -182,10 +182,28 @@
             "outline"
           ],
           "default": "soft"
+        },
+        "tone": {
+          "values": [
+            "neutral",
+            "accent",
+            "success",
+            "info",
+            "warning",
+            "danger",
+            "teal",
+            "sky",
+            "orchid",
+            "violet",
+            "rose",
+            "amber"
+          ],
+          "default": "neutral"
         }
       },
       "defaults": {
-        "highContrast": false
+        "highContrast": false,
+        "pill": false
       },
       "supportedStyleProps": [
         "color",

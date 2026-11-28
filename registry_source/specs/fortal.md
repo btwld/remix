@@ -489,6 +489,33 @@ reaches every avatar, and a caller `style` merges last into each. Tests cover
 both modes, per-member accents, images, the count and its edges (`max` 1,
 exactly `max`, one more, 150 members), RTL order and 200% text.
 
+## Badge
+
+A badge is a 24px label (size2, the default) with 10px sides, a 6px corner
+and 12px medium text on a line box of its own height, tracked -0.005em with
+tabular figures; size1 is 20px (8px sides, 5px corner, 11px text) and size3
+28px (12px, 7px, 13px). The corner follows radius step 1, so it scales with the
+theme radius and becomes a pill under `FortalRadius.full` or `pill: true`.
+Every variant draws a 1px border, transparent unless it strokes, so all four
+keep one box.
+
+Colour comes from `FortalBadgeTone`, not the ambient accent. `neutral`, the
+default, is the secondary gray, so a badge stays gray under every accent;
+`accent` follows the theme accent; `success`, `info`, `warning` and `danger`
+read the status roles and `teal` to `amber` the categorical tones. Each tone
+mixes in OKLab: the tint is 10% of the tone over the surface (12% in dark),
+the label 84% of the tone over the foreground (94% in dark, 76% for the warm
+warning and amber in light), the hairline 14% of the tone over gray 7 (22% in
+dark). `soft` is the tint, `surface` adds the hairline, `outline` keeps the
+hairline over no fill. `solid` is ink (gray 12 under the page colour) for
+neutral, the accent's solid roles for `accent`, and the tone under the page
+colour otherwise. Colours ease over 200ms on the standard curve.
+
+High contrast, from `highContrast: true` or the theme switch, mixes the label
+at 45% of the tone (at least 7:1 on its tint in both appearances, every tone
+and accent) and strokes the hairline in the full tone (at least 3:1 on the
+page). Solid labels keep at least 4.5:1.
+
 ## Breadcrumbs
 
 Breadcrumbs promote the dashboard header's trail into the registry: a

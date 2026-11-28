@@ -21,7 +21,7 @@ A `—` value means the widget does not expose that axis. When values are listed
 | `FortalAppBar` | — | — | — | — |
 | `FortalAvatar` | `size1`, `size2`, `size3`, `size4`, `size5`, `size6`, `size7`, `size8`, `size9` | `size3` | `soft`, `solid` | `soft` |
 | `FortalAvatarGroup` | `size1`, `size2`, `size3`, `size4` | `size2` | — | — |
-| `FortalBadge` | `size1`, `size2`, `size3` | `size1` | `solid`, `soft`, `surface`, `outline` | `soft` |
+| `FortalBadge` | `size1`, `size2`, `size3` | `size2` | `solid`, `soft`, `surface`, `outline` | `soft` |
 | `FortalBreadcrumbs` | `size1`, `size2`, `size3` | `size2` | — | — |
 | `FortalButton` | `size1`, `size2`, `size3`, `size4` | `size2` | `solid`, `soft`, `surface`, `outline`, `ghost` | `solid` |
 | `FortalCalendar` | — | — | — | — |
@@ -726,12 +726,13 @@ Recipe `registry_source/lib/src/fortal/components/badge.dart`
 
 | Parameter | Values | Default |
 | --- | --- | --- |
-| `size` | `size1`, `size2`, `size3` | `size1` |
+| `size` | `size1`, `size2`, `size3` | `size2` |
+| `tone` | `neutral`, `accent`, `success`, `info`, `warning`, `danger`, `teal`, `sky`, `orchid`, `violet`, `rose`, `amber` | `neutral` |
 | `variant` | `solid`, `soft`, `surface`, `outline` | `soft` |
 
 **Named constructors:** `FortalBadge.outline`, `FortalBadge.soft`, `FortalBadge.solid`, `FortalBadge.surface`
 
-**Other defaults:** `highContrast: false`
+**Other defaults:** `highContrast: false`, `pill: false`
 
 **Style props:** `color`, `radius`, `highContrast`
 
