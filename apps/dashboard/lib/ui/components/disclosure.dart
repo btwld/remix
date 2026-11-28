@@ -8,187 +8,178 @@ part 'disclosure.g.dart';
 
 /// The sizes a disclosure comes in. Pixel values are at 100% theme scaling.
 enum UiDisclosureSize {
-  /// 14px trigger text, 16px icons and 8px padding.
+  /// 40px trigger with 12px text and 16px icons.
   size1,
 
-  /// 14px trigger text, 20px icons and 12px padding. The default.
+  /// 44px trigger with 13px text and 17px icons. The default.
   size2,
 
-  /// 16px trigger text, 24px icons and 16px padding.
+  /// 76px trigger with 17px text, for page-level sections.
   size3,
 }
 
 /// The looks a disclosure comes in.
 enum UiDisclosureVariant {
-  /// The `gray2` panel inside a 1px gray frame.
+  /// A flush section between gray rules.
   surface,
 
-  /// An accent-tinted panel inside a 1px accent frame.
+  /// The same section, with trigger icons in the accent's text step.
   soft,
 }
 
-/// The Fortal Disclosure recipe.
+/// The Fortal Disclosure recipe: one flush section between 1px rules, drawn
+/// like an item of [UiAccordion].
 ///
-/// It reads top to bottom: what every disclosure shares, then the variant's
-/// panel colors for rest, hover, press, focus and disabled.
+/// The trigger has no fill. Its text is medium weight, foreground at rest and
+/// secondary under the pointer; its icons are muted at rest and foreground
+/// under the pointer and while open. The content is secondary text with no
+/// inset on the start side. A disabled disclosure shows at 50%. Under the
+/// theme's high contrast the rules move to gray step 10, which keeps 3:1
+/// against the page.
 @MixWidget(target: RemixDisclosure.new)
 DisclosureStyler uiDisclosureStyle({
   UiDisclosureVariant variant = .surface,
   UiDisclosureSize size = .size2,
   DisclosureStyler style = const DisclosureStyler.create(),
-}) => _base(size)
-    .merge(switch (variant) {
-      .surface => _surface(size),
-      .soft => _soft(size),
-    })
-    .container(BoxStyler().clipBehavior(.none))
-    .merge(style);
-
-/// The trigger and content shapes every disclosure shares, with the gray text
-/// and icons, and the open state's flat joint.
-///
-/// The frame paints above the parts, whose own clips leave focus outlines free
-/// to extend outside the container without changing layout.
-DisclosureStyler _base(UiDisclosureSize size) {
-  final (:padding, :triggerText, :iconSize) = switch (size) {
-    .size1 => (
-      padding: UiTokens.space2(),
-      triggerText: UiTokens.text2,
-      iconSize: UiTokens.space4(),
-    ),
-    .size2 => (
-      padding: UiTokens.space3(),
-      triggerText: UiTokens.text2,
-      iconSize: UiTokens.spinnerSize3(),
-    ),
-    .size3 => (
-      padding: UiTokens.space4(),
-      triggerText: UiTokens.text3,
-      iconSize: UiTokens.space5(),
-    ),
+}) {
+  final m = _metrics(size);
+  final strong = switch (variant) {
+    .surface => UiTokens.gray12(),
+    .soft => _accentInk(),
   };
 
-  final radius = _radius(size);
-
   return DisclosureStyler()
+      .animate(
+        AnimationConfig.curve(
+          duration: UiMotion.fast,
+          curve: UiMotion.easeStandard,
+        ),
+      )
+      .container(BoxStyler().border(.top(_rule())).border(.bottom(_rule())))
       .trigger(
         BoxStyler()
             .width(.infinity)
-            .borderRadius(.all(radius))
-            .clipBehavior(.antiAlias)
-            .minHeight(UiTokens.touchTargetMin())
+            .minHeight(m.height)
             .alignment(.centerLeft)
-            .padding(.all(padding))
-            .wrap(_text(triggerText, iconSize: iconSize)),
-      )
-      .onExpanded(
-        DisclosureStyler().trigger(
-          BoxStyler().borderRadius(
-            BorderRadiusMix(
-              topLeft: radius,
-              topRight: radius,
-              bottomLeft: Radius.zero,
-              bottomRight: Radius.zero,
+            .padding(.vertical(m.paddingY))
+            .wrap(
+              _text(
+                m.title,
+                UiTokens.gray12(),
+                UiTokens.gray10(),
+                m.icon,
+                medium: true,
+              ),
             ),
-          ),
-        ),
       )
       .content(
         BoxStyler()
             .width(.infinity)
-            .borderRadius(
-              BorderRadiusMix(bottomLeft: radius, bottomRight: radius),
-            )
-            .clipBehavior(.antiAlias)
-            .padding(.all(padding))
-            .wrap(_text(UiTokens.text2, iconSize: iconSize)),
-      );
+            .padding(.only(right: m.contentEnd, bottom: m.contentBottom))
+            .wrap(
+              _text(m.content, UiTokens.gray11(), UiTokens.gray10(), m.icon),
+            ),
+      )
+      .onHovered(.trigger(BoxStyler().wrap(_tint(UiTokens.gray11(), strong))))
+      .onExpanded(.trigger(BoxStyler().wrap(_tint(null, strong))))
+      .onFocusVisible(.triggerEffects(uiFocusOutline()))
+      .onDisabled(
+        DisclosureStyler()
+            .triggerEffects(.outline(.style(.none)))
+            .wrap(.opacity(_disabledOpacity)),
+      )
+      .merge(style);
 }
 
-DisclosureStyler _surface(UiDisclosureSize size) => DisclosureStyler()
-    .container(
-      uiSurfaceFrame(
-        fillColor: UiTokens.gray2(),
-        borderColor: UiTokens.gray6(),
-        borderWidth: UiTokens.borderWidth1(),
-        radius: _radius(size),
-      ),
-    )
-    .trigger(.color(UiTokens.gray1()))
-    .content(.foregroundDecoration(_dividerAbove(UiTokens.gray6())))
-    .onHovered(.trigger(.color(UiTokens.gray3())))
-    .onPressed(.trigger(.color(UiTokens.gray4())))
-    .onFocusVisible(.triggerEffects(uiFocusOutline()))
-    .onDisabled(_disabled());
+const _disabledOpacity = 0.5;
 
-DisclosureStyler _soft(UiDisclosureSize size) => DisclosureStyler()
-    .container(
-      uiSurfaceFrame(
-        fillColor: UiTokens.accent2(),
-        borderColor: UiTokens.accent6(),
-        borderWidth: UiTokens.borderWidth1(),
-        radius: _radius(size),
-      ),
+/// A part's text style and colour and its icons' colour and size.
+WidgetModifierConfig _text(
+  TextStyleToken style,
+  Color color,
+  Color iconColor,
+  double iconSize, {
+  bool medium = false,
+}) => WidgetModifierConfig.defaultTextStyle(style: style.mix())
+    .defaultTextStyle(
+      style: TextStyleMix()
+          .fontWeight(
+            medium ? UiTokens.fontWeightMedium() : UiTokens.fontWeightRegular(),
+          )
+          .color(color),
     )
-    .trigger(
-      BoxStyler()
-          .color(UiTokens.accent2())
-          .wrap(
-            _tint(
-              color: UiTokens.accent12(),
-              iconColor: UiTokens.accentContent(),
-            ),
-          ),
-    )
-    .content(
-      BoxStyler()
-          .foregroundDecoration(_dividerAbove(UiTokens.accent6()))
-          .wrap(
-            _tint(
-              color: UiTokens.accent12(),
-              iconColor: UiTokens.accentContent(),
-            ),
-          ),
-    )
-    .onHovered(.trigger(.color(UiTokens.accent3())))
-    .onPressed(.trigger(.color(UiTokens.accent4())))
-    .onFocusVisible(.triggerEffects(uiFocusOutline()))
-    .onDisabled(_disabled());
+    .merge(WidgetModifierConfig.iconTheme(color: iconColor, size: iconSize));
 
-DisclosureStyler _disabled() => DisclosureStyler()
-    .triggerEffects(RemixBoxEffectsMix(outline: BorderSideMix(style: .none)))
-    .trigger(
-      BoxStyler()
-          .color(UiTokens.grayA3())
-          .wrap(_tint(color: UiTokens.gray8(), iconColor: UiTokens.gray8())),
-    );
+/// Text and icon colours, leaving the size alone.
+WidgetModifierConfig _tint(Color? color, Color iconColor) => color == null
+    ? WidgetModifierConfig.iconTheme(color: iconColor)
+    : WidgetModifierConfig.defaultTextStyle(
+        style: TextStyleMix().color(color),
+      ).merge(WidgetModifierConfig.iconTheme(color: iconColor));
 
-/// The 1px line between the trigger and the content.
-BoxDecorationMix _dividerAbove(Color color) => BoxDecorationMix(
-  border: BoxBorderMix.top(
-    BorderSideMix(color: color, width: UiTokens.borderWidth1()),
+typedef _Metrics = ({
+  double height,
+  double paddingY,
+  double icon,
+  TextStyleToken title,
+  TextStyleToken content,
+  double contentEnd,
+  double contentBottom,
+});
+
+_Metrics _metrics(UiDisclosureSize size) => switch (size) {
+  .size1 => (
+    height: UiTokens.controlHeight2(),
+    paddingY: UiTokens.space2(),
+    icon: UiTokens.space4(),
+    title: UiTokens.text1,
+    content: UiTokens.text1,
+    contentEnd: UiTokens.space4(),
+    contentBottom: UiTokens.space3(),
   ),
+  .size2 => (
+    height: UiTokens.controlHeight3(),
+    paddingY: UiTokens.space2(),
+    icon: _icon(),
+    title: UiTokens.text2,
+    content: UiTokens.text2,
+    contentEnd: UiTokens.space5(),
+    contentBottom: UiTokens.space18(),
+  ),
+  .size3 => (
+    height: _height3(),
+    paddingY: UiTokens.space18(),
+    icon: _icon(),
+    title: UiTokens.text4,
+    content: UiTokens.text3,
+    contentEnd: UiTokens.space7(),
+    contentBottom: UiTokens.space20(),
+  ),
+};
+
+/// 17px, a sixteenth over the 16px step.
+final _icon = ContextToken<double>(
+  (context) => UiTokens.space4.resolve(context) * 17 / 16,
 );
 
-/// A text style, the gray text color and gray icons of a part's default look.
-WidgetModifierConfig _text(TextStyleToken style, {required double iconSize}) =>
-    WidgetModifierConfig.defaultTextStyle(style: style.mix())
-        .defaultTextStyle(style: TextStyleMix().color(UiTokens.gray12()))
-        .merge(
-          WidgetModifierConfig.iconTheme(
-            color: UiTokens.gray11(),
-            size: iconSize,
-          ),
-        );
+/// 76px: the large control height plus the 32px step.
+final _height3 = ContextToken<double>(
+  (context) =>
+      UiTokens.controlHeight3.resolve(context) +
+      UiTokens.space6.resolve(context),
+);
 
-/// Text and icon colors, leaving the size alone.
-WidgetModifierConfig _tint({required Color color, required Color iconColor}) =>
-    WidgetModifierConfig.defaultTextStyle(
-      style: TextStyleMix().color(color),
-    ).merge(WidgetModifierConfig.iconTheme(color: iconColor));
+final _accentInk = ContextToken<Color>(
+  (context) => UiTheme.of(context).highContrast
+      ? UiTokens.accent12.resolve(context)
+      : UiTokens.accent11.resolve(context),
+);
 
-Radius _radius(UiDisclosureSize size) => switch (size) {
-  .size1 => UiTokens.radius3(),
-  .size2 => UiTokens.radius4(),
-  .size3 => UiTokens.radius5(),
-};
+final _ruleInk = ContextToken<Color>(
+  (context) => UiTheme.of(context).highContrast
+      ? UiTokens.gray10.resolve(context)
+      : UiTokens.gray7.resolve(context),
+);
+
+BorderSideMix _rule() =>
+    BorderSideMix(color: _ruleInk(), width: UiTokens.borderWidth1());

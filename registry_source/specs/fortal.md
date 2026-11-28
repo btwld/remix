@@ -417,6 +417,35 @@ other way, out of layout. The slide follows the direction the selection
 moved. A `null` `transitionBuilder` swaps at once, as reduced motion does.
 Wrap the views in `FortalSizeMorph` to spring the height between panels.
 
+## Accordion and disclosure
+
+An accordion is a flush list. Each item carries a 1px gray-7 bottom rule, and
+`FortalAccordionGroup` wraps `RemixAccordionGroup` under the rule above the
+first item. Triggers have no fill: 44px tall at size 2 (40px at size 1, 76px
+at size 3), 8px top and bottom (18px at size 3), no side inset, and 18px
+between the title and the 17px chevron. Titles are 13px medium (12px, 17px),
+gray 12 at rest and gray 11 under the pointer. The chevron is gray 10 at rest
+and gray 12 under the pointer and while open, when it turns half a turn.
+Colours and the turn ride the snappy spring. Panels are 13px gray-11 text
+with 24px at the end and 18px below (40px and 20px at size 3, in 15px text).
+`soft` keeps the list and draws the chevron and the open title in accent 11
+(accent 12 under high contrast). A disabled item shows at 50%.
+
+Panel height opens over 200ms on `easeEnter` and closes over 150ms on
+`easeStandard` through `contentMotion`; captures of the reference fit those
+curves (summed squared error .009 and .0003) and not the smooth spring its
+source names. `FortalAccordion` is hand-written with the generated
+constructors so it can default `fortalAccordionTransition`: the content's
+opacity, a 6px rise and a 2px blur follow the panel's height, and the content
+stays in the semantics tree while it fades in.
+
+A disclosure draws one such item between a top and a bottom rule. Its trigger
+is the caller's widget, so it takes the title text and gray-10 icons through
+the default text and icon themes, and the icons turn gray 12 (accent 11 for
+`soft`) under the pointer and while open.
+
+High contrast moves every rule to gray 10, 3:1 on the page in both modes.
+
 ## Combobox
 
 Combobox promotes `apps/demo/lib/components/combobox.dart` into the registry.

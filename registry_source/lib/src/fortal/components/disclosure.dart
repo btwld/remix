@@ -8,189 +8,187 @@ part 'disclosure.g.dart';
 
 /// The sizes a disclosure comes in. Pixel values are at 100% theme scaling.
 enum FortalDisclosureSize {
-  /// 14px trigger text, 16px icons and 8px padding.
+  /// 40px trigger with 12px text and 16px icons.
   size1,
 
-  /// 14px trigger text, 20px icons and 12px padding. The default.
+  /// 44px trigger with 13px text and 17px icons. The default.
   size2,
 
-  /// 16px trigger text, 24px icons and 16px padding.
+  /// 76px trigger with 17px text, for page-level sections.
   size3,
 }
 
 /// The looks a disclosure comes in.
 enum FortalDisclosureVariant {
-  /// The `gray2` panel inside a 1px gray frame.
+  /// A flush section between gray rules.
   surface,
 
-  /// An accent-tinted panel inside a 1px accent frame.
+  /// The same section, with trigger icons in the accent's text step.
   soft,
 }
 
-/// The Fortal Disclosure recipe.
+/// The Fortal Disclosure recipe: one flush section between 1px rules, drawn
+/// like an item of [FortalAccordion].
 ///
-/// It reads top to bottom: what every disclosure shares, then the variant's
-/// panel colors for rest, hover, press, focus and disabled.
+/// The trigger has no fill. Its text is medium weight, foreground at rest and
+/// secondary under the pointer; its icons are muted at rest and foreground
+/// under the pointer and while open. The content is secondary text with no
+/// inset on the start side. A disabled disclosure shows at 50%. Under the
+/// theme's high contrast the rules move to gray step 10, which keeps 3:1
+/// against the page.
 @MixWidget(target: RemixDisclosure.new)
 DisclosureStyler fortalDisclosureStyle({
   FortalDisclosureVariant variant = .surface,
   FortalDisclosureSize size = .size2,
   DisclosureStyler style = const DisclosureStyler.create(),
-}) => _base(size)
-    .merge(switch (variant) {
-      .surface => _surface(size),
-      .soft => _soft(size),
-    })
-    .container(BoxStyler().clipBehavior(.none))
-    .merge(style);
-
-/// The trigger and content shapes every disclosure shares, with the gray text
-/// and icons, and the open state's flat joint.
-///
-/// The frame paints above the parts, whose own clips leave focus outlines free
-/// to extend outside the container without changing layout.
-DisclosureStyler _base(FortalDisclosureSize size) {
-  final (:padding, :triggerText, :iconSize) = switch (size) {
-    .size1 => (
-      padding: FortalTokens.space2(),
-      triggerText: FortalTokens.text2,
-      iconSize: FortalTokens.space4(),
-    ),
-    .size2 => (
-      padding: FortalTokens.space3(),
-      triggerText: FortalTokens.text2,
-      iconSize: FortalTokens.spinnerSize3(),
-    ),
-    .size3 => (
-      padding: FortalTokens.space4(),
-      triggerText: FortalTokens.text3,
-      iconSize: FortalTokens.space5(),
-    ),
+}) {
+  final m = _metrics(size);
+  final strong = switch (variant) {
+    .surface => FortalTokens.gray12(),
+    .soft => _accentInk(),
   };
 
-  final radius = _radius(size);
-
   return DisclosureStyler()
+      .animate(
+        AnimationConfig.curve(
+          duration: FortalMotion.fast,
+          curve: FortalMotion.easeStandard,
+        ),
+      )
+      .container(BoxStyler().border(.top(_rule())).border(.bottom(_rule())))
       .trigger(
         BoxStyler()
             .width(.infinity)
-            .borderRadius(.all(radius))
-            .clipBehavior(.antiAlias)
-            .minHeight(FortalTokens.touchTargetMin())
+            .minHeight(m.height)
             .alignment(.centerLeft)
-            .padding(.all(padding))
-            .wrap(_text(triggerText, iconSize: iconSize)),
-      )
-      .onExpanded(
-        DisclosureStyler().trigger(
-          BoxStyler().borderRadius(
-            BorderRadiusMix(
-              topLeft: radius,
-              topRight: radius,
-              bottomLeft: Radius.zero,
-              bottomRight: Radius.zero,
+            .padding(.vertical(m.paddingY))
+            .wrap(
+              _text(
+                m.title,
+                FortalTokens.gray12(),
+                FortalTokens.gray10(),
+                m.icon,
+                medium: true,
+              ),
             ),
-          ),
-        ),
       )
       .content(
         BoxStyler()
             .width(.infinity)
-            .borderRadius(
-              BorderRadiusMix(bottomLeft: radius, bottomRight: radius),
-            )
-            .clipBehavior(.antiAlias)
-            .padding(.all(padding))
-            .wrap(_text(FortalTokens.text2, iconSize: iconSize)),
-      );
+            .padding(.only(right: m.contentEnd, bottom: m.contentBottom))
+            .wrap(
+              _text(
+                m.content,
+                FortalTokens.gray11(),
+                FortalTokens.gray10(),
+                m.icon,
+              ),
+            ),
+      )
+      .onHovered(
+        .trigger(BoxStyler().wrap(_tint(FortalTokens.gray11(), strong))),
+      )
+      .onExpanded(.trigger(BoxStyler().wrap(_tint(null, strong))))
+      .onFocusVisible(.triggerEffects(fortalFocusOutline()))
+      .onDisabled(
+        DisclosureStyler()
+            .triggerEffects(.outline(.style(.none)))
+            .wrap(.opacity(_disabledOpacity)),
+      )
+      .merge(style);
 }
 
-DisclosureStyler _surface(FortalDisclosureSize size) => DisclosureStyler()
-    .container(
-      fortalSurfaceFrame(
-        fillColor: FortalTokens.gray2(),
-        borderColor: FortalTokens.gray6(),
-        borderWidth: FortalTokens.borderWidth1(),
-        radius: _radius(size),
-      ),
-    )
-    .trigger(.color(FortalTokens.gray1()))
-    .content(.foregroundDecoration(_dividerAbove(FortalTokens.gray6())))
-    .onHovered(.trigger(.color(FortalTokens.gray3())))
-    .onPressed(.trigger(.color(FortalTokens.gray4())))
-    .onFocusVisible(.triggerEffects(fortalFocusOutline()))
-    .onDisabled(_disabled());
+const _disabledOpacity = 0.5;
 
-DisclosureStyler _soft(FortalDisclosureSize size) => DisclosureStyler()
-    .container(
-      fortalSurfaceFrame(
-        fillColor: FortalTokens.accent2(),
-        borderColor: FortalTokens.accent6(),
-        borderWidth: FortalTokens.borderWidth1(),
-        radius: _radius(size),
-      ),
+/// A part's text style and colour and its icons' colour and size.
+WidgetModifierConfig _text(
+  TextStyleToken style,
+  Color color,
+  Color iconColor,
+  double iconSize, {
+  bool medium = false,
+}) => WidgetModifierConfig.defaultTextStyle(style: style.mix())
+    .defaultTextStyle(
+      style: TextStyleMix()
+          .fontWeight(
+            medium
+                ? FortalTokens.fontWeightMedium()
+                : FortalTokens.fontWeightRegular(),
+          )
+          .color(color),
     )
-    .trigger(
-      BoxStyler()
-          .color(FortalTokens.accent2())
-          .wrap(
-            _tint(
-              color: FortalTokens.accent12(),
-              iconColor: FortalTokens.accentContent(),
-            ),
-          ),
-    )
-    .content(
-      BoxStyler()
-          .foregroundDecoration(_dividerAbove(FortalTokens.accent6()))
-          .wrap(
-            _tint(
-              color: FortalTokens.accent12(),
-              iconColor: FortalTokens.accentContent(),
-            ),
-          ),
-    )
-    .onHovered(.trigger(.color(FortalTokens.accent3())))
-    .onPressed(.trigger(.color(FortalTokens.accent4())))
-    .onFocusVisible(.triggerEffects(fortalFocusOutline()))
-    .onDisabled(_disabled());
+    .merge(WidgetModifierConfig.iconTheme(color: iconColor, size: iconSize));
 
-DisclosureStyler _disabled() => DisclosureStyler()
-    .triggerEffects(RemixBoxEffectsMix(outline: BorderSideMix(style: .none)))
-    .trigger(
-      BoxStyler()
-          .color(FortalTokens.grayA3())
-          .wrap(
-            _tint(color: FortalTokens.gray8(), iconColor: FortalTokens.gray8()),
-          ),
-    );
+/// Text and icon colours, leaving the size alone.
+WidgetModifierConfig _tint(Color? color, Color iconColor) => color == null
+    ? WidgetModifierConfig.iconTheme(color: iconColor)
+    : WidgetModifierConfig.defaultTextStyle(
+        style: TextStyleMix().color(color),
+      ).merge(WidgetModifierConfig.iconTheme(color: iconColor));
 
-/// The 1px line between the trigger and the content.
-BoxDecorationMix _dividerAbove(Color color) => BoxDecorationMix(
-  border: BoxBorderMix.top(
-    BorderSideMix(color: color, width: FortalTokens.borderWidth1()),
+typedef _Metrics = ({
+  double height,
+  double paddingY,
+  double icon,
+  TextStyleToken title,
+  TextStyleToken content,
+  double contentEnd,
+  double contentBottom,
+});
+
+_Metrics _metrics(FortalDisclosureSize size) => switch (size) {
+  .size1 => (
+    height: FortalTokens.controlHeight2(),
+    paddingY: FortalTokens.space2(),
+    icon: FortalTokens.space4(),
+    title: FortalTokens.text1,
+    content: FortalTokens.text1,
+    contentEnd: FortalTokens.space4(),
+    contentBottom: FortalTokens.space3(),
   ),
+  .size2 => (
+    height: FortalTokens.controlHeight3(),
+    paddingY: FortalTokens.space2(),
+    icon: _icon(),
+    title: FortalTokens.text2,
+    content: FortalTokens.text2,
+    contentEnd: FortalTokens.space5(),
+    contentBottom: FortalTokens.space18(),
+  ),
+  .size3 => (
+    height: _height3(),
+    paddingY: FortalTokens.space18(),
+    icon: _icon(),
+    title: FortalTokens.text4,
+    content: FortalTokens.text3,
+    contentEnd: FortalTokens.space7(),
+    contentBottom: FortalTokens.space20(),
+  ),
+};
+
+/// 17px, a sixteenth over the 16px step.
+final _icon = ContextToken<double>(
+  (context) => FortalTokens.space4.resolve(context) * 17 / 16,
 );
 
-/// A text style, the gray text color and gray icons of a part's default look.
-WidgetModifierConfig _text(TextStyleToken style, {required double iconSize}) =>
-    WidgetModifierConfig.defaultTextStyle(style: style.mix())
-        .defaultTextStyle(style: TextStyleMix().color(FortalTokens.gray12()))
-        .merge(
-          WidgetModifierConfig.iconTheme(
-            color: FortalTokens.gray11(),
-            size: iconSize,
-          ),
-        );
+/// 76px: the large control height plus the 32px step.
+final _height3 = ContextToken<double>(
+  (context) =>
+      FortalTokens.controlHeight3.resolve(context) +
+      FortalTokens.space6.resolve(context),
+);
 
-/// Text and icon colors, leaving the size alone.
-WidgetModifierConfig _tint({required Color color, required Color iconColor}) =>
-    WidgetModifierConfig.defaultTextStyle(
-      style: TextStyleMix().color(color),
-    ).merge(WidgetModifierConfig.iconTheme(color: iconColor));
+final _accentInk = ContextToken<Color>(
+  (context) => FortalTheme.of(context).highContrast
+      ? FortalTokens.accent12.resolve(context)
+      : FortalTokens.accent11.resolve(context),
+);
 
-Radius _radius(FortalDisclosureSize size) => switch (size) {
-  .size1 => FortalTokens.radius3(),
-  .size2 => FortalTokens.radius4(),
-  .size3 => FortalTokens.radius5(),
-};
+final _ruleInk = ContextToken<Color>(
+  (context) => FortalTheme.of(context).highContrast
+      ? FortalTokens.gray10.resolve(context)
+      : FortalTokens.gray7.resolve(context),
+);
+
+BorderSideMix _rule() =>
+    BorderSideMix(color: _ruleInk(), width: FortalTokens.borderWidth1());
