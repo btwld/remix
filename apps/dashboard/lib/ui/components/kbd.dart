@@ -36,11 +36,10 @@ BadgeStyler uiKbdStyle(
       .textAlign(TextAlign.center)
       .softWrap(false)
       .maxLines(1)
-      .color(uiResolveColor(context, high ? UiTokens.gray12 : UiTokens.gray11))
-      .inherit(false);
+      .color(uiResolveColor(context, high ? UiTokens.gray12 : UiTokens.gray11));
 
   final recipe = BadgeStyler()
-      .label(textStyle)
+      .label(uiOwnTextStyle(textStyle))
       .minWidth(1.75 * fontSize)
       .padding(.horizontal(0.5 * fontSize).bottom(0.05 * fontSize))
       .borderRadius(

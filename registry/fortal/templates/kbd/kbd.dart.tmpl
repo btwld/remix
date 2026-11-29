@@ -41,11 +41,10 @@ BadgeStyler {{valuePrefix}}KbdStyle(
           context,
           high ? {{typePrefix}}Tokens.gray12 : {{typePrefix}}Tokens.gray11,
         ),
-      )
-      .inherit(false);
+      );
 
   final recipe = BadgeStyler()
-      .label(textStyle)
+      .label({{valuePrefix}}OwnTextStyle(textStyle))
       .minWidth(1.75 * fontSize)
       .padding(.horizontal(0.5 * fontSize).bottom(0.05 * fontSize))
       .borderRadius(
