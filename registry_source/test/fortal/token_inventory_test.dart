@@ -71,6 +71,7 @@ final _customizationTokens = {
   'grayA10',
   // Left unused once the stacked re-skins land together.
   'accent8',
+  'accentA2',
 };
 
 void main() {
