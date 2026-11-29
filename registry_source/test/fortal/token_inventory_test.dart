@@ -81,6 +81,7 @@ final _customizationTokens = {
   'grayA8',
   'tabActiveLetterSpacing1',
   'tabActiveLetterSpacing2',
+  'accent4',
 };
 
 void main() {
