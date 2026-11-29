@@ -78,6 +78,7 @@ final _customizationTokens = {
   'accent4',
   // The badge sizes by height and centres its label instead.
   'badgePaddingY1',
+  'accentA6',
 };
 
 void main() {
