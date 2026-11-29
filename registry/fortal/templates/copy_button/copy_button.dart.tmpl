@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:remix/remix.dart';
@@ -44,8 +45,8 @@ enum {{typePrefix}}CopyPhase {
 /// resizes. With [iconOnly] it is a 32px square that shows the glyph alone
 /// and is named by [label]. Disabled shows at 50%.
 ///
-/// The phase is the only state it holds; focus, keys and semantics are the
-/// button's own.
+/// Each copy announces "Copied" or "Failed" politely. The phase is the only
+/// state it holds; focus, keys and semantics are the button's own.
 ///
 /// ```dart
 /// {{typePrefix}}CopyButton(value: apiKey)
@@ -146,7 +147,16 @@ class _{{typePrefix}}CopyButtonState extends State<{{typePrefix}}CopyButton> {
       _phase = next;
       if (next == .copied) _pulse++;
     });
+    unawaited(
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        next == .copied ? widget.copiedLabel : widget.failedLabel,
+        Directionality.of(context),
+      ),
+    );
     if (next == .copied) widget.onCopied?.call();
+    // A copy that started before this one finished set its own timer.
+    _reset?.cancel();
     _reset = Timer(widget.resetAfter, () {
       if (mounted) setState(() => _phase = .idle);
     });
