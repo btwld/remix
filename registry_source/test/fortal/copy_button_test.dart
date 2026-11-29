@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -145,6 +148,70 @@ void main() {
             .end,
         danger,
       );
+    });
+
+    testWidgets('announces each outcome politely', (tester) async {
+      _mockClipboard(tester);
+      await tester.pumpRemixApp(
+        const FortalCopyButton(value: 'a', iconOnly: true),
+      );
+      tester.takeAnnouncements();
+      await tester.tap(_button);
+      await tester.pump();
+      final copied = tester.takeAnnouncements().single;
+      expect(copied.message, 'Copied');
+      expect(copied.assertiveness, Assertiveness.polite);
+
+      _mockClipboard(tester, refuse: true);
+      await tester.tap(_button);
+      await tester.pump();
+      expect(tester.takeAnnouncements().map((a) => a.message), ['Failed']);
+      await tester.pump(const Duration(milliseconds: 1800));
+      expect(tester.takeAnnouncements(), isEmpty);
+    });
+
+    testWidgets('an earlier copy finishing late does not cut the later '
+        'one short', (tester) async {
+      final writes = <Completer<void>>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) {
+          if (call.method != 'Clipboard.setData') return Future.value();
+          final write = Completer<void>();
+          writes.add(write);
+
+          return write.future;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await tester.pumpRemixApp(const FortalCopyButton(value: 'a'));
+      await tester.tap(_button);
+      await tester.pump();
+      await tester.tap(_button);
+      await tester.pump();
+      expect(writes, hasLength(2));
+
+      writes[0].complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1000));
+      writes[1].complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1000));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        find.byType(FortalDrawnStroke),
+        findsOneWidget,
+        reason: 'The second copy holds the check for its own 1800ms.',
+      );
+
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(FortalDrawnStroke), findsNothing);
     });
 
     testWidgets('each copy redraws the check', (tester) async {
