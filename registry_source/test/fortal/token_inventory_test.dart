@@ -71,6 +71,8 @@ final _customizationTokens = {
   // Recipes reach the opaque neutral steps for these roles now.
   'grayA9',
   'grayA10',
+  // Left unused once the stacked re-skins land together.
+  'accent8',
 };
 
 void main() {
