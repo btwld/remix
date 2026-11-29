@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:remix/remix.dart';
 import 'package:remix_ui_icons/remix_ui_icons.dart';
@@ -36,8 +37,9 @@ enum FortalActionPhase {
 /// While pending the button stays enabled and focused, ignores presses and
 /// does not scale. A throw from [onAction] returns it to idle and goes to
 /// [onActionError], or on to the zone when that is null. Without [onAction]
-/// the button is disabled. The phase is the only state it holds; focus,
-/// keys and semantics are the button's own.
+/// the button is disabled. Entering pending and success announces the new
+/// label politely. The phase is the only state it holds; focus, keys and
+/// semantics are the button's own.
 ///
 /// ```dart
 /// FortalActionButton(label: 'Save', onAction: () => repository.save(draft))
@@ -102,6 +104,20 @@ class _FortalActionButtonState extends State<FortalActionButton> {
       _previous = _phase;
       _phase = next;
     });
+    final status = switch (next) {
+      .idle => null,
+      .pending => widget.pendingLabel,
+      .success => widget.successLabel,
+    };
+    if (status != null) {
+      unawaited(
+        SemanticsService.sendAnnouncement(
+          View.of(context),
+          status,
+          Directionality.of(context),
+        ),
+      );
+    }
   }
 
   Future<void> _run() async {
@@ -118,6 +134,7 @@ class _FortalActionButtonState extends State<FortalActionButton> {
 
       return;
     }
+    if (!mounted) return;
     _go(.success);
     if (widget.resetAfter > Duration.zero) {
       _reset = Timer(widget.resetAfter, () => _go(.idle));
