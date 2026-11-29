@@ -81,7 +81,6 @@ final _customizationTokens = {
   'accentA6',
   // Avatars are circles at every radius; icons fill half the circle.
   'avatarIconSize3',
-  'radius5OrFull',
   'radius6OrFull',
 };
 
