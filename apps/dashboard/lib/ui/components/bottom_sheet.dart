@@ -92,14 +92,11 @@ BottomSheetStyler uiBottomSheetStyle({
       .borderRadius(.top(UiTokens.radius7()))
       .decoration(BoxDecorationMix.create(boxShadow: UiTokens.shadow5.mix()))
       .clipBehavior(.antiAlias)
-      .textStyle(
-        TextStyler(style: UiTokens.text2.mix()).color(UiTokens.gray12()),
-      )
       .handle(
         BoxStyler()
             .size(_handleWidth, _handleHeight)
             .margin(.only(top: _handleTop, bottom: _handleBottom))
-            .borderRadius(.all(UiTokens.radiusFull()))
+            .borderRadius(.circular(_handleHeight / 2))
             .color(highContrast ? UiTokens.gray10() : _handle()),
       )
       .header(
@@ -129,16 +126,24 @@ BottomSheetStyler uiBottomSheetStyle({
       .divider(BoxStyler().height(1).color(_clearFrame()))
       .onScrolledUnder(BottomSheetStyler().divider(BoxStyler().color(frame)))
       .body(
-        BoxStyler().wrap(
-          .padding(
-            EdgeInsetsDirectionalMix(
-              start: _inline(),
-              top: UiTokens.space1(),
-              end: _inline(),
-              bottom: UiTokens.space6(),
+        BoxStyler()
+            .wrap(
+              WidgetModifierConfig.defaultTextStyle(
+                style: UiTokens.text2.mix(),
+              ).defaultTextStyle(
+                style: TextStyleMix().color(UiTokens.gray12()),
+              ),
+            )
+            .wrap(
+              .padding(
+                EdgeInsetsDirectionalMix(
+                  start: _inline(),
+                  top: UiTokens.space1(),
+                  end: _inline(),
+                  bottom: UiTokens.space6(),
+                ),
+              ),
             ),
-          ),
-        ),
       )
       .closeButton(_closeButton())
       .animate(
@@ -153,7 +158,7 @@ BottomSheetStyler uiBottomSheetStyle({
 IconButtonStyler _closeButton() => IconButtonStyler()
     .size(_closeSize, _closeSize)
     .alignment(.center)
-    .borderRadius(.all(UiTokens.radiusFull()))
+    .borderRadius(.circular(_closeSize / 2))
     .color(const Color(0x00000000))
     .icon(IconStyler().size(16).color(UiTokens.gray10()))
     .wrap(.transform(transform: Matrix4.translationValues(0, _closeLift, 0)))

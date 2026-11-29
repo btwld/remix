@@ -132,7 +132,11 @@ void main() {
 
     expect(spec.handle.spec.constraints?.maxWidth, 36);
     expect(spec.handle.spec.constraints?.maxHeight, 5);
+    expect(_decoration(spec.handle).borderRadius, BorderRadius.circular(2.5));
     expect(_decoration(spec.handle).color, _token(tester, FortalTokens.gray8));
+    final body = DefaultTextStyle.of(tester.element(find.text(_short))).style;
+    expect(body.fontSize, 13);
+    expect(body.color, _token(tester, FortalTokens.gray12));
     expect(spec.title.spec.style!.fontSize, 17);
     expect(spec.title.spec.style!.fontWeight, FontWeight.w500);
     expect(spec.description.spec.style!.fontSize, 13);

@@ -94,16 +94,11 @@ BottomSheetStyler fortalBottomSheetStyle({
         BoxDecorationMix.create(boxShadow: FortalTokens.shadow5.mix()),
       )
       .clipBehavior(.antiAlias)
-      .textStyle(
-        TextStyler(
-          style: FortalTokens.text2.mix(),
-        ).color(FortalTokens.gray12()),
-      )
       .handle(
         BoxStyler()
             .size(_handleWidth, _handleHeight)
             .margin(.only(top: _handleTop, bottom: _handleBottom))
-            .borderRadius(.all(FortalTokens.radiusFull()))
+            .borderRadius(.circular(_handleHeight / 2))
             .color(highContrast ? FortalTokens.gray10() : _handle()),
       )
       .header(
@@ -133,16 +128,24 @@ BottomSheetStyler fortalBottomSheetStyle({
       .divider(BoxStyler().height(1).color(_clearFrame()))
       .onScrolledUnder(BottomSheetStyler().divider(BoxStyler().color(frame)))
       .body(
-        BoxStyler().wrap(
-          .padding(
-            EdgeInsetsDirectionalMix(
-              start: _inline(),
-              top: FortalTokens.space1(),
-              end: _inline(),
-              bottom: FortalTokens.space6(),
+        BoxStyler()
+            .wrap(
+              WidgetModifierConfig.defaultTextStyle(
+                style: FortalTokens.text2.mix(),
+              ).defaultTextStyle(
+                style: TextStyleMix().color(FortalTokens.gray12()),
+              ),
+            )
+            .wrap(
+              .padding(
+                EdgeInsetsDirectionalMix(
+                  start: _inline(),
+                  top: FortalTokens.space1(),
+                  end: _inline(),
+                  bottom: FortalTokens.space6(),
+                ),
+              ),
             ),
-          ),
-        ),
       )
       .closeButton(_closeButton())
       .animate(
@@ -157,7 +160,7 @@ BottomSheetStyler fortalBottomSheetStyle({
 IconButtonStyler _closeButton() => IconButtonStyler()
     .size(_closeSize, _closeSize)
     .alignment(.center)
-    .borderRadius(.all(FortalTokens.radiusFull()))
+    .borderRadius(.circular(_closeSize / 2))
     .color(const Color(0x00000000))
     .icon(IconStyler().size(16).color(FortalTokens.gray10()))
     .wrap(.transform(transform: Matrix4.translationValues(0, _closeLift, 0)))
