@@ -348,6 +348,18 @@ for Overlay, Navigator and toast scope placement.
 - **showRemixAlertDialog** — requires a nonempty, localized `semanticLabel`;
   the barrier is non-dismissible by default. Takes the same
   `transitionDuration` and `reverseTransitionDuration`.
+- **showRemixBottomSheet** — a `showRemixDialog` route that anchors the
+  sheet to the bottom edge (above the keyboard) and slides it up by its own
+  height plus 40px on `curve` (default `Curves.easeOutCubic`) over
+  `transitionDuration` (default 300ms); it leaves on `reverseCurve` (default
+  the flipped `curve`). The page does not fade; pass `transitionBuilder` for a
+  scrim. Reduced motion skips both. **RemixBottomSheet** draws the panel:
+  `showHandle` (a drawn grabber, no drag), `title`, `description`, `onClose`
+  with a required `closeLabel`, and a scrolling `child`. Size it with
+  `.minHeightFactor(...)` and `.maxHeightFactor(...)` (fractions of the
+  route's height); style `.handle`, `.header`, `.divider`, `.body` and
+  `.closeButton`. The sheet adds `WidgetState.scrolledUnder` while its body
+  is scrolled, so `.onScrolledUnder(...)` can show the divider then.
 - **RemixTooltip** — opens on hover, focus, or long-press. Accepts `tooltipKey`
   (`GlobalKey<RawTooltipState>?`) for imperative display via
   `ensureTooltipVisible()`, and `onOpenChanged` to observe visibility. Applies

@@ -128,6 +128,15 @@
   Naked UI's `NakedTagInput`. Tags resolve their own style (`onSelected` while
   picked), and each remove button resolves an `IconButtonStyler` in its own
   state.
+- Bottom sheet: add `showRemixBottomSheet` and `RemixBottomSheet` on the
+  existing Naked dialog route (focus trap, Escape and barrier dismissal,
+  focus return, dialog semantics). The route anchors the sheet to the bottom
+  edge and slides it by its own height on `curve` and `reverseCurve`.
+  `BottomSheetSpec` styles the panel, a drawn grabber `handle`, the `header`
+  row with title, description and close button, a `divider` and the
+  scrolling `body`, and bounds the height with `minHeightFactor` and
+  `maxHeightFactor`. `onScrolledUnder` styles the sheet while its body is
+  scrolled.
 
 ## 1.0.0-rc.7
 
