@@ -117,6 +117,77 @@ void main() {
       expect(find.text('Saved'), findsNothing);
     });
 
+    testWidgets('announces the pending and success labels politely', (
+      tester,
+    ) async {
+      final done = Completer<void>();
+      await tester.pumpRemixApp(
+        FortalActionButton(label: 'Save changes', onAction: () => done.future),
+      );
+      tester.takeAnnouncements();
+
+      await tester.tap(_button);
+      await tester.pump();
+      done.complete();
+      await tester.pumpAndSettle();
+      final announced = tester.takeAnnouncements();
+      expect(announced.map((a) => a.message), ['Saving', 'Saved']);
+      expect(
+        announced.map((a) => a.assertiveness),
+        everyElement(Assertiveness.polite),
+      );
+
+      await tester.pump(const Duration(milliseconds: 2400));
+      await tester.pumpAndSettle();
+      expect(tester.takeAnnouncements(), isEmpty);
+    });
+
+    testWidgets('a press during success is not cut short by the old reset', (
+      tester,
+    ) async {
+      final second = Completer<void>();
+      var runs = 0;
+      await tester.pumpRemixApp(
+        FortalActionButton(
+          label: 'Save changes',
+          onAction: () => runs++ == 0 ? Future<void>.value() : second.future,
+        ),
+      );
+      await tester.tap(_button);
+      await tester.pumpAndSettle();
+      expect(find.text('Saved'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 1000));
+      await tester.tap(_button);
+      await tester.pump(const Duration(milliseconds: 1600));
+      expect(
+        find.text('Saving'),
+        findsOneWidget,
+        reason: 'The first success reset must not end the second run.',
+      );
+
+      second.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Saved'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 2400));
+    });
+
+    testWidgets('disposing while pending leaves no reset timer', (
+      tester,
+    ) async {
+      final done = Completer<void>();
+      await tester.pumpRemixApp(
+        FortalActionButton(label: 'Save changes', onAction: () => done.future),
+      );
+      await tester.tap(_button);
+      await tester.pump();
+
+      await tester.pumpRemixApp(const SizedBox());
+      done.complete();
+      await tester.pump();
+      // The binding fails the test while a timer is still pending here.
+    });
+
     testWidgets('without an action the button is disabled', (tester) async {
       await tester.pumpRemixApp(const FortalActionButton(label: 'Save'));
 
