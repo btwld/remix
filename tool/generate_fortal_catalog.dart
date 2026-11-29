@@ -149,6 +149,7 @@ const _unpagedFamilies = {
   'button_group': 'Actions and inputs',
   'tree_view': 'Navigation',
   'surface': 'Layout',
+  'bottom_sheet': 'Overlays',
 };
 
 /// Reuse sidebar categories and fail if a new family has no navigation home.
