@@ -2588,6 +2588,30 @@
       "tests": [
         "test/fortal/stepper_test.dart"
       ]
+    },
+    {
+      "id": "empty_state",
+      "fortalType": "FortalEmptyState",
+      "enums": {},
+      "defaults": {
+        "icon": "folder",
+        "headingLevel": 3
+      },
+      "supportedStyleProps": [
+        "color"
+      ],
+      "states": [
+        "idle",
+        "action",
+        "entering",
+        "copyChanged",
+        "iconChanged",
+        "highContrast",
+        "reducedMotion"
+      ],
+      "tests": [
+        "test/fortal/empty_state_test.dart"
+      ]
     }
   ],
   "visualGate": "apps/demo/test/polish_board_golden_test.dart"

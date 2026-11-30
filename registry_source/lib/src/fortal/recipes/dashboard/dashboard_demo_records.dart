@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:remix/remix.dart';
 import 'package:remix_ui_icons/remix_ui_icons.dart';
 
+import '../../components/empty_state.dart';
 import 'dashboard_demo_data.dart';
 import 'dashboard_demo_page_header.dart';
 import 'dashboard_demo_text.dart';

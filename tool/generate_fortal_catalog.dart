@@ -151,6 +151,7 @@ const _unpagedFamilies = {
   'button_group': 'Actions and inputs',
   'tree_view': 'Navigation',
   'stepper': 'Navigation',
+  'empty_state': 'Data display',
   'surface': 'Layout',
   'bottom_sheet': 'Overlays',
 };

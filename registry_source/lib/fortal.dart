@@ -50,6 +50,7 @@ export 'src/fortal/components/data_table.dart';
 export 'src/fortal/components/dialog.dart';
 export 'src/fortal/components/disclosure.dart';
 export 'src/fortal/components/divider.dart';
+export 'src/fortal/components/empty_state.dart';
 export 'src/fortal/components/heading.dart';
 export 'src/fortal/components/icon_button.dart';
 export 'src/fortal/components/kbd.dart';

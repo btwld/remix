@@ -429,6 +429,7 @@ items:
       - dialog
       - disclosure
       - divider
+      - empty_state
       - heading
       - icon_button
       - kbd
@@ -617,6 +618,18 @@ items:
       - "@ui/components/divider.g.dart"
     exports:
       - components/divider.dart
+
+  empty_state:
+    registryDependencies:
+      - theme
+      - motion
+      - heading
+      - typography
+    files:
+      - source: templates/empty_state/empty_state.dart.tmpl
+        target: "@ui/components/empty_state.dart"
+    exports:
+      - components/empty_state.dart
 
   heading:
     registryDependencies:

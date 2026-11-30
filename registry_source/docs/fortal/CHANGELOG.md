@@ -34,6 +34,13 @@
   joined by 2px connectors that fill one after another as `current` moves;
   the current step sits in an accent-tinted ring. Narrow horizontal steppers
   fold into markers with the current step named underneath.
+- Add `FortalEmptyState`, promoted from the dashboard demo into its own
+  registry item: a 40px round icon tile over a 15px medium title, a 13px
+  body in even lines and an optional action. The tile settles in once, and
+  new copy rises in while the block springs to its height. The dashboard
+  demo's empty views now use it, so they change from a 48px soft accent
+  avatar and 340px copy to the tile and 288px copy. `icon` now defaults to
+  the folder.
 - Add `FortalRating`: outlined stars that fill in the warning tone, with the
   value in words beside them, a faint mark of the committed value under a hover
   preview, and a star-by-star fill sweep. Sizes `size1` to `size3`; needs the

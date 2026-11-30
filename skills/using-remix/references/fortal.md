@@ -324,6 +324,16 @@ horizontal stepper needs a bounded width and folds into markers at 480px or
 narrower. Localize `completeLabel`, the four `*SemanticLabel` strings and
 `stepAnnouncement`. It takes no input: put your own buttons beside it.
 
+## Empty state
+
+`remix add empty_state` installs `<Prefix>EmptyState`. Pass `title` and
+`body`; `icon` defaults to the folder and `action` takes one control (wrap
+several in a `Wrap` with 12px spacing). It fills the width it is given, so
+centre it in the empty area. Change `title`, `body` or `icon` in place to
+show the result of an action: the copy swaps and the block resizes. Set
+`headingLevel` to fit the page outline and `semanticLabel` to name the
+region.
+
 ## Surface
 
 `remix add surface` installs `<Prefix>Surface` and `<prefix>SurfaceStyle()`,

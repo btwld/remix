@@ -890,6 +890,29 @@ error as its value. A new current step is announced politely ("Step 2 of 4:
 Workspace"), as are `completeLabel` and a new error. The stepper takes no
 input.
 
+## Empty state
+
+`FortalEmptyState` fills its width and centres a column: a 40px round tile
+(gray 3 in a 1px gray-7 border) holding a 24px gray-11 `icon` (the folder by
+default); the `title`, 18px below, in 15px (`text3`) medium gray 12 on a 1.4
+line; the `body`, 8px below, in 13px (`text2`) gray 11, at most 288px wide;
+and an optional `action` 18px under the copy. Side padding is 18px. Vertical
+padding is 8% of the window width, held between 24px and 40px. Title and
+body wrap into lines of even length: each takes the narrowest width that
+keeps its line count.
+
+The tile fades in from 0.92 over 360ms (ease-enter) when the state first
+appears. A new `icon` swaps with the icon motion. A new `title` or `body`
+rises in out of a 4px blur over 200ms while the old one lifts away over
+150ms, and the copy block springs to its new height on the smooth spring.
+Under reduced motion the tile and the swaps fade only and the height jumps.
+
+Under the theme's high contrast the tile border is gray 10.
+
+The title is a heading at `headingLevel` (3 by default); the tile is
+decorative; `semanticLabel` names the state as a region. The arriving copy
+is in the semantics tree from its first frame and the leaving copy is not.
+
 ## Surface
 
 Surface promotes the dashboard's emphasis surfaces into the registry. The card
