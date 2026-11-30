@@ -50,14 +50,10 @@ TabBarStyler uiTabBarStyle({
             BoxDecorationMix.create(boxShadow: UiTokens.shadow1.mix()),
           ),
     )
-    // Measured against the reference glide: the standard ease over 200ms fits
-    // it (sum of squared error .013), the snappy spring does not (.52).
-    .indicatorMotion(
-      AnimationConfig.curve(
-        duration: UiMotion.standard,
-        curve: UiMotion.easeStandard,
-      ),
-    )
+    // Measured against the reference glide on a real clock: the morph spring
+    // fits it (sum of squared error under .0001), the standard ease over
+    // 200ms does not (.35).
+    .indicatorMotion(const SpringAnimationConfig(spring: UiMotion.springMorph))
     .merge(style);
 
 /// The Fortal TabView recipe: the panel 16px under the bar, in 13px

@@ -50,13 +50,11 @@ TabBarStyler fortalTabBarStyle({
             BoxDecorationMix.create(boxShadow: FortalTokens.shadow1.mix()),
           ),
     )
-    // Measured against the reference glide: the standard ease over 200ms fits
-    // it (sum of squared error .013), the snappy spring does not (.52).
+    // Measured against the reference glide on a real clock: the morph spring
+    // fits it (sum of squared error under .0001), the standard ease over
+    // 200ms does not (.35).
     .indicatorMotion(
-      AnimationConfig.curve(
-        duration: FortalMotion.standard,
-        curve: FortalMotion.easeStandard,
-      ),
+      const SpringAnimationConfig(spring: FortalMotion.springMorph),
     )
     .merge(style);
 

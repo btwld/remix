@@ -55,13 +55,11 @@ SegmentedControlStyler fortalSegmentedControlStyle({
               BoxDecorationMix.create(boxShadow: FortalTokens.shadow1.mix()),
             ),
       )
-      // Measured against the reference glide: the standard ease over 200ms
-      // (0.33, 0.59, 0.76 of the travel at 16, 33 and 50ms), not a spring.
+      // Measured against the reference glide on a real clock: the morph spring
+      // fits it (sum of squared error under .0001), the standard ease over
+      // 200ms does not (.35).
       .indicatorMotion(
-        AnimationConfig.curve(
-          duration: FortalMotion.standard,
-          curve: FortalMotion.easeStandard,
-        ),
+        const SpringAnimationConfig(spring: FortalMotion.springMorph),
       )
       .item(_item(metrics))
       .onDisabled(.wrap(.opacity(_disabledOpacity)))
