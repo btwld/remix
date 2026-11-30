@@ -730,6 +730,20 @@ leaving numbers go at once. Under reduced motion nothing slides and the mark
 jumps. Pages are named "Page n"; the steps "Previous page" and "Next
 page".
 
+## Password field
+
+`FortalPasswordField` is a default `FortalTextField` (40px, gray-2 fill in
+the strong border that inks under the pointer and while focused) with
+`obscureText` until the toggle shows the password. The toggle is a 30px
+button with a 14px corner, inset 4px inside the border on the top, bottom
+and end, with no gap before the text. Its 18px eye (stroke 1.75) is gray 10,
+gray 12 under the pointer over gray 3 and while the password shows; it
+presses to 0.96. Showing draws a slash across the eye over 200ms
+(ease-standard), cutting a 5-unit gap in the outline beneath it; hiding
+undraws it. Under reduced motion the slash jumps. The toggle is named "Show
+password" or "Hide password" for what it will do. Autofill hints default to
+`password`.
+
 ## Surface
 
 Surface promotes the dashboard's emphasis surfaces into the registry. The card

@@ -19,6 +19,9 @@
   five page numbers centered on the current page, with one mark that springs
   to the current page. Every control is a 32px square in 12px tabular
   secondary text; the window slides like a belt when it shifts.
+- Add `FortalPasswordField`: a default `FortalTextField` that hides what
+  was typed, with a 30px toggle 4px inside its end. A slash draws itself
+  across the toggle's eye as the password shows and undraws as it hides.
 - Add `FortalRating`: outlined stars that fill in the warning tone, with the
   value in words beside them, a faint mark of the committed value under a hover
   preview, and a star-by-star fill sweep. Sizes `size1` to `size3`; needs the

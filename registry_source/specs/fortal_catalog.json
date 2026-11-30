@@ -2366,6 +2366,38 @@
       "tests": [
         "test/fortal/pagination_test.dart"
       ]
+    },
+    {
+      "id": "password_field",
+      "fortalType": "FortalPasswordField",
+      "enums": {},
+      "defaults": {
+        "enabled": true,
+        "readOnly": false,
+        "autofocus": false,
+        "error": false,
+        "showSemanticLabel": "Show password",
+        "hideSemanticLabel": "Hide password"
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius"
+      ],
+      "states": [
+        "idle",
+        "hovered",
+        "focused",
+        "shown",
+        "hidden",
+        "error",
+        "disabled",
+        "highContrast",
+        "reducedMotion",
+        "rtl"
+      ],
+      "tests": [
+        "test/fortal/password_field_test.dart"
+      ]
     }
   ],
   "visualGate": "apps/demo/test/polish_board_golden_test.dart"

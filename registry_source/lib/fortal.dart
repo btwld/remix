@@ -57,6 +57,7 @@ export 'src/fortal/components/copy_button.dart';
 export 'src/fortal/components/menu.dart';
 export 'src/fortal/components/number_field.dart';
 export 'src/fortal/components/pagination.dart';
+export 'src/fortal/components/password_field.dart';
 export 'src/fortal/components/popover.dart';
 export 'src/fortal/components/progress.dart';
 export 'src/fortal/components/radio.dart';

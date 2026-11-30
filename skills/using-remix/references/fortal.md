@@ -294,6 +294,14 @@ pass a localized `menuSemanticLabel`.
 `nextSemanticLabel`, `pageSemanticLabel` and `currentPageSemanticHint`, the
 hint the current page's button reads.
 
+## Password field
+
+`remix add password_field` installs `<Prefix>PasswordField`, a
+`<Prefix>TextField` that obscures its text and shows it while the toggle is
+on. It takes the text field's `controller`, `focusNode`, `label`,
+`hintText`, `helperText`, `errorText` and callbacks. Localize
+`showSemanticLabel` and `hideSemanticLabel`.
+
 ## Surface
 
 `remix add surface` installs `<Prefix>Surface` and `<prefix>SurfaceStyle()`,
