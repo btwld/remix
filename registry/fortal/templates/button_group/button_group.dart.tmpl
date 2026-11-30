@@ -110,6 +110,28 @@ class {{typePrefix}}ButtonGroup<T> extends StatefulWidget {
     this.menuSemanticLabel = 'More actions',
   });
 
+  /// The surface inside a 1px border.
+  const {{typePrefix}}ButtonGroup.outline({
+    super.key,
+    required this.items,
+    this.size = .size2,
+    this.enabled = true,
+    this.menuItems = const [],
+    this.onMenuSelected,
+    this.menuSemanticLabel = 'More actions',
+  }) : variant = {{typePrefix}}ButtonGroupVariant.outline;
+
+  /// The ink group.
+  const {{typePrefix}}ButtonGroup.solid({
+    super.key,
+    required this.items,
+    this.size = .size2,
+    this.enabled = true,
+    this.menuItems = const [],
+    this.onMenuSelected,
+    this.menuSemanticLabel = 'More actions',
+  }) : variant = {{typePrefix}}ButtonGroupVariant.solid;
+
   final List<{{typePrefix}}ButtonGroupItem> items;
   final {{typePrefix}}ButtonGroupVariant variant;
   final {{typePrefix}}ButtonGroupSize size;

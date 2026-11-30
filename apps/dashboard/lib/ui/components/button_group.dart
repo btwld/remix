@@ -110,6 +110,28 @@ class UiButtonGroup<T> extends StatefulWidget {
     this.menuSemanticLabel = 'More actions',
   });
 
+  /// The surface inside a 1px border.
+  const UiButtonGroup.outline({
+    super.key,
+    required this.items,
+    this.size = .size2,
+    this.enabled = true,
+    this.menuItems = const [],
+    this.onMenuSelected,
+    this.menuSemanticLabel = 'More actions',
+  }) : variant = UiButtonGroupVariant.outline;
+
+  /// The ink group.
+  const UiButtonGroup.solid({
+    super.key,
+    required this.items,
+    this.size = .size2,
+    this.enabled = true,
+    this.menuItems = const [],
+    this.onMenuSelected,
+    this.menuSemanticLabel = 'More actions',
+  }) : variant = UiButtonGroupVariant.solid;
+
   final List<UiButtonGroupItem> items;
   final UiButtonGroupVariant variant;
   final UiButtonGroupSize size;
