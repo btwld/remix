@@ -205,4 +205,9 @@ IconButtonStyler _closeButton() => IconButtonStyler()
           .icon(.color({{typePrefix}}Tokens.gray12())),
     )
     .onPressed(IconButtonStyler().scale(.96))
-    .animate(.easeOut({{typePrefix}}Motion.fast));
+    .animate(
+      const CurveAnimationConfig(
+        duration: {{typePrefix}}Motion.fast,
+        curve: {{typePrefix}}Motion.easeStandard,
+      ),
+    );
