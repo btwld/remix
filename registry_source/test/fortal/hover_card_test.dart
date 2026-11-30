@@ -107,6 +107,20 @@ void main() {
 
       await gesture.moveTo(const Offset(1, 1));
       await tester.pump(const Duration(milliseconds: 130));
+      // Still fully shown: the fade out has not begun.
+      expect(
+        tester
+            .widget<Opacity>(
+              find
+                  .ancestor(
+                    of: find.text(_body),
+                    matching: find.byType(Opacity),
+                  )
+                  .first,
+            )
+            .opacity,
+        1,
+      );
       expect(changes, [true]);
       await tester.pump(const Duration(milliseconds: 20));
       await tester.pumpAndSettle();
@@ -205,6 +219,14 @@ void main() {
           .style!;
       expect(style.fontSize, 15);
       expect(style.color, colors.gray.scale.step(12));
+    });
+
+    testWidgets('a card with little content keeps the full width', (
+      tester,
+    ) async {
+      await tester.pumpRemixApp(_card(content: const Text('Hi')));
+      await _open(tester);
+      expect(tester.getRect(_panel('Hi')).width, 296);
     });
 
     testWidgets('the profile lays out portrait, identity, bio, stats and '
