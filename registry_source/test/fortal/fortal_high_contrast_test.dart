@@ -547,7 +547,7 @@ void main() {
       }
     });
 
-    testWidgets('selected tabs resolve an accent12 underline', (tester) async {
+    testWidgets('selected tabs resolve an accent12 label', (tester) async {
       final normal = await _resolveFortalStyle(
         tester,
         (context) => fortalTabStyle().build(context),
@@ -559,8 +559,11 @@ void main() {
         states: {WidgetState.selected},
       );
 
-      expect(_tabUnderlineColor(normal), ceu.light.scale.step(9));
-      expect(_tabUnderlineColor(highContrast), ceu.light.scale.step(12));
+      expect(normal.spec.label.spec.style!.color, ceu.light.scale.step(11));
+      expect(
+        highContrast.spec.label.spec.style!.color,
+        ceu.light.scale.step(12),
+      );
     });
   });
 }
@@ -630,11 +633,3 @@ double _contrastRatio(Color first, Color second) {
 }
 
 Color? _textColor(StyleSpec<TextSpec> style) => style.spec.style?.color;
-
-Color? _tabUnderlineColor(StyleSpec<TabSpec> style) {
-  final modifiers = style.widgetModifiers?.whereType<BoxModifier>().toList();
-  final decoration = modifiers?.single.spec.decoration as BoxDecoration?;
-  final border = decoration?.border;
-
-  return border is Border ? border.bottom.color : null;
-}

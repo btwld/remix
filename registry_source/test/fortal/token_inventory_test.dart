@@ -75,6 +75,12 @@ final _customizationTokens = {
   // Left unused once the stacked re-skins land together.
   'accentA2',
   'whiteA1',
+  // The size 1 underline tab's inner padding, kept for callers that rebuild
+  // the underline look; the tabs now draw a pill.
+  'tabInnerPaddingY1',
+  'grayA8',
+  'tabActiveLetterSpacing1',
+  'tabActiveLetterSpacing2',
 };
 
 void main() {
