@@ -36,8 +36,8 @@ void main() {
           }.map(
             (variant, spec) => MapEntry(variant, (
               decoration: spec.container.spec.decoration! as BoxDecoration,
-              panel: token(FortalTokens.colorPanel),
-              gray6: token(FortalTokens.gray6),
+              panel: token(FortalTokens.colorSurface),
+              gray7: token(FortalTokens.gray7),
               accentA3: token(FortalTokens.accentA3),
               accentA4: token(FortalTokens.accentA4),
               grayA2: token(FortalTokens.grayA2),
@@ -49,7 +49,7 @@ void main() {
 
         for (final MapEntry(key: variant, value: look) in looks.entries) {
           final (fill, frame) = switch (variant) {
-            .surface || .inverse => (look.panel, look.gray6),
+            .surface || .inverse => (look.panel, look.gray7),
             .soft => (look.accentA3, look.accentA4),
             .quiet => (look.grayA2, look.grayA3),
           };
@@ -74,11 +74,11 @@ void main() {
 
     testWidgets('sizes take the card padding and corners', (tester) async {
       for (final (size, padding, radius) in const [
-        (FortalCardSize.size1, 12.0, 14.0),
-        (FortalCardSize.size2, 16.0, 14.0),
-        (FortalCardSize.size3, 24.0, 16.0),
-        (FortalCardSize.size4, 32.0, 16.0),
-        (FortalCardSize.size5, 48.0, 20.0),
+        (FortalCardSize.size1, 18.0, 20.0),
+        (FortalCardSize.size2, 20.0, 20.0),
+        (FortalCardSize.size3, 24.0, 24.0),
+        (FortalCardSize.size4, 32.0, 24.0),
+        (FortalCardSize.size5, 48.0, 24.0),
       ]) {
         final box = await resolveInFortalTheme(
           tester,
@@ -240,7 +240,7 @@ void main() {
           // Everything but the appearance is inherited.
           expect(FortalTheme.of(inside).accent, accent);
 
-          final panel = MixScope.tokenOf(FortalTokens.colorPanelSolid, inside);
+          final panel = MixScope.tokenOf(FortalTokens.colorSurface, inside);
           for (final ink in [
             FortalTokens.gray12,
             FortalTokens.gray11,
@@ -255,7 +255,7 @@ void main() {
           // The surface paints the panel its content resolved against.
           expect(
             _fill(tester),
-            MixScope.tokenOf(FortalTokens.colorPanel, inside),
+            MixScope.tokenOf(FortalTokens.colorSurface, inside),
           );
         });
       }

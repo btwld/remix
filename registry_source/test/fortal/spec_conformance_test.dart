@@ -132,13 +132,14 @@ void main() {
                   final neutral = dark
                       ? fortalNeutral.dark
                       : fortalNeutral.light;
-                  final panel = dark
-                      ? const Color(0xff1f1f1f)
+                  // A resting card is the page surface, not a raised panel.
+                  final surface = dark
+                      ? const Color(0xff191919)
                       : const Color(0xffffffff);
                   final card = fortalCardStyle().build(context).spec;
                   final decoration =
                       card.container.spec.decoration! as BoxDecoration;
-                  expect(decoration.color, panel);
+                  expect(decoration.color, surface);
                   expect(decoration.boxShadow, isNull);
                   expect(
                     card.containerEffects?.behindContent?.shadows ?? [],
