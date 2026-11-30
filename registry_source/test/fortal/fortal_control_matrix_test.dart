@@ -279,7 +279,7 @@ void main() {
             expect(
               (resolved.progress.indicator.spec.decoration as BoxDecoration)
                   .color,
-              color.track,
+              color.scale.step(9),
             );
             expect(
               resolved.badge.label.spec.style?.color,
@@ -338,6 +338,20 @@ void main() {
         expect(spinner.spec.sweepAngle, closeTo(3 * math.pi / 2, 1e-9));
         expect(spinner.spec.duration, const Duration(milliseconds: 700));
       }
+    });
+
+    testWidgets('the spinner is a three-quarter ring, not leaves', (
+      tester,
+    ) async {
+      final spec = await resolveInFortalTheme(
+        tester,
+        (context) => fortalSpinnerStyle().build(context).spec,
+      );
+
+      expect(spec.leafRadius, isNull);
+      expect(spec.opacity, isNull);
+      expect(spec.color, isNull);
+      expect(spec.sweepAngle, closeTo(3 * math.pi / 2, 1e-9));
     });
 
     testWidgets('checkbox and radio sizes resolve exact control metrics', (
@@ -425,10 +439,11 @@ void main() {
     testWidgets('progress and spinner sizes resolve exact metrics', (
       tester,
     ) async {
+      // Heights include the bar's 1px border; the track and fill sit inside.
       const progressHeights = <FortalProgressSize, double>{
-        FortalProgressSize.size1: 4,
-        FortalProgressSize.size2: 6,
-        FortalProgressSize.size3: 8,
+        FortalProgressSize.size1: 5,
+        FortalProgressSize.size2: 7,
+        FortalProgressSize.size3: 9,
       };
       const spinnerSizes = <FortalSpinnerSize, double>{
         FortalSpinnerSize.size1: 12,
@@ -445,10 +460,13 @@ void main() {
           resolved.spec.container.spec.constraints?.maxHeight,
           entry.value,
         );
-        expect(resolved.spec.track.spec.constraints?.maxHeight, entry.value);
+        expect(
+          resolved.spec.track.spec.constraints?.maxHeight,
+          entry.value - 2,
+        );
         expect(
           resolved.spec.indicator.spec.constraints?.maxHeight,
-          entry.value,
+          entry.value - 2,
         );
       }
 
@@ -458,8 +476,8 @@ void main() {
           (context) => fortalSpinnerStyle(size: entry.key).build(context),
         );
         expect(resolved.spec.size, entry.value);
-        expect(resolved.spec.opacity, 0.65);
-        expect(resolved.spec.duration, const Duration(milliseconds: 800));
+        expect(resolved.spec.strokeWidth, 0.75);
+        expect(resolved.spec.duration, const Duration(milliseconds: 700));
       }
     });
 

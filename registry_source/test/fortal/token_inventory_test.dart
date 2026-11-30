@@ -34,6 +34,8 @@ final _customizationTokens = {
   'shadow2',
   'shadow4',
   'shadow6',
+  'progressHeight2',
+  'skeletonPulseDuration',
   'shadow1Layers',
   // Foundation roles the per-component re-skins will read.
   'toneTeal',
@@ -71,8 +73,8 @@ final _customizationTokens = {
   'grayA9',
   'grayA10',
   // Left unused once the stacked re-skins land together.
-  'accent8',
   'accentA2',
+  'whiteA1',
 };
 
 void main() {

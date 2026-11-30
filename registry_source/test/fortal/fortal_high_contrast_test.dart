@@ -521,8 +521,8 @@ void main() {
         );
 
         final expectedNormal = switch (variant) {
-          .surface => ceu.light.indicator,
-          .soft => normalColors.focus8,
+          .surface => ceu.light.scale.step(9),
+          .soft => ceu.light.scale.step(8),
         };
         expect(_boxColor(normal.spec.indicator), expectedNormal);
         expect(

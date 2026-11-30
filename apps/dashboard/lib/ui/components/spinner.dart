@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:mix_annotations/mix_annotations.dart';
 import 'package:remix/remix.dart';
@@ -18,18 +20,25 @@ enum UiSpinnerSize {
   size3,
 }
 
-/// The Fortal Spinner recipe, drawn in the inherited foreground color.
+/// The Fortal Spinner recipe: three quarters of a thin ring in the
+/// foreground color, one turn every 700ms, the same ring a loading button
+/// draws.
 @MixWidget(target: RemixSpinner.new)
 SpinnerStyler uiSpinnerStyle({
   UiSpinnerSize size = .size2,
   SpinnerStyler style = const SpinnerStyler.create(),
 }) {
-  return SpinnerStyler(
-    opacity: 0.65,
-    leafRadius: UiTokens.radius1(),
-    duration: const Duration(milliseconds: 800),
-  ).merge(_scale(size)).merge(style);
+  return SpinnerStyler()
+      .strokeWidth(_stroke)
+      .sweepAngle(3 * math.pi / 2)
+      .indicatorColor(UiTokens.gray12())
+      .duration(const Duration(milliseconds: 700))
+      .merge(_scale(size))
+      .merge(style);
 }
+
+/// The ring's stroke: 1.5px wide on screen.
+const _stroke = 0.75;
 
 SpinnerStyler _scale(UiSpinnerSize size) {
   return switch (size) {
