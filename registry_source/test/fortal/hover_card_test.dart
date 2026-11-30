@@ -106,7 +106,9 @@ void main() {
       expect(changes, [true]);
 
       await gesture.moveTo(const Offset(1, 1));
-      await tester.pump(const Duration(milliseconds: 130));
+      // Two frames, so a fade that had begun would have advanced.
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 30));
       // Still fully shown: the fade out has not begun.
       expect(
         tester
