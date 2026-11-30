@@ -352,44 +352,48 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
       builder: (context, state, _) => _part(state.states, (context, spec) {
         final alignment = state.thumbAlignment;
 
+        // The marker keeps pointer positions on the painted area when the
+        // box carries a margin, padding or border.
         return Box(
           styleSpec: spec.area,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _AreaPainter(
-                    spec.area.spec,
-                    Directionality.of(context),
-                    hsv.hue,
+          child: NakedAreaSliderTrack(
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _AreaPainter(
+                      spec.area.spec,
+                      Directionality.of(context),
+                      hsv.hue,
+                    ),
                   ),
                 ),
-              ),
-              // The thumb's center sits on the value, so it overhangs the
-              // edges at the extremes instead of stopping short of them.
-              Positioned.fill(
-                child: LayoutBuilder(
-                  builder: (context, constraints) => Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Positioned(
-                        left: (alignment.x + 1) / 2 * constraints.maxWidth,
-                        top: (alignment.y + 1) / 2 * constraints.maxHeight,
-                        child: FractionalTranslation(
-                          translation: const Offset(-0.5, -0.5),
-                          child: _thumb(
-                            context,
-                            spec,
-                            hsv.withAlpha(1).toColor(),
+                // The thumb's center sits on the value, so it overhangs the
+                // edges at the extremes instead of stopping short of them.
+                Positioned.fill(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned(
+                          left: (alignment.x + 1) / 2 * constraints.maxWidth,
+                          top: (alignment.y + 1) / 2 * constraints.maxHeight,
+                          child: FractionalTranslation(
+                            translation: const Offset(-0.5, -0.5),
+                            child: _thumb(
+                              context,
+                              spec,
+                              hsv.withAlpha(1).toColor(),
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       }),

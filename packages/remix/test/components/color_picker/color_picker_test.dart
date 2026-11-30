@@ -149,6 +149,35 @@ void main() {
       expect(tester.getCenter(thumbOf(area)), offsetMoreOrLessEquals(origin));
     });
 
+    testWidgets('a margin and padding on the area do not skew the pointer', (
+      tester,
+    ) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(
+        controlled(
+          requests: requests,
+          style: ColorPickerStyler(
+            area: BoxStyler(
+              constraints: BoxConstraintsMix(minHeight: 100, maxHeight: 100),
+              margin: EdgeInsetsMix.all(10),
+              padding: EdgeInsetsMix.all(10),
+            ),
+          ),
+        ),
+      );
+      final origin = tester.getTopLeft(area);
+      expect(tester.getSize(area), const Size(200, 120));
+
+      await tester.tapAt(origin + const Offset(20 + 40, 20 + 20));
+      await tester.pump();
+      expect(requests.last.saturation, closeTo(0.25, 1e-9));
+      expect(requests.last.value, closeTo(0.75, 1e-9));
+      expect(
+        tester.getCenter(thumbOf(area)),
+        offsetMoreOrLessEquals(origin + const Offset(60, 40)),
+      );
+    });
+
     testWidgets('right-to-left starts saturation on the right', (tester) async {
       final requests = <HSVColor>[];
       await tester.pumpWidget(
