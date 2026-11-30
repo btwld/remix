@@ -137,6 +137,15 @@
   scrolling `body`, and bounds the height with `minHeightFactor` and
   `maxHeightFactor`. `onScrolledUnder` styles the sheet while its body is
   scrolled.
+- Resizable panels: add `RemixResizablePanels` and `RemixResizablePanel` on
+  `NakedResizablePanels`. `ResizablePanelsSpec` has a frame, an unresolved
+  `handle` style that each handle resolves (with an `onCollapsed` variant),
+  `handleExtent`, `handleHitExtent`, and `resizeMotion` and `collapseMotion`
+  for the glide after a key press or a change of the caller's sizes.
+  `ResizableHandleSpec` styles the line, focus effects, grip, and the restore
+  tab of a hidden pane. A pane squeezed below its minimum fades with the room
+  it has left. Re-export `NakedResizableHandleState`,
+  `NakedResizablePanelSide` and `NakedResizableSemanticFormatter`.
 
 ## 1.0.0-rc.7
 
