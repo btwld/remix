@@ -62,9 +62,16 @@ RatingStyler {{valuePrefix}}RatingStyle({
       .controlRow(FlexBoxStyler().spacing(8 - inset))
       .stars(FlexBoxStyler().spacing(2))
       .valueText(
-        TextStyler().style({{typePrefix}}Tokens.text2.mix()).color(muted).fontFeatures([
-          const FontFeature.tabularFigures(),
-        ]),
+        TextStyler()
+            .style({{typePrefix}}Tokens.text2.mix())
+            .color(muted)
+            .fontFeatures([const FontFeature.tabularFigures()])
+            .animate(
+              const CurveAnimationConfig(
+                duration: {{typePrefix}}Motion.fast,
+                curve: {{typePrefix}}Motion.easeStandard,
+              ),
+            ),
       )
       .description(
         TextStyler()
