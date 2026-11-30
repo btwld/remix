@@ -32,6 +32,7 @@ final _customizationTokens = {
   'grayStroke7',
   'radiusThumb',
   'shadow2',
+  'shadow4',
   'shadow1Layers',
   // Foundation roles the per-component re-skins will read.
   'toneTeal',
@@ -42,7 +43,6 @@ final _customizationTokens = {
   'toneAmber',
   'toneGreen',
   'space56',
-  'radius7',
   // Text areas now size from the control heights; the token stays for callers.
   'textAreaMinHeight3',
   'grayA7',
