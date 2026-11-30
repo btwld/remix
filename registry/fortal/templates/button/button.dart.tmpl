@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:mix_annotations/mix_annotations.dart';
 import 'package:remix/remix.dart';
 
+import '../motion/motion.dart';
 import '../theme/theme.dart';
 import 'base_button.dart';
 
@@ -118,11 +119,38 @@ final _motion = AnimationConfig.curve(
   curve: {{typePrefix}}Motion.easeStandard,
 );
 
-/// The label fades out and the spinner grows in as loading starts.
-const _loading = RemixLoadingTransition(
-  duration: {{typePrefix}}Motion.fast,
+/// As loading starts the label fades out over 150ms on the standard ease and
+/// the spinner fades in over 150ms on the enter ease while it grows on the
+/// snappy spring. As loading ends both reverse over 100ms on the standard
+/// ease.
+final _loading = RemixLoadingTransition(
+  duration: {{typePrefix}}SpringCurve.snappy.duration,
   reverseDuration: {{typePrefix}}Motion.instant,
+  contentBuilder: _contentTransition,
   spinnerBuilder: _spinnerTransition,
+);
+
+/// How far [value] of the spring-paced start is through a 150ms fade.
+double _fastShare(double value) =>
+    ({{typePrefix}}SpringCurve.snappy.duration.inMicroseconds *
+            value /
+            {{typePrefix}}Motion.fast.inMicroseconds)
+        .clamp(0.0, 1.0);
+
+Widget _contentTransition(
+  BuildContext context,
+  Animation<double> animation,
+  Widget child,
+) => AnimatedBuilder(
+  animation: animation,
+  child: child,
+  builder: (context, child) {
+    final hidden = animation.status == AnimationStatus.reverse
+        ? 1 - {{typePrefix}}Motion.easeStandard.transform(1 - animation.value)
+        : {{typePrefix}}Motion.easeStandard.transform(_fastShare(animation.value));
+
+    return Opacity(opacity: 1 - hidden, child: child);
+  },
 );
 
 Widget _spinnerTransition(
@@ -133,15 +161,23 @@ Widget _spinnerTransition(
   animation: animation,
   child: child,
   builder: (context, child) {
-    final ending = animation.status == AnimationStatus.reverse;
-    final t = ending
-        ? {{typePrefix}}Motion.easeStandard.transform(animation.value)
-        : {{typePrefix}}Motion.easeEnter.transform(animation.value);
-    final from = ending ? _spinnerExitScale : _spinnerEnterScale;
+    final double opacity;
+    final double scale;
+    if (animation.status == AnimationStatus.reverse) {
+      final gone = {{typePrefix}}Motion.easeStandard.transform(1 - animation.value);
+      opacity = 1 - gone;
+      scale = 1 - (1 - _spinnerExitScale) * gone;
+    } else {
+      opacity = {{typePrefix}}Motion.easeEnter.transform(_fastShare(animation.value));
+      scale =
+          _spinnerEnterScale +
+          (1 - _spinnerEnterScale) *
+              {{typePrefix}}SpringCurve.snappy.transform(animation.value);
+    }
 
     return Opacity(
-      opacity: t,
-      child: Transform.scale(scale: from + (1 - from) * t, child: child),
+      opacity: opacity.clamp(0.0, 1.0),
+      child: Transform.scale(scale: scale, child: child),
     );
   },
 );
