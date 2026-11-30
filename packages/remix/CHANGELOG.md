@@ -144,7 +144,8 @@
   for the glide after a key press or a change of the caller's sizes.
   `ResizableHandleSpec` styles the line, focus effects, grip, and the restore
   tab of a hidden pane. A pane squeezed below its minimum fades with the room
-  it has left.
+  it has left. Re-export `NakedResizableHandleState`,
+  `NakedResizablePanelSide` and `NakedResizableSemanticFormatter`.
 
 ## 1.0.0-rc.7
 

@@ -687,6 +687,45 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a formatter from the public library words the value', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    String format(NakedResizableHandleState handle) =>
+        handle.collapsed == NakedResizablePanelSide.before
+        ? 'Hidden'
+        : '${(handle.value * 400).round()} pixels';
+    final NakedResizableSemanticFormatter formatter = format;
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFFFFFFFF),
+        builder: (context, _) => Center(
+          child: SizedBox(
+            width: 401,
+            height: 200,
+            child: RemixResizablePanels(
+              panels: collapsiblePanels(),
+              semanticFormatter: formatter,
+              style: _style(),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(
+      find.semantics.byLabel('Pane 0').evaluate().single.value,
+      '200 pixels',
+    );
+
+    tester.semantics.performAction(
+      find.semantics.byLabel('Pane 0'),
+      SemanticsAction.collapse,
+    );
+    await tester.pump();
+    expect(find.semantics.byLabel('Pane 0').evaluate().single.value, 'Hidden');
+    semantics.dispose();
+  });
+
   testWidgets('removing the group mid-glide stops its ticker', (tester) async {
     await tester.pumpWidget(
       _Harness(
