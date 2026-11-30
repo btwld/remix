@@ -86,8 +86,8 @@ ResizableHandleStyler uiResizableHandleStyle({bool highContrast = false}) {
             .borderRadius(.circular(_gripWidth / 2))
             .color(strong)
             // Half a pixel past the line's center, so the grip's edges sit
-            // on whole pixels. A plain inset, so a caller's plain padding
-            // modifier merges with it.
+            // on whole pixels. A caller's padding modifier on the grip
+            // replaces this one.
             .wrap(.padding(.only(left: _gripNudge)))
             .wrap(.opacity(0))
             .wrap(
