@@ -1,0 +1,735 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:naked_ui/naked_ui.dart' show NakedAreaSlider, NakedSlider;
+import 'package:remix/remix.dart';
+
+import '../../../example/api/color_picker.0.dart' as example;
+
+const _blue = HSVColor.fromAHSV(1, 210, 0.5, 0.8);
+const _swatches = [Color(0xFFFF0000), Color(0xFF808080), Color(0x8000FF00)];
+
+final _style = ColorPickerStyler(
+  area: BoxStyler(
+    constraints: BoxConstraintsMix(minHeight: 100, maxHeight: 100),
+  ),
+);
+
+void main() {
+  var boundaryKey = GlobalKey();
+
+  Widget host(Widget child, {TextDirection direction = TextDirection.ltr}) {
+    boundaryKey = GlobalKey();
+
+    return WidgetsApp(
+      color: const Color(0xFF000000),
+      builder: (context, _) => Directionality(
+        textDirection: direction,
+        child: Overlay(
+          key: ValueKey(boundaryKey),
+          initialEntries: [
+            OverlayEntry(
+              builder: (context) => Align(
+                alignment: Alignment.topLeft,
+                child: RepaintBoundary(
+                  key: boundaryKey,
+                  child: SizedBox(width: 200, child: child),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// A picker whose owner accepts every request, or declines when told to.
+  Widget controlled({
+    HSVColor value = _blue,
+    List<HSVColor>? requests,
+    bool accept = true,
+    bool enabled = true,
+    bool showAlpha = true,
+    List<Color> swatches = _swatches,
+    ColorPickerStyler? style,
+    TextDirection direction = TextDirection.ltr,
+  }) {
+    var current = value;
+
+    return host(
+      direction: direction,
+      StatefulBuilder(
+        builder: (context, setState) => RemixColorPicker(
+          value: current,
+          enabled: enabled,
+          showAlpha: showAlpha,
+          swatches: swatches,
+          semanticLabel: 'Accent color',
+          style: style ?? _style,
+          onChanged: (next) {
+            requests?.add(next);
+            if (accept) setState(() => current = next);
+          },
+        ),
+      ),
+    );
+  }
+
+  final area = find.byType(NakedAreaSlider);
+  final bars = find.byType(NakedSlider);
+  final input = find.byType(EditableText);
+  Finder thumbOf(Finder control) =>
+      find.descendant(of: control, matching: find.byType(IgnorePointer)).first;
+
+  Future<Color> pixel(WidgetTester tester, Offset position) async {
+    final boundary =
+        boundaryKey.currentContext!.findRenderObject()!
+            as RenderRepaintBoundary;
+    late Color color;
+    await tester.runAsync(() async {
+      final image = await boundary.toImage();
+      final bytes = (await image.toByteData(
+        format: ui.ImageByteFormat.rawStraightRgba,
+      ))!;
+      final offset =
+          (position.dy.floor() * image.width + position.dx.floor()) * 4;
+      color = Color.fromARGB(
+        bytes.getUint8(offset + 3),
+        bytes.getUint8(offset),
+        bytes.getUint8(offset + 1),
+        bytes.getUint8(offset + 2),
+      );
+      image.dispose();
+    });
+
+    return color;
+  }
+
+  Future<void> enter(WidgetTester tester, String text) async {
+    await tester.tap(input);
+    await tester.pump();
+    await tester.enterText(input, text);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    await tester.pump();
+  }
+
+  group('area', () {
+    testWidgets('a drag requests saturation and brightness only', (
+      tester,
+    ) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(controlled(requests: requests));
+
+      await tester.tapAt(tester.getTopLeft(area) + const Offset(150, 25));
+      await tester.pump();
+
+      expect(requests.single.saturation, closeTo(0.75, 1e-9));
+      expect(requests.single.value, closeTo(0.75, 1e-9));
+      expect(requests.single.hue, 210);
+      expect(requests.single.alpha, 1);
+    });
+
+    testWidgets('the thumb is centered on the value and may overhang', (
+      tester,
+    ) async {
+      await tester.pumpWidget(controlled());
+      final origin = tester.getTopLeft(area);
+      expect(
+        tester.getCenter(thumbOf(area)),
+        offsetMoreOrLessEquals(origin + const Offset(100, 20)),
+      );
+
+      await tester.pumpWidget(
+        controlled(value: const HSVColor.fromAHSV(1, 210, 0, 1)),
+      );
+      expect(tester.getCenter(thumbOf(area)), offsetMoreOrLessEquals(origin));
+    });
+
+    testWidgets('right-to-left starts saturation on the right', (tester) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(
+        controlled(requests: requests, direction: TextDirection.rtl),
+      );
+      final origin = tester.getTopLeft(area);
+      expect(
+        tester.getCenter(thumbOf(area)),
+        offsetMoreOrLessEquals(origin + const Offset(100, 20)),
+      );
+
+      await tester.tapAt(origin + const Offset(150, 25));
+      expect(requests.single.saturation, closeTo(0.25, 1e-9));
+      final start = await pixel(tester, const Offset(198, 1));
+      expect(start.g, greaterThan(0.97));
+      expect(start.b, greaterThan(0.97));
+    });
+
+    testWidgets('paints white, the pure hue, and black at its corners', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        controlled(value: const HSVColor.fromAHSV(1, 120, 0.5, 0.5)),
+      );
+
+      final topLeft = await pixel(tester, const Offset(1, 1));
+      final topRight = await pixel(tester, const Offset(198, 1));
+      final bottom = await pixel(tester, const Offset(100, 99));
+      expect(topLeft.r, greaterThan(0.97));
+      expect(topLeft.b, greaterThan(0.97));
+      expect(topRight.g, greaterThan(0.97));
+      expect(topRight.r, lessThan(0.03));
+      expect(bottom.g, lessThan(0.03));
+    });
+  });
+
+  group('bars', () {
+    testWidgets('hue keys step one degree, ten with Shift', (tester) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(controlled(requests: requests));
+      await tester.tap(bars.first);
+      await tester.pump();
+      requests.clear();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      final first = requests.last.hue;
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+
+      expect(requests.last.hue - first, closeTo(10, 1e-6));
+      expect(requests.last.saturation, 0.5);
+      expect(requests.last.value, 0.8);
+    });
+
+    testWidgets('the opacity bar requests alpha', (tester) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(controlled(requests: requests));
+      final box = tester.getRect(bars.at(1));
+      await tester.tapAt(box.center);
+      await tester.pump();
+
+      expect(requests.last.alpha, closeTo(0.5, 0.01));
+      expect(requests.last.hue, 210);
+    });
+
+    testWidgets('a thin bar still offers a 24 pixel target', (tester) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(controlled(requests: requests));
+      final box = tester.getRect(bars.first);
+      expect(box.height, 24);
+
+      await tester.tapAt(box.topCenter + const Offset(0, 1));
+      expect(requests, hasLength(1));
+    });
+
+    testWidgets('the gradient ends sit where the thumb center can reach', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        controlled(value: const HSVColor.fromAHSV(1, 0, 1, 1)),
+      );
+      final hue = tester.getRect(bars.first);
+      expect(tester.getCenter(thumbOf(bars.first)).dx, hue.left + 10);
+
+      await tester.pumpWidget(
+        controlled(value: const HSVColor.fromAHSV(1, 360, 1, 1)),
+      );
+      expect(tester.getCenter(thumbOf(bars.first)).dx, hue.right - 10);
+      final yellow = await pixel(
+        tester,
+        Offset(10 + 180 / 6, hue.center.dy - 3),
+      );
+      expect(yellow.r, greaterThan(0.97));
+      expect(yellow.g, greaterThan(0.97));
+      expect(yellow.b, lessThan(0.03));
+    });
+
+    testWidgets('a press maps the thumb travel, not the full bar, to hue', (
+      tester,
+    ) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(controlled(requests: requests));
+      final hue = tester.getRect(bars.first);
+
+      await tester.tapAt(Offset(hue.left + 10 + 45, hue.center.dy));
+      expect(requests.last.hue, closeTo(90, 1e-6));
+      await tester.tapAt(Offset(hue.left + 4, hue.center.dy));
+      expect(requests.last.hue, 0);
+    });
+
+    testWidgets('showAlpha false removes the opacity bar', (tester) async {
+      await tester.pumpWidget(controlled(showAlpha: false));
+
+      expect(bars, findsOneWidget);
+    });
+  });
+
+  group('one model', () {
+    testWidgets('hue survives zero saturation and a gray swatch', (
+      tester,
+    ) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(controlled(requests: requests));
+      final hueThumb = tester.getCenter(thumbOf(bars.first));
+
+      await tester.tapAt(tester.getTopLeft(area) + const Offset(0, 20));
+      await tester.pump();
+      expect(requests.last.saturation, 0);
+      expect(requests.last.hue, 210);
+      expect(tester.getCenter(thumbOf(bars.first)), hueThumb);
+
+      await tester.tap(find.bySemanticsLabel('#808080'));
+      await tester.pump();
+      expect(requests.last.hue, 210);
+      expect(requests.last.saturation, 0);
+      expect(requests.last.value, closeTo(0.5, 0.01));
+    });
+
+    testWidgets('black keeps hue and saturation', (tester) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(controlled(requests: requests));
+
+      await enter(tester, '#000000');
+
+      expect(requests.last.value, 0);
+      expect(requests.last.hue, 210);
+      expect(requests.last.saturation, 0.5);
+    });
+
+    testWidgets('a declined request leaves every control on the old color', (
+      tester,
+    ) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(controlled(requests: requests, accept: false));
+      final before = tester.getCenter(thumbOf(area));
+
+      await tester.tapAt(tester.getTopLeft(area) + const Offset(150, 25));
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('#FF0000'));
+      await tester.pump();
+
+      expect(requests, hasLength(2));
+      expect(tester.getCenter(thumbOf(area)), before);
+      expect(tester.widget<EditableText>(input).controller.text, '#6699CC');
+    });
+
+    testWidgets('without a value the picker keeps its own and reports it', (
+      tester,
+    ) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(
+        host(
+          RemixColorPicker(
+            initialValue: _blue,
+            style: _style,
+            onChanged: requests.add,
+          ),
+        ),
+      );
+      final gesture = await tester.startGesture(
+        tester.getTopLeft(area) + const Offset(150, 10),
+      );
+      await gesture.moveTo(tester.getTopLeft(area) + const Offset(260, -30));
+      await gesture.up();
+      await tester.pump();
+
+      expect(requests.last, const HSVColor.fromAHSV(1, 210, 1, 1));
+      expect(tester.widget<EditableText>(input).controller.text, '#0080FF');
+      expect(
+        tester.getCenter(thumbOf(area)),
+        offsetMoreOrLessEquals(tester.getTopLeft(area) + const Offset(200, 0)),
+      );
+    });
+
+    testWidgets('a value without onChanged is read-only', (tester) async {
+      await tester.pumpWidget(
+        host(RemixColorPicker(value: _blue, style: _style)),
+      );
+      final handle = tester.ensureSemantics();
+      final data = find.semantics
+          .byLabel('Saturation and brightness')
+          .evaluate()
+          .single
+          .getSemanticsData();
+
+      expect(data.flagsCollection.isEnabled.toBoolOrNull(), isFalse);
+      handle.dispose();
+    });
+  });
+
+  group('hex input', () {
+    testWidgets('shows the color and follows the other controls', (
+      tester,
+    ) async {
+      await tester.pumpWidget(controlled());
+      expect(tester.widget<EditableText>(input).controller.text, '#6699CC');
+
+      await tester.tapAt(tester.getRect(bars.at(1)).center);
+      await tester.pump();
+      expect(tester.widget<EditableText>(input).controller.text, '#6699CC80');
+    });
+
+    testWidgets('Enter applies 3, 6 and 8 digit text', (tester) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(controlled(requests: requests));
+
+      await enter(tester, '0f0');
+      expect(requests.last, const HSVColor.fromAHSV(1, 120, 1, 1));
+      expect(tester.widget<EditableText>(input).controller.text, '#00FF00');
+
+      await enter(tester, '#ff000080');
+      expect(requests.last.hue, 0);
+      expect(requests.last.alpha, closeTo(0.5, 0.01));
+    });
+
+    testWidgets('Enter on text that is not a color marks the error and '
+        'requests nothing; Escape restores the text', (tester) async {
+      final handle = tester.ensureSemantics();
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(controlled(requests: requests));
+
+      await enter(tester, '#12');
+      expect(requests, isEmpty);
+      String hint() => find.semantics
+          .byLabel('Hex color')
+          .evaluate()
+          .single
+          .getSemanticsData()
+          .hint;
+      expect(hint(), 'Enter a hex color');
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(tester.widget<EditableText>(input).controller.text, '#6699CC');
+      expect(hint(), isEmpty);
+      handle.dispose();
+    });
+
+    testWidgets('leaving the field applies a color and drops a fragment', (
+      tester,
+    ) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(controlled(requests: requests));
+      await tester.tap(input);
+      await tester.enterText(input, '#ff0000');
+      await tester.tap(bars.first);
+      await tester.pump();
+      await tester.pump();
+      expect(requests.last, const HSVColor.fromAHSV(1, 0, 1, 1));
+
+      requests.clear();
+      await tester.tap(input);
+      await tester.enterText(input, '#ff');
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.pump();
+      expect(requests, isEmpty);
+      expect(
+        RemixColorPicker.tryParseHex(
+          tester.widget<EditableText>(input).controller.text,
+        ),
+        isNotNull,
+      );
+    });
+
+    testWidgets('without alpha, typed alpha digits are ignored', (
+      tester,
+    ) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(
+        controlled(
+          value: _blue.withAlpha(0.4),
+          requests: requests,
+          showAlpha: false,
+        ),
+      );
+      expect(tester.widget<EditableText>(input).controller.text, '#6699CC');
+
+      await enter(tester, '#ff000080');
+      expect(requests.last.alpha, 0.4);
+      expect(requests.last.hue, 0);
+    });
+
+    test('formatHex and tryParseHex round-trip', () {
+      expect(RemixColorPicker.formatHex(const Color(0xFF2F6BFF)), '#2F6BFF');
+      expect(RemixColorPicker.formatHex(const Color(0x802F6BFF)), '#2F6BFF80');
+      expect(
+        RemixColorPicker.tryParseHex('#2f6bff80'),
+        const Color(0x802F6BFF),
+      );
+      expect(RemixColorPicker.tryParseHex('abc'), const Color(0xFFAABBCC));
+      expect(RemixColorPicker.tryParseHex('#abcd'), const Color(0xDDAABBCC));
+      for (final bad in ['', '#', '#12', '#12345', '#1234567', 'red', '#ggg']) {
+        expect(RemixColorPicker.tryParseHex(bad), isNull, reason: bad);
+      }
+    });
+  });
+
+  group('swatches', () {
+    testWidgets('a tap requests the swatch; the matching one is checked', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(controlled(requests: requests));
+      bool checked(String label) =>
+          find.semantics
+              .byLabel(label)
+              .evaluate()
+              .single
+              .getSemanticsData()
+              .flagsCollection
+              .isChecked ==
+          ui.CheckedState.isTrue;
+      expect(checked('#FF0000'), isFalse);
+
+      await tester.tap(find.bySemanticsLabel('#00FF0080'));
+      await tester.pump();
+      expect(requests.last.hue, 120);
+      expect(requests.last.alpha, closeTo(0.5, 0.01));
+      expect(checked('#00FF0080'), isTrue);
+      expect(checked('#FF0000'), isFalse);
+      handle.dispose();
+    });
+
+    testWidgets('no swatches, no group', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(controlled(swatches: const []));
+
+      expect(find.semantics.byLabel('Swatches'), findsNothing);
+      handle.dispose();
+    });
+  });
+
+  group('focus and semantics', () {
+    testWidgets('Tab visits area, hue, opacity, input, then the swatches', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(
+        controlled(
+          value: const HSVColor.fromAHSV(1, 0, 1, 1),
+          requests: requests,
+          accept: false,
+        ),
+      );
+      await tester.tapAt(tester.getCenter(area));
+      await tester.pump();
+      final order = <String>[];
+      for (var i = 0; i < 4; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        order.add(
+          find.semantics
+              .byPredicate(
+                (node) =>
+                    node
+                        .getSemanticsData()
+                        .flagsCollection
+                        .isFocused
+                        .toBoolOrNull() ==
+                    true,
+              )
+              .evaluate()
+              .map((node) => node.getSemanticsData().label)
+              .firstWhere((label) => label.isNotEmpty),
+        );
+      }
+
+      expect(order, ['Hue', 'Opacity', 'Hex color', '#FF0000']);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(requests.last.saturation, 0);
+      expect(requests.last.hue, 0);
+      handle.dispose();
+    });
+
+    testWidgets('each control names itself and speaks its value', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(controlled());
+      SemanticsData data(String label) =>
+          find.semantics.byLabel(label).evaluate().single.getSemanticsData();
+
+      expect(find.semantics.byLabel('Accent color'), findsOne);
+      expect(
+        data('Saturation and brightness').value,
+        'Saturation 50%, brightness 80%',
+      );
+      expect(
+        data('Saturation and brightness').flagsCollection.isSlider,
+        isTrue,
+      );
+      expect(data('Hue').value, '210 degrees');
+      expect(data('Hue').flagsCollection.isSlider, isTrue);
+      expect(data('Opacity').value, '100%');
+      expect(data('Hex color').flagsCollection.isTextField, isTrue);
+      expect(data('Hex color').value, '#6699CC');
+      expect(find.semantics.byLabel('Swatches'), findsOne);
+
+      final node = find.semantics.byLabel('Hue').evaluate().single;
+      node.owner!.performAction(node.id, ui.SemanticsAction.increase);
+      await tester.pump();
+      expect(data('Hue').value, '211 degrees');
+      handle.dispose();
+    });
+
+    testWidgets('a disabled picker takes no focus and requests nothing', (
+      tester,
+    ) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(controlled(requests: requests, enabled: false));
+      await tester.tapAt(tester.getCenter(area));
+      await tester.tapAt(tester.getRect(bars.first).center);
+      await tester.tap(find.bySemanticsLabel('#FF0000'), warnIfMissed: false);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+
+      expect(requests, isEmpty);
+      expect(
+        FocusManager.instance.primaryFocus?.context?.widget,
+        isNot(isA<Focus>().having((f) => f.onKeyEvent, 'keys', isNotNull)),
+      );
+    });
+  });
+
+  group('style', () {
+    testWidgets('spec sizes reach the area, bar, thumb and swatch', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        controlled(
+          style: ColorPickerStyler(
+            area: BoxStyler(
+              constraints: BoxConstraintsMix(minHeight: 80, maxHeight: 80),
+            ),
+            track: BoxStyler(
+              constraints: BoxConstraintsMix(minHeight: 30, maxHeight: 30),
+            ),
+            thumb: BoxStyler(
+              constraints: BoxConstraintsMix.size(const Size.square(26)),
+            ),
+            swatch: BoxStyler(
+              constraints: BoxConstraintsMix.size(const Size.square(36)),
+            ),
+          ).spacing(7),
+        ),
+      );
+
+      expect(tester.getSize(area).height, 80);
+      expect(tester.getSize(bars.first).height, 30);
+      expect(tester.getSize(thumbOf(bars.first)), const Size.square(26));
+      expect(tester.getSize(thumbOf(area)), const Size.square(26));
+      expect(tester.getTopLeft(bars.first).dy, 87);
+      expect(
+        tester.getSize(find.bySemanticsLabel('#FF0000')),
+        const Size.square(36),
+      );
+    });
+
+    testWidgets('a focus variant styles only the focused control', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        controlled(
+          style: _style.onFocused(
+            ColorPickerStyler(
+              thumb: BoxStyler(
+                constraints: BoxConstraintsMix.size(const Size.square(30)),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.getSize(thumbOf(area)), const Size.square(20));
+
+      await tester.tap(bars.first);
+      await tester.pumpAndSettle();
+
+      expect(tester.getSize(thumbOf(bars.first)), const Size.square(30));
+      expect(tester.getSize(thumbOf(area)), const Size.square(20));
+      expect(tester.getSize(thumbOf(bars.at(1))), const Size.square(20));
+    });
+
+    testWidgets('a selected variant styles only the matching swatch', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        controlled(
+          value: const HSVColor.fromAHSV(1, 0, 1, 1),
+          style: _style.onSelected(
+            ColorPickerStyler(
+              swatchChip: BoxStyler(
+                constraints: BoxConstraintsMix.size(const Size.square(10)),
+              ),
+            ),
+          ),
+        ),
+      );
+      Size chip(String label) => tester.getSize(
+        find
+            .descendant(
+              of: find.bySemanticsLabel(label),
+              matching: find.byType(CustomPaint),
+            )
+            .first,
+      );
+
+      expect(chip('#FF0000'), const Size.square(10));
+      expect(chip('#808080'), const Size.square(24));
+    });
+
+    testWidgets('a transparent color shows the checker in the opacity thumb', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        controlled(
+          value: const HSVColor.fromAHSV(0, 0, 1, 1),
+          style: _style.merge(
+            ColorPickerStyler(
+              checkerColor: const Color(0xFF0000FF),
+              checkerBackground: const Color(0xFF00FF00),
+              checkerSize: 4,
+            ),
+          ),
+        ),
+      );
+      final alpha = tester.getRect(bars.at(1));
+
+      expect(
+        await pixel(tester, Offset(alpha.left + 10, alpha.center.dy - 8)),
+        const Color(0xFF00FF00),
+      );
+      expect(
+        await pixel(tester, Offset(alpha.left + 10, alpha.center.dy - 4)),
+        const Color(0xFF0000FF),
+      );
+    });
+  });
+
+  testWidgets('the example picks a color and focuses its controls', (
+    tester,
+  ) async {
+    await tester.pumpWidget(host(const example.ColorPickerExample()));
+    expect(tester.widget<EditableText>(input).controller.text, '#2E69FF');
+
+    await tester.tapAt(tester.getTopLeft(area) + const Offset(100, 80));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<EditableText>(input).controller.text,
+      RemixColorPicker.formatHex(
+        const HSVColor.fromAHSV(1, 223, 0.5, 0.5).toColor(),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
+}

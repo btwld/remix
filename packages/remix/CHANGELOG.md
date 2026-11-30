@@ -146,6 +146,15 @@
   tab of a hidden pane. A pane squeezed below its minimum fades with the room
   it has left. Re-export `NakedResizableHandleState`,
   `NakedResizablePanelSide` and `NakedResizableSemanticFormatter`.
+- Color picker: add `RemixColorPicker` on `NakedAreaSlider`, `NakedSlider`,
+  `NakedTextField` and `NakedRadioGroup`: a saturation and brightness area, a
+  hue bar, an optional opacity bar, an optional hex input and optional
+  swatches. The value is an `HSVColor`, owned by the caller or kept by the
+  picker from `initialValue`. `ColorPickerSpec` styles the container, area,
+  bar track, thumb, input, swatches and transparency checker; each control
+  resolves the style under its own widget states. `RemixColorPickerLabels`
+  holds the words given to assistive technology. Re-export
+  `NakedAreaSliderState`.
 
 ## 1.0.0-rc.7
 
