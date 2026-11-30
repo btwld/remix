@@ -1,0 +1,130 @@
+---
+title: NakedTree
+description: Nested rows with roving focus, caller-owned expansion and selection, and the tree keyboard map.
+keywords: [flutter, headless, tree, treeview, keyboard, accessibility]
+---
+
+Use `NakedTree<T>` for a hierarchy that users browse and pick from, such as
+the folders and files of a project. You own the nodes, the expanded set, and
+the selected value. The tree owns focus, the keyboard map, and semantics. It
+draws nothing: `itemBuilder` builds each row from its state.
+
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:naked_ui/naked_ui.dart';
+
+class ProjectFiles extends StatefulWidget {
+  const ProjectFiles({super.key});
+
+  @override
+  State<ProjectFiles> createState() => _ProjectFilesState();
+}
+
+class _ProjectFilesState extends State<ProjectFiles> {
+  Set<String> _expanded = {'lib'};
+  String? _selected;
+
+  static const _nodes = [
+    NakedTreeNode(
+      value: 'lib',
+      semanticLabel: 'lib',
+      children: [
+        NakedTreeNode(value: 'lib/main.dart', semanticLabel: 'main.dart'),
+        NakedTreeNode(value: 'lib/app.dart', semanticLabel: 'app.dart'),
+      ],
+    ),
+    NakedTreeNode(value: 'pubspec.yaml', semanticLabel: 'pubspec.yaml'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 280,
+      child: NakedTree<String>(
+        nodes: _nodes,
+        semanticLabel: 'Project files',
+        expanded: _expanded,
+        onExpandedChanged: (next) => setState(() => _expanded = next),
+        selected: _selected,
+        onSelected: (value) => setState(() => _selected = value),
+        itemBuilder: (context, row) => Container(
+          height: 32,
+          padding: EdgeInsetsDirectional.only(start: 16.0 * row.depth),
+          alignment: AlignmentDirectional.centerStart,
+          color: row.isSelected ? const Color(0xFFE8E8E8) : null,
+          foregroundDecoration: row.isFocused
+              ? BoxDecoration(border: Border.all(color: const Color(0xFF0059B3)))
+              : null,
+          child: Text(
+            '${row.isBranch ? (row.isExpanded ? '▾ ' : '▸ ') : ''}'
+            '${row.node.semanticLabel}',
+          ),
+        ),
+      ),
+    );
+  }
+}
+```
+
+## Nodes and ownership
+
+- Give every `NakedTreeNode` a unique value with stable equality. The value
+  identifies the row across rebuilds, moves and reorders; labels can change.
+  Rebuild with new lists and sets rather than mutating them.
+- `expanded` holds the open branches. `onExpandedChanged` receives an
+  unmodifiable proposed set once per expand or collapse. Without it, branches
+  stay as `expanded` says.
+- `selected` is the single selected value, or null. `onSelected` is called
+  when the user picks a row that is not already selected. Without it, rows
+  cannot be selected and report no selected state.
+- One user action calls `onSelected` before `onExpandedChanged`. A rebuild
+  never calls either. If you decline a proposal, the tree keeps your values
+  and focus stays on the row.
+- A disabled node cannot be focused, selected or toggled; its children keep
+  their own `enabled` value. `enabled: false` disables the whole tree.
+
+## Interaction
+
+| Input | Result |
+| --- | --- |
+| Tab or Shift+Tab into the tree | Focuses the selected row when it is visible and enabled, else the first enabled row. |
+| Down / Up | Focuses the next or previous enabled visible row, without wrapping or selecting. |
+| Home / End | Focuses the first or last enabled visible row. |
+| Right | On a collapsed branch, proposes expanding it. On an expanded branch, focuses its first child. On a leaf, nothing. |
+| Left | On an expanded branch, proposes collapsing it. Otherwise focuses the parent. |
+| Enter, Space, tap, or assistive tap | Focuses the row, selects it, and toggles a branch. Held keys do not repeat it. |
+| A printable character | Focuses the next enabled visible row whose `semanticLabel` starts with it, wrapping. |
+| Tab or Shift+Tab inside the tree | Leaves through ordinary Flutter traversal. |
+
+Right and Left swap under right-to-left text. Shift with Up, Down, Home or
+End, and keys with Control, Alt or Meta, are not claimed. When the focused row
+is hidden by a collapse, removed or disabled, focus moves to its nearest
+focusable ancestor, else to the entry row. The behavior follows the
+single-select [WAI-ARIA tree view pattern](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/),
+without multiple selection or the `*` expand-siblings key.
+
+## Animating groups
+
+Pass `groupBuilder` to wrap the child rows of each branch, for example in a
+size transition. It runs for collapsed branches too, with
+`state.isExpanded == false`, so a closing group can keep painting its rows
+until the animation ends. Rows in a collapsed group take no focus, pointer
+input or semantics. Without `groupBuilder`, collapsed groups are not built.
+
+Rows read their own state with `NakedTreeItemState.maybeOf(context)`, which
+lets a styling layer resolve expanded, branch or depth styles below the row.
+
+## Accessible naming and roles
+
+Supply a localized `semanticLabel` for the tree and for each node. Each row is
+one control: its label replaces the visuals' semantics, so do not nest
+interactive controls inside a row. The tree is a named list; each node is a
+list item holding the row and, when expanded, a nested list of its children.
+The nesting carries the level, the position, and the set size. The row node
+carries the selected state, the expanded state of a branch, and tap, expand
+and collapse actions. `excludeSemantics` hides the whole tree.
+
+[Flutter 3.44.0's roles](https://github.com/flutter/flutter/blob/3.44.0/engine/src/flutter/lib/ui/semantics.dart)
+do not include `tree` or `treeitem`, and Flutter semantics has no level,
+position or set size properties. This is a nested Flutter list, not native
+ARIA tree markup or a promise of identical screen reader announcements.
