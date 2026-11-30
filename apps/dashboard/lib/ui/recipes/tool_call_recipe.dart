@@ -250,7 +250,7 @@ TextStyler _mono(TextStyleToken size) => TextStyler()
     ])
     .color(UiTokens.gray11());
 
-/// A disclosure with no frame, fill or padding of its own.
+/// A disclosure with no frame, fill or inset of its own.
 DisclosureStyler _quietDisclosure() => uiDisclosureStyle(
   style: DisclosureStyler()
       .container(
@@ -263,6 +263,7 @@ DisclosureStyler _quietDisclosure() => uiDisclosureStyle(
       .content(
         BoxStyler()
             .padding(.all(0))
+            .wrap(.padding(EdgeInsetsGeometryMix.end(0)))
             .foregroundDecoration(BoxDecorationMix.border(.style(.none))),
       )
       .onHovered(.trigger(.color(const Color(0x00000000))))
