@@ -1,10 +1,10 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/widgets.dart';
 import 'package:remix/remix.dart';
 import 'package:remix_ui_icons/remix_ui_icons.dart';
 
+import '../motion/motion.dart';
 import '../theme/theme.dart';
 
 /// The sizes an accordion comes in. Pixel values are at 100% theme scaling.
@@ -60,21 +60,7 @@ AccordionStyler uiAccordionStyle({
 
   return AccordionStyler()
       .animate(const SpringAnimationConfig(spring: UiMotion.springSnappy))
-      // Measured against the reference: panels open on the enter ease over
-      // 200ms (sum of squared error .009) and close on the standard ease over
-      // 150ms (.0003), not on the smooth spring (1.4 and 2.1).
-      .contentMotion(
-        AnimationConfig.reversible(
-          AnimationConfig.curve(
-            duration: UiMotion.standard,
-            curve: UiMotion.easeEnter,
-          ),
-          reverse: AnimationConfig.curve(
-            duration: UiMotion.fast,
-            curve: UiMotion.easeStandard,
-          ),
-        ),
-      )
+      .contentMotion(const SpringAnimationConfig(spring: UiMotion.springSmooth))
       .container(BoxStyler().border(.bottom(_rule())))
       .trigger(
         FlexBoxStyler()
@@ -278,37 +264,45 @@ class UiAccordion<T> extends StatelessWidget {
   }
 }
 
-/// [UiAccordion]'s default panel transition: the panel's height, its
-/// content's opacity, a 6px rise and a 2px blur all follow [animation].
+/// [UiAccordion]'s default panel transition. The panel's height follows
+/// [animation], which the recipe runs on the smooth spring in both
+/// directions. The content has its own timings: opening, it fades in and
+/// sharpens from a 2px blur over 200ms while it rises 6px on the smooth
+/// spring; closing, it fades, blurs and sinks back over 150ms.
 Widget uiAccordionTransition(Widget panel, Animation<double> animation) =>
     AnimatedBuilder(
       animation: animation,
       child: panel,
       builder: (context, panel) {
-        final shown = animation.value.clamp(0.0, 1.0);
-        final blur = UiMotion.blurSubtle * (1 - shown);
+        final open = animation.status.isForwardOrCompleted;
 
         return ClipRect(
           child: Align(
             alignment: AlignmentDirectional.topStart,
-            heightFactor: shown,
-            child: Opacity(
-              opacity: shown,
-              // Content fading in is already the open item's.
-              alwaysIncludeSemantics: true,
-              child: ImageFiltered(
-                enabled: blur > 0,
-                imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-                child: Transform.translate(
-                  offset: Offset(0, -_rise * (1 - shown)),
-                  child: panel,
-                ),
-              ),
+            heightFactor: animation.value.clamp(0.0, 1.0),
+            child: UiAnimatedVisual(
+              visual: open ? UiVisual.rest : _contentClosed,
+              timing: open ? _contentOpening : _contentClosing,
+              // A collapsed panel is unmounted, so its content first builds
+              // on the opening frame.
+              initial: animation.isCompleted ? null : _contentClosed,
+              child: panel!,
             ),
           ),
         );
       },
     );
+
+const _contentClosed = UiVisual(
+  opacity: 0,
+  offset: Offset(0, -_rise),
+  blur: UiMotion.blurSubtle,
+);
+const _contentOpening = UiVisualTiming(
+  opacity: UiTiming.enter,
+  transform: UiTiming.smooth,
+);
+const _contentClosing = UiVisualTiming.all(UiTiming.fade);
 
 const _rise = 6.0;
 const _disabledOpacity = 0.5;
