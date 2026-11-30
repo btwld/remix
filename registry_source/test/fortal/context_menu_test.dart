@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:registry_source/fortal.dart';
@@ -203,7 +204,16 @@ void main() {
     );
     expect(_opacityAbove(tester, find.text('Copy')), lessThan(.05));
 
-    await tester.pump(const Duration(milliseconds: 149));
+    // The scale runs on the snappy spring: 73.6% of the way after 100ms.
+    await tester.pump(const Duration(milliseconds: 99));
+    final snappy = SpringSimulation(FortalMotion.springSnappy, 0, 1, 0).x(.1);
+    expect(snappy, closeTo(.736, .001));
+    expect(
+      tester.getRect(_panel).width / settled.width,
+      closeTo(.96 + .04 * snappy, .0002),
+    );
+
+    await tester.pump(const Duration(milliseconds: 50));
     expect(_opacityAbove(tester, _panel), closeTo(1, .001));
     await tester.pumpAndSettle();
     expect(tester.getRect(_panel), settled);
