@@ -18,6 +18,7 @@ export 'components/card.dart';
 export 'components/chart.dart';
 export 'components/checkbox.dart';
 export 'components/code.dart';
+export 'components/color_picker.dart';
 export 'components/combobox.dart';
 export 'components/context_menu.dart';
 export 'components/copy_button.dart';

@@ -446,6 +446,35 @@ the default text and icon themes, and the icons turn gray 12 (accent 11 for
 
 High contrast moves every rule to gray 10, 3:1 on the page in both modes.
 
+## Color picker
+
+`FortalColorPicker` is a 304px panel on `colorPanelSolid` in a gray-7 frame
+with a 20px (`radius6`) corner and a 14px inset. It holds a 164px saturation
+and brightness area with a 16px corner, a hue bar and an opacity bar drawn as
+14px pills inside 24px pointer targets, a 40px hex input and a row of
+swatches. Painted parts sit 14px apart, 16px above the input.
+
+Every thumb is a 22px circle filled with the color it reports, inside a 3px
+white ring over a `0 2px 8px` 30 percent shadow, with a 1px 12 percent inner
+edge. A held thumb grows to 1.2 times on the 440ms spring curve. The area and
+the bars carry a 1px 8 percent inner edge. The input is gray 3 in a gray-7
+frame with a 14px (`radius4`) corner, 10px side insets and 12px tabular gray-12
+text; hover and focus move the frame to gray 12, and text that is not a color
+moves it to `error8`. Swatches are 26px chips in 30px targets, 6px apart, with
+a 1px 10 percent inner edge; the current one is drawn at 78 percent inside a
+2px gray-12 ring. Transparent colors show a 5px checker: `#d7d7d7` on white,
+`#4d4d4d` on `#2e2e2e` in dark.
+
+Keyboard focus draws the 2px `focus8` ring 2px clear of the thumb's rings, of
+the input, or of the swatch. `highContrast`, or the theme's switch, moves the
+panel, area, bar, input and chip edges to gray 10 and adds a 2px `#0b0b0b` ring
+outside each thumb's white ring, so one of the two rings stands 3:1 clear of
+any color under the thumb. Thumbs jump to the value; nothing follows the
+pointer on a spring. Tests cover the default geometry and colors, each focus
+ring, the held thumb with and without reduced motion, the error edge, contrast
+ratios in both modes under the flag and the theme switch, first-frame
+semantics, right-to-left and caller insets.
+
 ## Combobox
 
 Combobox promotes `apps/demo/lib/components/combobox.dart` into the registry.

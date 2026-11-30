@@ -16,6 +16,8 @@
     "lib/ui/components/button.g.dart": "btwld/remix/registry#fortal/button",
     "lib/ui/components/button_group.dart": "btwld/remix/registry#fortal/button_group",
     "lib/ui/components/calendar.dart": "btwld/remix/registry#fortal/calendar",
+    "lib/ui/components/color_picker.dart": "btwld/remix/registry#fortal/color_picker",
+    "lib/ui/components/color_picker.g.dart": "btwld/remix/registry#fortal/color_picker",
     "lib/ui/components/combobox.dart": "btwld/remix/registry#fortal/combobox",
     "lib/ui/components/combobox.g.dart": "btwld/remix/registry#fortal/combobox",
     "lib/ui/components/context_menu.dart": "btwld/remix/registry#fortal/context_menu",
