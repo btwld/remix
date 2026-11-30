@@ -722,8 +722,10 @@ class _ColorPickerPart extends StatelessWidget {
           final spec = styleSpec;
           if (spec != null) return builder(context, spec);
           final inherited = Style.maybeOf<ColorPickerSpec>(context);
-          final resolved = (inherited == null ? style : inherited.merge(style))
-              .build(context);
+          final resolved = remixReducedMotionSpec(
+            context,
+            (inherited == null ? style : inherited.merge(style)).build(context),
+          );
 
           return StyleAnimationBuilder<ColorPickerSpec>(
             spec: resolved.copyWith(
