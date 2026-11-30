@@ -909,6 +909,145 @@ void main() {
     });
   });
 
+  group('FortalFileDropzone announcements', () {
+    Future<List<String>> change(
+      WidgetTester tester, {
+      required List<FortalDropzoneFile> from,
+      required List<FortalDropzoneFile> to,
+      String? error,
+    }) async {
+      await tester.pumpRemixApp(_zone(files: from));
+      await tester.pumpAndSettle();
+      expect(tester.takeAnnouncements(), isEmpty, reason: 'first build');
+      await tester.pumpRemixApp(_zone(files: to, error: error));
+      final said = [
+        for (final announcement in tester.takeAnnouncements())
+          announcement.message,
+      ];
+      await tester.pumpAndSettle();
+      expect(tester.takeAnnouncements(), isEmpty, reason: 'said once');
+
+      return said;
+    }
+
+    testWidgets('a file added is announced once', (tester) async {
+      expect(await change(tester, from: const [], to: const [_brief]), [
+        'brief.pdf added',
+      ]);
+    });
+
+    testWidgets('a file that arrives failed is announced as failed', (
+      tester,
+    ) async {
+      expect(
+        await change(tester, from: const [_brief], to: const [_brief, _video]),
+        ['video.mov failed. Connection lost'],
+      );
+    });
+
+    testWidgets('a file removed is announced once', (tester) async {
+      expect(
+        await change(tester, from: const [_brief, _notes], to: const [_notes]),
+        ['brief.pdf removed'],
+      );
+    });
+
+    testWidgets('a failure that arrives with a new error is announced once, '
+        'by its file', (tester) async {
+      const refused = FortalDropzoneFile(
+        id: 'b',
+        name: 'photo.png',
+        size: '820 KB',
+        status: .failed,
+        error: 'too big',
+      );
+      expect(
+        await change(
+          tester,
+          from: const [_photo],
+          to: const [refused],
+          error: 'Too big',
+        ),
+        ['photo.png failed. too big'],
+      );
+      expect(find.text('Too big'), findsOneWidget);
+    });
+
+    testWidgets('a list edited in place is still announced', (tester) async {
+      final files = [_brief];
+      await tester.pumpRemixApp(_zone(files: files));
+      await tester.pumpAndSettle();
+      files.add(_notes);
+      await tester.pumpRemixApp(_zone(files: files));
+      expect(tester.takeAnnouncements().single.message, 'notes.txt added');
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('FortalFileDropzone focus', () {
+    bool holdsFocus(String label) {
+      final at = FocusManager.instance.primaryFocus?.context;
+      final focused = find.byElementPredicate((element) => element == at);
+      final named = find.bySemanticsLabel(label);
+
+      return find
+              .descendant(of: named, matching: focused)
+              .evaluate()
+              .isNotEmpty ||
+          find.ancestor(of: named, matching: focused).evaluate().isNotEmpty;
+    }
+
+    testWidgets('removing the focused row moves focus to the next row, then '
+        'the previous one, then the zone', (tester) async {
+      final semantics = tester.ensureSemantics();
+      Future<void> show(List<FortalDropzoneFile> files) async {
+        await tester.pumpRemixApp(_zone(files: files, onRemove: (_) {}));
+        await tester.pump();
+      }
+
+      await show(const [_brief, _photo, _notes]);
+      await tester.pumpAndSettle();
+      for (var presses = 0; presses < 8; presses++) {
+        if (holdsFocus('Remove photo.png')) break;
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(holdsFocus('Remove photo.png'), isTrue);
+
+      await show(const [_brief, _notes]);
+      expect(holdsFocus('Remove notes.txt'), isTrue);
+      await tester.pumpAndSettle();
+      expect(holdsFocus('Remove notes.txt'), isTrue);
+
+      await show(const [_brief]);
+      expect(holdsFocus('Remove brief.pdf'), isTrue);
+
+      await show(const []);
+      expect(holdsFocus('Add files'), isTrue);
+      await tester.pumpAndSettle();
+      expect(holdsFocus('Add files'), isTrue);
+      semantics.dispose();
+    });
+
+    testWidgets('removing a row leaves focus alone when it is elsewhere', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpRemixApp(
+        _zone(files: const [_brief, _notes], onRemove: (_) {}),
+      );
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(holdsFocus('Add files'), isTrue);
+
+      await tester.pumpRemixApp(_zone(files: const [_notes], onRemove: (_) {}));
+      await tester.pumpAndSettle();
+      expect(holdsFocus('Add files'), isTrue);
+      semantics.dispose();
+    });
+  });
+
   group('FortalFileDropzone high contrast', () {
     for (final mode in [FortalThemeMode.light, FortalThemeMode.dark]) {
       testWidgets('theme high contrast lifts the edge to 3:1 and holds the '

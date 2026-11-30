@@ -67,6 +67,8 @@ class {{typePrefix}}FileDropzoneMessages {
     this.failed = 'Upload failed',
     this.retry = 'Retry',
     this.remove = 'Remove',
+    this.announceAdded = _announceAdded,
+    this.announceRemoved = _announceRemoved,
     this.announceUploaded = _announceUploaded,
     this.announceFailed = _announceFailed,
   });
@@ -84,10 +86,14 @@ class {{typePrefix}}FileDropzoneMessages {
   /// The Remove button's accessible name, before the file name.
   final String remove;
 
+  final String Function(String name) announceAdded;
+  final String Function(String name) announceRemoved;
   final String Function(String name) announceUploaded;
   final String Function(String name, String reason) announceFailed;
 }
 
+String _announceAdded(String name) => '$name added';
+String _announceRemoved(String name) => '$name removed';
 String _announceUploaded(String name) => '$name uploaded';
 String _announceFailed(String name, String reason) => '$name failed. $reason';
 
@@ -114,9 +120,12 @@ String _announceFailed(String name, String reason) => '$name failed. $reason';
 /// Rows drop in one after another and fold away when removed. Under 440px
 /// Retry keeps only its icon; under 300px the glyph steps aside.
 ///
-/// Status changes are announced: a file uploaded, a file failed, and a new
-/// [error]. Under reduced motion changes fade or jump, and nothing shakes or
-/// breathes.
+/// Each status change is announced once: a file added, removed, uploaded or
+/// failed, and a new [error]. A failure that arrives with a new [error] is
+/// announced by its file alone, since the row already says why. When the row
+/// holding keyboard focus is removed, focus moves to the nearest control
+/// that stays: a neighbouring row, or the zone. Under reduced motion changes
+/// fade or jump, and nothing shakes or breathes.
 ///
 /// ```dart
 /// {{typePrefix}}FileDropzone(
@@ -200,30 +209,125 @@ class {{typePrefix}}FileDropzone extends StatelessWidget {
         messages: messages,
       );
 
-      return Column(
-        crossAxisAlignment: .stretch,
-        mainAxisSize: .min,
-        children: [
-          _Zone(
-            onPressed: onPressed,
-            label: label,
-            description: description,
-            note: note,
-            dropLabel: dropLabel,
-            dragging: dragging,
-            dragPosition: dragPosition,
-            compact: compact,
-            error: error,
-            rowsInside: inside && files.isNotEmpty,
-            reduceMotion: reduceMotion,
-            list: inside ? list : null,
-          ),
-          _ErrorRow(text: error, reduceMotion: reduceMotion),
-          if (!inside) list,
-        ],
+      return _Announcements(
+        files: files,
+        error: error,
+        messages: messages,
+        child: Column(
+          crossAxisAlignment: .stretch,
+          mainAxisSize: .min,
+          children: [
+            _Zone(
+              onPressed: onPressed,
+              label: label,
+              description: description,
+              note: note,
+              dropLabel: dropLabel,
+              dragging: dragging,
+              dragPosition: dragPosition,
+              compact: compact,
+              error: error,
+              rowsInside: inside && files.isNotEmpty,
+              reduceMotion: reduceMotion,
+              list: inside ? list : null,
+            ),
+            _ErrorRow(text: error, reduceMotion: reduceMotion),
+            if (!inside) list,
+          ],
+        ),
       );
     },
   );
+}
+
+/// Announces what changed between two builds of the dropzone.
+class _Announcements extends StatefulWidget {
+  const _Announcements({
+    required this.files,
+    required this.error,
+    required this.messages,
+    required this.child,
+  });
+
+  final List<{{typePrefix}}DropzoneFile> files;
+  final String? error;
+  final {{typePrefix}}FileDropzoneMessages messages;
+  final Widget child;
+
+  @override
+  State<_Announcements> createState() => _AnnouncementsState();
+}
+
+class _AnnouncementsState extends State<_Announcements> {
+  // A copy, so an app that edits its list in place is still heard.
+  late List<{{typePrefix}}DropzoneFile> _files;
+
+  @override
+  void initState() {
+    super.initState();
+    _files = List.of(widget.files);
+  }
+
+  @override
+  void didUpdateWidget(_Announcements old) {
+    super.didUpdateWidget(old);
+    final lines = _statusChanges(_files, old.error, widget);
+    _files = List.of(widget.files);
+    for (final line in lines) {
+      unawaited(
+        SemanticsService.sendAnnouncement(
+          View.of(context),
+          line,
+          Directionality.of(context),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// One line per change a sighted user sees since [files] and [error].
+List<String> _statusChanges(
+  List<{{typePrefix}}DropzoneFile> files,
+  String? error,
+  _Announcements now,
+) {
+  final messages = now.messages;
+  final before = {for (final file in files) file.id: file};
+  final kept = {for (final file in now.files) file.id};
+  final lines = <String>[];
+  var failed = false;
+  for (final file in now.files) {
+    final was = before[file.id];
+    if (was?.status == file.status) continue;
+    if (file.status == .failed) {
+      failed = true;
+      lines.add(messages.announceFailed(file.name, _reason(file, messages)));
+    } else if (was == null) {
+      lines.add(messages.announceAdded(file.name));
+    } else if (file.status == .uploaded) {
+      lines.add(messages.announceUploaded(file.name));
+    }
+  }
+  for (final file in files) {
+    if (!kept.contains(file.id)) {
+      lines.add(messages.announceRemoved(file.name));
+    }
+  }
+  final shown = now.error;
+  if (!failed && shown != null && shown.isNotEmpty && shown != error) {
+    lines.add(shown);
+  }
+
+  return lines;
+}
+
+String _reason({{typePrefix}}DropzoneFile file, {{typePrefix}}FileDropzoneMessages messages) {
+  final error = file.error;
+
+  return error == null || error.isEmpty ? messages.failed : error;
 }
 
 typedef _Look = ({Color fill, Color edge, double closed});
@@ -908,29 +1012,15 @@ class _Sheet extends StatelessWidget {
   );
 }
 
-class _ErrorRow extends StatefulWidget {
+class _ErrorRow extends StatelessWidget {
   const _ErrorRow({required this.text, required this.reduceMotion});
 
   final String? text;
   final bool reduceMotion;
 
   @override
-  State<_ErrorRow> createState() => _ErrorRowState();
-}
-
-class _ErrorRowState extends State<_ErrorRow> {
-  @override
-  void didUpdateWidget(_ErrorRow old) {
-    super.didUpdateWidget(old);
-    final text = widget.text;
-    if (text != null && text.isNotEmpty && text != old.text) {
-      _announce(context, text);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final text = widget.text;
+    final text = this.text;
     final danger = {{typePrefix}}Tokens.error9.resolve(context);
     final shown = text != null && text.isNotEmpty;
 
@@ -971,16 +1061,6 @@ class _ErrorRowState extends State<_ErrorRow> {
       ),
     );
   }
-}
-
-void _announce(BuildContext context, String text) {
-  unawaited(
-    SemanticsService.sendAnnouncement(
-      View.of(context),
-      text,
-      Directionality.of(context),
-    ),
-  );
 }
 
 final class _Entry {
@@ -1058,6 +1138,47 @@ class _FileListState extends State<_FileList> {
       next.insert(math.min(index, next.length), entry);
     }
     _entries = next;
+    _rehomeFocus();
+  }
+
+  /// A folding row disables its buttons, which would drop keyboard focus.
+  /// Hands it to the nearest control of this dropzone that stays; on a tie
+  /// the one further down wins, so focus keeps its place in the list.
+  void _rehomeFocus() {
+    final focused = FocusManager.instance.primaryFocus;
+    final from = focused?.context;
+    if (focused == null || from == null || !_leaving(from)) return;
+    final zone = context.findAncestorWidgetOfExactType<{{typePrefix}}FileDropzone>();
+    final origin = focused.rect.center;
+    FocusNode? nearest;
+    for (final node
+        in focused.enclosingScope?.traversalDescendants ??
+            const <FocusNode>[]) {
+      final at = node.context;
+      if (at == null || _leaving(at)) continue;
+      if (at.findAncestorWidgetOfExactType<{{typePrefix}}FileDropzone>() != zone) {
+        continue;
+      }
+      final best = nearest;
+      if (best == null) {
+        nearest = node;
+        continue;
+      }
+      final gap = (node.rect.center - origin).distance;
+      final bestGap = (best.rect.center - origin).distance;
+      if (gap < bestGap ||
+          (gap == bestGap && node.rect.center.dy > best.rect.center.dy)) {
+        nearest = node;
+      }
+    }
+    nearest?.requestFocus();
+  }
+
+  /// Whether [at] sits in a row of this list that is folding away.
+  bool _leaving(BuildContext at) {
+    final key = at.findAncestorWidgetOfExactType<_FileRow>()?.key;
+
+    return _entries.any((entry) => entry.leaving && ObjectKey(entry) == key);
   }
 
   @override
@@ -1171,25 +1292,7 @@ class _FileRowState extends State<_FileRow>
     final status = widget.file.status;
     if (status == old.file.status || widget.leaving) return;
     if (status == .uploading) _filled = false;
-    final name = widget.file.name;
-    switch (status) {
-      case .uploaded:
-        _announce(context, widget.messages.announceUploaded(name));
-      case .failed:
-        _announce(
-          context,
-          widget.messages.announceFailed(name, _reason(widget.file)),
-        );
-        _shakeAfter(Duration.zero);
-      case .none || .uploading:
-        break;
-    }
-  }
-
-  String _reason({{typePrefix}}DropzoneFile file) {
-    final error = file.error;
-
-    return error == null || error.isEmpty ? widget.messages.failed : error;
+    if (status == .failed) _shakeAfter(Duration.zero);
   }
 
   void _shakeAfter(Duration lead) {
@@ -1495,7 +1598,9 @@ class _FileRowState extends State<_FileRow>
           ExcludeSemantics(
             child: Icon({{icon:exclamationTriangle}}, size: 14, color: danger),
           ),
-          Flexible(child: small(_reason(file), {{typePrefix}}Tokens.error9)),
+          Flexible(
+            child: small(_reason(file, widget.messages), {{typePrefix}}Tokens.error9),
+          ),
         ],
       ),
     };

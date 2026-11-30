@@ -1077,7 +1077,9 @@ a 30px pill Retry when `onRetry` is set and the file is retryable. Remove
 is a ghost icon button. New rows open from nothing, rising 22px from 0.94
 out of a 4px blur, 56ms apart; removed rows leave the semantics tree at
 once and fold away. Under 440px Retry keeps only its icon; under 300px the
-glyph steps aside. Uploaded and failed files are announced.
+glyph steps aside. Each status change is announced once: a file added, removed,
+uploaded or failed, and a new error. Removing the row that holds keyboard
+focus moves focus to the nearest row that stays, or to the zone.
 
 Under the theme's high contrast the edge is gray 10 (accent 11 while
 dragging) and muted text gray 11. Under reduced motion changes fade or
