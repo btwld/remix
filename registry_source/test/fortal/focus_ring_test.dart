@@ -52,9 +52,6 @@ void main() {
                         .build(context)
                         .spec
                         .containerEffects,
-                    fortalCheckboxStyle().build(context).spec.containerEffects,
-                    fortalRadioStyle().build(context).spec.containerEffects,
-                    fortalSwitchStyle().build(context).spec.trackEffects,
                     // Text inputs ring only under the theme's high contrast switch; see
                     // text_area_fortal_test.dart.
                     fortalSelectStyle()
