@@ -93,6 +93,30 @@ void main() {
   });
 
   group('FortalPagination motion', () {
+    testWidgets('only the current page reads as current', (tester) async {
+      final semantics = tester.ensureSemantics();
+      String? hint(int page) =>
+          tester.getSemantics(find.bySemanticsLabel('Page $page')).hint;
+      await tester.pumpRemixApp(
+        FortalPagination(page: 3, pageCount: 12, onPageChanged: (_) {}),
+      );
+      expect(hint(3), 'Current page');
+      expect([1, 2, 4, 5].map(hint), everyElement(isEmpty));
+
+      await tester.pumpRemixApp(
+        FortalPagination(
+          page: 4,
+          pageCount: 12,
+          onPageChanged: (_) {},
+          currentPageSemanticHint: 'Showing',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(hint(4), 'Showing');
+      expect(hint(3), isEmpty);
+      semantics.dispose();
+    });
+
     testWidgets('the mark springs to the current page', (tester) async {
       await tester.pumpRemixApp(const _Host(initial: 2));
       final from = _mark(tester);

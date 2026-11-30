@@ -2345,7 +2345,8 @@
       "enums": {},
       "defaults": {
         "previousSemanticLabel": "Previous page",
-        "nextSemanticLabel": "Next page"
+        "nextSemanticLabel": "Next page",
+        "currentPageSemanticHint": "Current page"
       },
       "supportedStyleProps": [
         "color",

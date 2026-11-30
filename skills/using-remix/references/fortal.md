@@ -291,7 +291,8 @@ pass a localized `menuSemanticLabel`.
 `remix add pagination` installs `<Prefix>Pagination`. Pass `page` (from 1),
 `pageCount` and `onPageChanged`; the app owns the page. A null
 `onPageChanged` disables every control. Localize `previousSemanticLabel`,
-`nextSemanticLabel` and `pageSemanticLabel`.
+`nextSemanticLabel`, `pageSemanticLabel` and `currentPageSemanticHint`, the
+hint the current page's button reads.
 
 ## Surface
 
