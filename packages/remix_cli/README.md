@@ -56,6 +56,8 @@ Fortal's `empty_state` is a centered icon tile, title and body with an
 optional action, for a view with nothing to show.
 Fortal's `hover_card` is a read-only card that opens when the pointer rests
 on its trigger, with a person preview layout.
+Fortal's `drawer` is a modal panel that slides in from one screen edge,
+with the dialog's header, a close button and a scrolling body.
 Vanilla also provides `range_slider`, which installs
 `slider` and generates a two-bound `<Prefix>RangeSlider`. The `data_table` item
 uses `checkbox`, `icon_button`, and `select` for its controls; `toast` uses `button` and `icon_button` for its

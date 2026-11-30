@@ -944,6 +944,40 @@ The trigger child is visual content: the hover card takes no tap, focus or
 name from it. The card is not focusable and is read with the trigger as its
 tooltip; `semanticLabel` replaces that text.
 
+## Drawer
+
+`FortalDrawer` is the Fortal dialog recipe (`fortalDialogStyle`) on a panel
+anchored to one screen edge (`fortalDrawerStyle`), shown with
+`showFortalDrawer` over `showRemixDialog`. `side` is right (the default),
+left, top or bottom, and is physical: it does not flip in right-to-left
+layouts.
+
+A side panel is `min(480px, screen width - 16px)` wide and full height. A
+top or bottom panel is full width and at most `min(512px, screen height)`
+tall, and hugs shorter content. The two corners away from the screen edge
+have a 22px radius; every side but the screen edge has a 1px gray-7 border.
+The panel uses the raised surface (`colorPanelSolid`) and the floating
+shadow (`shadow5`). The header pads 20px, holds the 17px medium title, the
+13px gray-11 description (at most 512px wide) 8px below it and the dialog's
+32px close button 18px after them, over a 1px divider. The body pads 20px,
+scrolls under the header and sets 13px gray-12 text. A bottom panel draws
+a 36 by 4px gray-8 grab bar at 75% opacity, 9px inside its top border; it
+is decoration and takes no drag. On screens 640px wide or narrower a side
+panel leaves 12px of the screen, the radius is 18px and the padding 18px.
+
+The scrim is the theme overlay at 38% with a 4px blur. It fades in over
+200ms (ease-enter) and out over 150ms (ease-standard). The panel springs in
+from its edge on the smooth spring at full opacity, and returns to it in
+200ms (ease-standard), holding full opacity for the first 65% and fading
+over the rest. Under reduced motion the scrim and panel only fade, over
+100ms.
+
+Under the theme's high contrast the border, the divider and the grab bar
+are gray 10, and the grab bar is opaque.
+
+The close button, focus trap, Escape and scrim dismissal, focus return and
+dialog semantics are `RemixDialog`'s.
+
 ## Surface
 
 Surface promotes the dashboard's emphasis surfaces into the registry. The card

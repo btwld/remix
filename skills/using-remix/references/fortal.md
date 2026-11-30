@@ -344,6 +344,15 @@ or a button when the trigger should be reachable by keyboard. For a person,
 pass `<Prefix>HoverCardProfile(name:, role:, image:, bio:, stats:, meta:)`.
 Restyle with `fortalHoverCardStyle` or the `style` parameter.
 
+## Drawer
+
+`remix add drawer` installs `<Prefix>Drawer`, `<Prefix>DrawerSide` and
+`show<Prefix>Drawer`. Open it with
+`show<Prefix>Drawer(context: context, barrierLabel: 'Dismiss', builder: (context) => <Prefix>Drawer(title:, onClose: () => Navigator.pop(context), closeLabel:, side:, child:))`.
+The title, close callback and close label are required. Sides are physical.
+There is no drag or swipe to dismiss. Restyle with `fortalDrawerStyle` or the
+`style` parameter.
+
 ## Surface
 
 `remix add surface` installs `<Prefix>Surface` and `<prefix>SurfaceStyle()`,

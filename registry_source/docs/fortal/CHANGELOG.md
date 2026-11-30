@@ -46,6 +46,10 @@
   and stays open while the pointer is over it. `FortalHoverCardProfile` lays
   out a portrait, name, role, bio, numbers and a footer line that settle in
   one after another.
+- Add `FortalDrawer` and `showFortalDrawer`: a modal panel on the dialog
+  route, anchored to the right (default), left, top or bottom edge. It
+  springs in from its edge over a blurred scrim and leaves in 200ms with a
+  late fade. The Fortal dialog's close button now draws the focus ring.
 - Add `FortalRating`: outlined stars that fill in the warning tone, with the
   value in words beside them, a faint mark of the committed value under a hover
   preview, and a star-by-star fill sweep. Sizes `size1` to `size3`; needs the

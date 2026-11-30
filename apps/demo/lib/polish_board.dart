@@ -333,6 +333,7 @@ final _families = <_Family>[
   (id: 'stepper', group: 'Feedback', build: _stepperMatrix),
   (id: 'empty_state', group: 'Feedback', build: _emptyStateMatrix),
   (id: 'hover_card', group: 'Layers', build: _hoverCardMatrix),
+  (id: 'drawer', group: 'Layers', build: _drawerMatrix),
   (id: 'app_bar', group: 'Layout', build: _appBarMatrix),
   (id: 'sidebar', group: 'Layout', build: _sidebarMatrix),
   (id: 'tree_view', group: 'Layout', build: _treeViewMatrix),
@@ -651,6 +652,28 @@ Widget _hoverCardMatrix(BuildContext context) => CatalogMatrix(
       meta: Text('Lisbon, 10:42 local time'),
     ),
     child: FortalButton.outline(label: 'Hover for card', onPressed: () {}),
+  ),
+);
+
+Widget _drawerMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['right'],
+  rows: noRowAxis,
+  cellWidth: 200,
+  cell: (row, column) => Builder(
+    builder: (context) => FortalButton.outline(
+      label: 'Open drawer',
+      onPressed: () => showFortalDrawer<void>(
+        context: context,
+        barrierLabel: 'Dismiss',
+        builder: (context) => FortalDrawer(
+          title: 'Filters',
+          description: 'Narrow the list of invoices.',
+          onClose: () => Navigator.of(context).pop(),
+          closeLabel: 'Close drawer',
+          child: const Text('Status, owner and date range.'),
+        ),
+      ),
+    ),
   ),
 );
 

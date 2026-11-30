@@ -619,6 +619,17 @@ items:
     exports:
       - components/divider.dart
 
+  drawer:
+    registryDependencies:
+      - theme
+      - motion
+      - dialog
+    files:
+      - source: templates/drawer/drawer.dart.tmpl
+        target: "@ui/components/drawer.dart"
+    exports:
+      - components/drawer.dart
+
   empty_state:
     registryDependencies:
       - theme
