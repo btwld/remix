@@ -77,17 +77,27 @@ Color _edge(BoxSpec box) =>
 List<BoxShadow> _shadows(BoxSpec box) =>
     (box.decoration! as BoxDecoration).boxShadow ?? const [];
 
-/// The ring a keyboard user sees: its color and how wide it is drawn.
-({Color color, double width})? _focusRing(WidgetTester tester, BoxSpec box) {
+/// The ring a keyboard user sees: its color, how wide it is drawn, and how
+/// far it starts from the box. Shadows paint bottom to top, so the ring is
+/// what shows of the focus shadow outside the next opaque one above it.
+({Color color, double width, double offset})? _focusRing(
+  WidgetTester tester,
+  BoxSpec box,
+) {
   final focus = _token(tester, FortalTokens.focus8);
   final shadows = _shadows(box);
-  for (var i = 0; i + 1 < shadows.length; i++) {
-    if (shadows[i].color == focus) {
-      return (
-        color: shadows[i].color,
-        width: shadows[i].spreadRadius - shadows[i + 1].spreadRadius,
-      );
-    }
+  for (var i = 0; i < shadows.length; i++) {
+    if (shadows[i].color != focus) continue;
+    final inner = shadows
+        .skip(i + 1)
+        .firstWhere((shadow) => shadow.color.a > 0)
+        .spreadRadius;
+
+    return (
+      color: shadows[i].color,
+      width: shadows[i].spreadRadius - inner,
+      offset: inner,
+    );
   }
 
   return null;
@@ -139,14 +149,16 @@ void main() {
     final first = tester.getRect(_swatch('#6699CC'));
     final second = tester.getRect(_swatch('#FFFFFF'));
     expect(first.size, const Size.square(30));
-    expect(first.top - input.bottom, 14);
+    // 30px targets sit in the middle of a 32px row.
+    expect(first.top - input.bottom, 15);
     expect(second.left - first.right, 6);
-    expect(panel.bottom - first.bottom, 15);
+    expect(panel.bottom - first.bottom, 16);
+    expect(panel.height, 352);
 
     final frame = _panel(tester).decoration! as BoxDecoration;
     expect(frame.color, _token(tester, FortalTokens.colorPanelSolid));
     expect(frame.border!.top.color, _token(tester, FortalTokens.gray7));
-    expect(frame.borderRadius, BorderRadius.circular(20));
+    expect(frame.borderRadius, BorderRadius.circular(26));
     final areaBox = _outer(tester, _area);
     expect(
       (areaBox.foregroundDecoration! as BoxDecoration).borderRadius,
@@ -242,31 +254,52 @@ void main() {
     await tester.pumpAndSettle();
     final focus = _token(tester, FortalTokens.focus8);
 
-    Focus.of(tester.element(find.byType(Stack).hitTestable().first));
-    final controls = <String, BoxSpec Function()>{
+    final rings = <String, BoxSpec Function()>{
       'area': () => _thumb(tester, _area),
       'hue': () => _thumb(tester, _bars.first),
       'opacity': () => _thumb(tester, _bars.at(1)),
-      'input': () => _inputBox(tester),
       'swatch': () => _outer(tester, _swatch('#6699CC')),
     };
-    for (final read in controls.values) {
+    Color inputEdge() =>
+        (_inputBox(tester).decoration! as BoxDecoration).border!.top.color;
+    for (final read in rings.values) {
       expect(_focusRing(tester, read()), isNull);
     }
+    expect(inputEdge(), _token(tester, FortalTokens.gray7));
 
-    for (final name in controls.keys) {
+    for (final name in ['area', 'hue', 'opacity', 'input', 'swatch']) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
-      for (final entry in controls.entries) {
+      for (final entry in rings.entries) {
         final ring = _focusRing(tester, entry.value());
         if (entry.key == name) {
           expect(ring?.color, focus, reason: '$name is focused');
           expect(ring?.width, 2, reason: name);
+          expect(ring?.offset, 2, reason: name);
         } else {
           expect(ring, isNull, reason: '${entry.key} while $name is focused');
         }
       }
+      // The input marks focus with its edge, as Fortal text fields do.
+      expect(
+        inputEdge(),
+        _token(
+          tester,
+          name == 'input' ? FortalTokens.gray12 : FortalTokens.gray7,
+        ),
+        reason: 'input edge while $name is focused',
+      );
     }
+    // A focused thumb keeps a white ring inside the focus ring.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    for (var i = 0; i < 4; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    }
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pumpAndSettle();
+    final focused = _shadows(_thumb(tester, _area));
+    expect(focused.last.color, const Color(0xFFFFFFFF));
+    expect(focused.last.spreadRadius, 2);
   });
 
   testWidgets('a pointer press focuses without the ring', (tester) async {
@@ -331,6 +364,13 @@ void main() {
         ),
         greaterThanOrEqualTo(3),
       );
+      final shadows = _shadows(
+        _panel(tester),
+      ).where((shadow) => shadow.color.a > 0).toList();
+      expect([
+        for (final shadow in shadows)
+          (shadow.offset.dy, (shadow.color.a * 100).round()),
+      ], dark ? [(20.0, 50)] : [(18.0, 12), (2.0, 6)]);
       final checker = _token(tester, FortalTokens.gray12).computeLuminance();
       final spec = fortalColorPickerStyle()
           .build(tester.element(find.byType(_Host)))
@@ -399,8 +439,10 @@ void main() {
           greaterThanOrEqualTo(4.5),
         );
 
+        var outerRing = 0.0;
         for (final control in [_area, _bars.first, _bars.at(1)]) {
           final shadows = _shadows(_thumb(tester, control));
+          outerRing = shadows[shadows.length - 2].spreadRadius;
           final inner = shadows.last;
           final outer = shadows[shadows.length - 2];
           expect(outer.spreadRadius - inner.spreadRadius, 2);
@@ -427,6 +469,7 @@ void main() {
         await tester.pumpAndSettle();
         final ring = _focusRing(tester, _thumb(tester, _area));
         expect(ring?.width, 2);
+        expect(ring?.offset, outerRing + 2);
         expect(
           contrastRatio(Color.alphaBlend(ring!.color, panel), panel),
           greaterThanOrEqualTo(3),

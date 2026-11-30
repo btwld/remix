@@ -7,7 +7,7 @@ part of 'color_picker.dart';
 // **************************************************************************
 
 /// The Fortal color picker recipe: a 304px panel on the raised surface with
-/// a 1px `gray7` edge and a 20px radius.
+/// a 1px `gray7` edge and a 26px radius.
 ///
 /// The saturation and brightness area is 164px tall with a 16px radius. The
 /// hue and opacity bars are 14px pills. Every thumb is a 22px circle of the
@@ -15,16 +15,19 @@ part of 'color_picker.dart';
 /// 1.2 times its size while held. The hex input is 40px tall on `gray3` with
 /// a `gray7` edge and a 14px radius, 12px tabular text in `gray12`; its edge
 /// turns `gray12` under the pointer or focus and `error8` when the text is
-/// not a color. Swatches are 26px chips in 30px targets, 6px apart; the
+/// not a color. Swatches are 26px chips in 30px targets, 6px apart in a 32px
+/// row; the
 /// current one shrinks inside a 2px `gray12` ring. Transparent colors show a
 /// 5px checker.
 ///
-/// Keyboard focus draws Fortal's 2px `focus8` ring, 2px clear of the thumb's
-/// white ring, of the input, or of the swatch.
+/// The panel floats on a soft shadow. Keyboard focus draws Fortal's 2px
+/// `focus8` ring 2px clear of the thumb's circle or of the swatch; the input
+/// shows focus with its `gray12` edge, as Fortal's text fields do.
 ///
 /// [highContrast], or the theme's switch, moves the panel, area, bar, input
 /// and chip edges to `gray10` and adds a dark ring outside each thumb's white
-/// one, so a thumb stays visible on any color.
+/// one, so a thumb stays visible on any color. The focus ring then sits 2px
+/// clear of the dark ring.
 class UiColorPicker extends StatelessWidget {
   const UiColorPicker({
     super.key,

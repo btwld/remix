@@ -9,16 +9,22 @@ part 'color_picker.g.dart';
 
 const _width = 304.0;
 const _padding = 14.0;
+// The open panel's corner is rounder than the 20px panel radius.
+const _panelRadius = 26.0;
 const _areaHeight = 164.0;
 const _trackHeight = 14.0;
 const _thumbSize = 22.0;
 const _thumbRing = 3.0;
 const _thumbLift = 1.2;
+const _contrastRingWidth = 2.0;
+const _focusOffset = 2.0;
+const _focusWidth = 2.0;
 const _inputHeight = 40.0;
 const _inputPaddingX = 10.0;
 const _swatchSize = 30.0;
 const _swatchChipSize = 26.0;
 const _swatchGap = 6.0;
+const _swatchRowHeight = 32.0;
 const _selectedRing = 2.0;
 const _selectedChipScale = 0.78;
 const _checkerSize = 5.0;
@@ -45,7 +51,7 @@ const _thumbShadow = BoxShadow(
 );
 
 /// The Fortal color picker recipe: a 304px panel on the raised surface with
-/// a 1px `gray7` edge and a 20px radius.
+/// a 1px `gray7` edge and a 26px radius.
 ///
 /// The saturation and brightness area is 164px tall with a 16px radius. The
 /// hue and opacity bars are 14px pills. Every thumb is a 22px circle of the
@@ -53,16 +59,19 @@ const _thumbShadow = BoxShadow(
 /// 1.2 times its size while held. The hex input is 40px tall on `gray3` with
 /// a `gray7` edge and a 14px radius, 12px tabular text in `gray12`; its edge
 /// turns `gray12` under the pointer or focus and `error8` when the text is
-/// not a color. Swatches are 26px chips in 30px targets, 6px apart; the
+/// not a color. Swatches are 26px chips in 30px targets, 6px apart in a 32px
+/// row; the
 /// current one shrinks inside a 2px `gray12` ring. Transparent colors show a
 /// 5px checker.
 ///
-/// Keyboard focus draws Fortal's 2px `focus8` ring, 2px clear of the thumb's
-/// white ring, of the input, or of the swatch.
+/// The panel floats on a soft shadow. Keyboard focus draws Fortal's 2px
+/// `focus8` ring 2px clear of the thumb's circle or of the swatch; the input
+/// shows focus with its `gray12` edge, as Fortal's text fields do.
 ///
 /// [highContrast], or the theme's switch, moves the panel, area, bar, input
 /// and chip edges to `gray10` and adds a dark ring outside each thumb's white
-/// one, so a thumb stays visible on any color.
+/// one, so a thumb stays visible on any color. The focus ring then sits 2px
+/// clear of the dark ring.
 @MixWidget(target: RemixColorPicker.new)
 ColorPickerStyler fortalColorPickerStyle({
   bool highContrast = false,
@@ -99,8 +108,9 @@ ColorPickerStyler fortalColorPickerStyle({
       .width(_width)
       .padding(.all(_padding))
       .border(.all(.color(frame).width(border)))
-      .borderRadius(.all(FortalTokens.radius6()))
+      .borderRadius(.circular(_panelRadius))
       .color(FortalTokens.colorPanelSolid())
+      .shadows(_panelShadows())
       .spacing(_barGap)
       .area(
         BoxStyler()
@@ -147,7 +157,11 @@ ColorPickerStyler fortalColorPickerStyle({
             .color(FortalTokens.gray12()),
       )
       .swatches(
-        FlexBoxStyler().spacing(_swatchGap).margin(.only(top: _swatchesGap)),
+        FlexBoxStyler()
+            .spacing(_swatchGap)
+            .minHeight(_swatchRowHeight)
+            .crossAxisAlignment(.center)
+            .margin(.only(top: _swatchesGap)),
       )
       .swatch(
         BoxStyler()
@@ -201,8 +215,7 @@ ColorPickerStyler fortalColorPickerStyle({
       .onFocusVisible(
         ColorPickerStyler()
             .thumb(thumb(focused: true))
-            .input(BoxStyler().decoration(_focusRing(inset: 0)))
-            .swatch(BoxStyler().decoration(_focusRing(inset: 0))),
+            .swatch(BoxStyler().decoration(_focusRing())),
       )
       .variant(
         ContextVariant.widgetState(.error),
@@ -222,48 +235,91 @@ ColorPickerStyler fortalColorPickerStyle({
       .merge(style);
 }
 
-/// Fortal's focus ring as shadows: 2px of `focus8`, 2px clear of the edge at
-/// [inset] pixels outside the box, with the panel showing through the gap.
-BoxDecorationMix _focusRing({required double inset}) => BoxDecorationMix(
+/// Fortal's focus ring as shadows: 2px of `focus8`, 2px clear of the box,
+/// with the panel showing through the gap.
+BoxDecorationMix _focusRing() => BoxDecorationMix(
   boxShadow: [
-    BoxShadowMix(color: FortalTokens.focus8(), spreadRadius: inset + 4),
+    BoxShadowMix(
+      color: FortalTokens.focus8(),
+      spreadRadius: _focusOffset + _focusWidth,
+    ),
     BoxShadowMix(
       color: FortalTokens.colorPanelSolid(),
-      spreadRadius: inset + 2,
+      spreadRadius: _focusOffset,
     ),
   ],
 );
 
-/// Painted bottom to top: the soft shadow, the focus ring and its gap, the
-/// high contrast ring, then the white ring that every thumb has.
+/// Painted bottom to top: the soft shadow, the focus ring, the gap that
+/// high contrast keeps inside it, the high contrast ring, then the white ring
+/// that every thumb has.
+///
+/// The focus ring sits where Fortal's outline would: 2px clear of the 22px
+/// circle, so it covers the outer pixel of the white ring. Under high
+/// contrast it moves 2px clear of the dark ring instead.
 List<BoxShadowMix> _thumbShadows({
   required bool highContrast,
   required bool focused,
-}) => [
-  BoxShadowMix.value(_thumbShadow),
-  // Always present, clear when unfocused, so the ring fades in place.
+}) {
+  ContextToken<double> spread(double normal, double contrast) =>
+      ContextToken<double>(
+        (context) =>
+            highContrast || _themeHighContrast(context) ? contrast : normal,
+      );
+  final white = spread(focused ? _focusOffset : _thumbRing, _thumbRing)();
+
+  return [
+    BoxShadowMix.value(_thumbShadow),
+    // Always present, clear when unfocused, so the ring fades in place.
+    BoxShadowMix(
+      color: focused ? FortalTokens.focus8() : _clearFocus(),
+      spreadRadius: spread(
+        _focusOffset + _focusWidth,
+        _thumbRing + _contrastRingWidth + _focusOffset + _focusWidth,
+      )(),
+    ),
+    BoxShadowMix(
+      color: _contrastGap(highContrast, focused)(),
+      spreadRadius: spread(
+        _focusOffset,
+        _thumbRing + _contrastRingWidth + _focusOffset,
+      )(),
+    ),
+    BoxShadowMix(
+      color: _contrastRing(highContrast)(),
+      spreadRadius: spread(
+        focused ? _focusOffset : _thumbRing,
+        _thumbRing + _contrastRingWidth,
+      )(),
+    ),
+    BoxShadowMix(color: _white, spreadRadius: white),
+  ];
+}
+
+/// The panel floats: two soft shadows in light, one deeper shadow in dark.
+/// Each is clear in the other mode.
+List<BoxShadowMix> _panelShadows() => [
   BoxShadowMix(
-    color: focused ? FortalTokens.focus8() : _clearFocus(),
-    spreadRadius: _ringSpread(highContrast, 4)(),
+    color: _modeColor(light: const Color(0x1F000000))(),
+    offset: const Offset(0, 18),
+    blurRadius: 30.31,
   ),
   BoxShadowMix(
-    color: focused ? FortalTokens.colorPanelSolid() : _clearPanel(),
-    spreadRadius: _ringSpread(highContrast, 2)(),
+    color: _modeColor(light: const Color(0x0F000000))(),
+    offset: const Offset(0, 2),
+    blurRadius: 4.33,
   ),
   BoxShadowMix(
-    color: _contrastRing(highContrast)(),
-    spreadRadius: _ringSpread(highContrast, 0)(),
+    color: _modeColor(dark: const Color(0x80000000))(),
+    offset: const Offset(0, 20),
+    blurRadius: 37.24,
   ),
-  BoxShadowMix(color: _white, spreadRadius: _thumbRing),
 ];
 
-/// How far a ring reaches past the thumb: [beyond] pixels outside the white
-/// ring, or outside the 2px dark ring that high contrast adds around it.
-ContextToken<double> _ringSpread(bool flag, double beyond) =>
-    ContextToken<double>(
-      (context) =>
-          _thumbRing + (flag || _themeHighContrast(context) ? 2 : 0) + beyond,
-    );
+ContextToken<Color> _modeColor({
+  Color light = const Color(0x00000000),
+  Color dark = const Color(0x00000000),
+}) => ContextToken<Color>((context) => _isDark(context) ? dark : light);
 
 bool _themeHighContrast(BuildContext context) =>
     FortalTheme.maybeOf(context)?.highContrast ?? false;
@@ -294,10 +350,16 @@ final _clearFocus = ContextToken<Color>(
   (context) => FortalTokens.focus8.resolve(context).withValues(alpha: 0),
 );
 
-final _clearPanel = ContextToken<Color>(
-  (context) =>
-      FortalTokens.colorPanelSolid.resolve(context).withValues(alpha: 0),
-);
+/// The panel showing between the dark ring and the focus ring. Without high
+/// contrast the focus ring touches the white ring and there is no gap.
+ContextToken<Color> _contrastGap(bool flag, bool focused) =>
+    ContextToken<Color>((context) {
+      final panel = FortalTokens.colorPanelSolid.resolve(context);
+
+      return focused && (flag || _themeHighContrast(context))
+          ? panel
+          : panel.withValues(alpha: 0);
+    });
 
 final _checkerColor = ContextToken<Color>(
   (context) =>
