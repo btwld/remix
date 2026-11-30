@@ -331,6 +331,7 @@ final _families = <_Family>[
   (id: 'toast', group: 'Feedback', build: _toastMatrix),
   (id: 'skeleton', group: 'Feedback', build: _skeletonMatrix),
   (id: 'stepper', group: 'Feedback', build: _stepperMatrix),
+  (id: 'empty_state', group: 'Feedback', build: _emptyStateMatrix),
   (id: 'app_bar', group: 'Layout', build: _appBarMatrix),
   (id: 'sidebar', group: 'Layout', build: _sidebarMatrix),
   (id: 'tree_view', group: 'Layout', build: _treeViewMatrix),
@@ -617,6 +618,19 @@ Widget _stepperMatrix(BuildContext context) => CatalogMatrix(
             FortalStep(label: 'Workspace', error: 'Name is taken'),
             FortalStep(label: 'Invite', description: 'Add teammates'),
           ],
+  ),
+);
+
+Widget _emptyStateMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['default'],
+  rows: const ['plain', 'action'],
+  cellWidth: 360,
+  cell: (row, column) => FortalEmptyState(
+    title: 'No projects yet',
+    body: 'Create a project to start tracking work.',
+    action: row == 1
+        ? FortalButton(label: 'New project', onPressed: () {})
+        : null,
   ),
 );
 
