@@ -811,10 +811,12 @@
       ],
       "states": [
         "determinate",
+        "complete",
         "highContrast"
       ],
       "tests": [
         "test/components/progress/progress_widget_test.dart",
+        "test/fortal/progress_complete_test.dart",
         "test/fortal/fortal_control_matrix_test.dart",
         "test/fortal/fortal_high_contrast_test.dart",
         "test/fortal/spec_conformance_test.dart"
