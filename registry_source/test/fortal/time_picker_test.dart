@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -142,7 +143,18 @@ void main() {
       final trigger = _triggerRect(tester);
       expect(trigger.size, const Size(280, 40));
       expect(trigger.top - tester.getRect(find.text(_label)).bottom, 8);
-      expect(tester.getRect(find.text(_description)).top - trigger.bottom, 8);
+      expect(
+        tester.getRect(find.text(_description)).top - trigger.bottom,
+        7,
+        reason: 'the 8px gap less the pixel a 12px line sits low in its box',
+      );
+      expect(
+        tester.getSize(find.byType(FortalTimePicker)).height,
+        tester.getSize(find.text(_label)).height +
+            tester.getSize(find.text(_description)).height +
+            56,
+        reason: 'the lift moves the glyphs, not the layout',
+      );
     });
 
     testWidgets('the trigger shows the time in tabular figures after a 16px '
@@ -231,6 +243,37 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
       expect(tester.renderObject(_trigger), ring(focus));
+    });
+
+    testWidgets('keyboard focus keeps the rest frame; the pointer still '
+        'strengthens it', (tester) async {
+      final previous = FocusManager.instance.highlightStrategy;
+      FocusManager.instance.highlightStrategy = .alwaysTraditional;
+      addTearDown(() => FocusManager.instance.highlightStrategy = previous);
+      final colors = resolveFortalTokens(const FortalThemeData.light());
+      PaintPattern stroke(Color color) => paints
+        ..something(
+          (method, args) => args.any(
+            (arg) => arg is Paint && arg.color.toARGB32() == color.toARGB32(),
+          ),
+        );
+      final rest = colors.gray.scale.step(7);
+      final strong = colors.gray.scale.step(8);
+      await tester.pumpRemixApp(const _Host(), accent: .orla);
+      await tester.pumpAndSettle();
+      expect(tester.renderObject(_trigger), stroke(rest));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(tester.renderObject(_trigger), stroke(rest));
+      expect(tester.renderObject(_trigger), isNot(stroke(strong)));
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(_trigger));
+      await tester.pumpAndSettle();
+      expect(tester.renderObject(_trigger), stroke(strong));
     });
 
     testWidgets('a field without onChanged or enabled false fades to half and '

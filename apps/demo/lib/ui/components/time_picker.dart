@@ -56,11 +56,15 @@ const _menuMaxHeight = 250.0;
 const _menuPadding = 5.0;
 const _optionRadius = 15.0;
 const _dot = 6.0;
+const _descriptionLift = 1.0;
 
 bool _themeHighContrast(BuildContext context) =>
     FortalTheme.maybeOf(context)?.highContrast ?? false;
 
 /// Gray 10, or gray 11 (4.5:1) under the theme's high contrast.
+SelectTriggerStyler _frame(Color stroke) => SelectTriggerStyler()
+    .containerEffects(.behindContent(fortalInsetSurface(strokes: [stroke])));
+
 final _muted = ContextToken<Color>(
   (context) =>
       (_themeHighContrast(context) ? FortalTokens.gray11 : FortalTokens.gray10)
@@ -91,6 +95,10 @@ SelectStyler fortalTimePickerStyle({
     BoxStyler().color(FortalTokens.accent1()),
   );
 
+  final rest = highContrast
+      ? FortalTokens.controlBorder()
+      : FortalTokens.gray7();
+
   return fortalSelectStyle(highContrast: highContrast)
       .trigger(
         SelectTriggerStyler()
@@ -102,7 +110,11 @@ SelectStyler fortalTimePickerStyle({
             .spacing(_clockGap)
             .padding(.horizontal(_inset + 1))
             .label(tabular)
-            .icon(.size(_clock)),
+            .icon(.size(_clock))
+            // Keyboard focus adds the ring alone: the frame keeps its rest
+            // stroke, and the pointer still strengthens it.
+            .onFocusVisible(_frame(rest))
+            .onHovered(_frame(FortalTokens.gray8())),
       )
       .content(
         SelectContentStyler()
@@ -279,10 +291,16 @@ class FortalTimePicker extends StatelessWidget {
           ],
         ),
         if (description case final description?)
-          StyledText(
-            description,
-            style: fortalOwnTextStyle(
-              TextStyler(style: FortalTokens.text1.mix()).color(_muted()),
+          // A 12px line sets its glyphs 1px low in its box, which would
+          // leave the description a pixel further from the field than the
+          // label is. The box keeps its place so the height stays put.
+          Transform.translate(
+            offset: const Offset(0, -_descriptionLift),
+            child: StyledText(
+              description,
+              style: fortalOwnTextStyle(
+                TextStyler(style: FortalTokens.text1.mix()).color(_muted()),
+              ),
             ),
           ),
       ],
