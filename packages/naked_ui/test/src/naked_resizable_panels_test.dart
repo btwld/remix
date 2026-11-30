@@ -471,6 +471,7 @@ void main() {
       await tester.pump();
       expect(state.isPressed, isTrue);
       expect(state.isFocused, isTrue);
+      expect(state.isDragging, isFalse);
 
       await gesture.moveBy(const Offset(10, 0));
       await tester.pump();
@@ -481,6 +482,20 @@ void main() {
       await gesture.up();
       await tester.pump();
       expect(state.isPressed || state.isDragging, isFalse);
+    });
+
+    testWidgets('a press that never moves is not a resize', (tester) async {
+      final log = <String>[];
+      await tester.pumpWidget(_Host(panels: [_panel(0), _panel(1)], log: log));
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(_handleKey(0))),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+
+      expect(log, isEmpty);
     });
 
     testWidgets('pane content ignores the pointer while a handle moves', (
@@ -611,8 +626,12 @@ void main() {
     });
 
     testWidgets('Home and End move to the limits of the pair', (tester) async {
+      final log = <String>[];
       await tester.pumpWidget(
-        _Host(panels: [_panel(0, min: 80, max: 300), _panel(1, min: 60)]),
+        _Host(
+          panels: [_panel(0, min: 80, max: 300), _panel(1, min: 60)],
+          log: log,
+        ),
       );
       await _focusHandle(tester, 0);
 
@@ -621,6 +640,7 @@ void main() {
 
       await _press(tester, LogicalKeyboardKey.end);
       expect(_extents(tester), [300, 100]);
+      expect(log, ['sizes 80,320', 'sizes 300,100']);
 
       // Already at the limit: nothing to hide, nothing changes.
       await _press(tester, LogicalKeyboardKey.arrowRight);
@@ -835,6 +855,29 @@ void main() {
       expect(inside.canRequestFocus, isFalse);
       // The content is kept alive at its minimum width behind the clip.
       expect(tester.getSize(find.byKey(_paneKey(0))).width, 80);
+    });
+
+    testWidgets('a pane on its way to hidden is already out of semantics', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _Host(
+          panels: [
+            _panel(
+              0,
+              min: 80,
+              collapsible: true,
+              child: Semantics(label: 'Inbox', child: const SizedBox()),
+            ),
+            _panel(1),
+          ],
+          sizes: const [0, 1],
+          layoutSizes: const [1, 1],
+        ),
+      );
+
+      expect(_extents(tester), [200, 200]);
+      expect(find.semantics.byLabel('Inbox'), findsNothing);
     });
 
     testWidgets('a tap on the handle of a hidden pane brings it back', (

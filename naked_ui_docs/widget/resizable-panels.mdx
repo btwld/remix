@@ -74,7 +74,8 @@ class _MailLayoutState extends State<MailLayout> {
   fitted to them on every layout. When the group is too small for every
   minimum, the minimums shrink in proportion.
 - A resize moves room only between the two panes next to the handle.
-- `onResizeStart` and `onResizeEnd` bracket a pointer drag. Keys and assistive
+- `onResizeStart` and `onResizeEnd` bracket a pointer drag, from the first
+  movement to the release; a press that never moves calls neither. Keys and assistive
   actions call only `onSizesChanged`. `onResizeEnd` is not called when the
   group leaves the tree in the middle of a drag.
 - A changed number of panes starts again from `initialSizes`.

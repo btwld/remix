@@ -124,7 +124,7 @@ class NakedResizableHandleState extends NakedState {
   /// The largest [value] the handle can move to.
   final double maxValue;
 
-  /// Whether a pointer is dragging the handle.
+  /// Whether a pointer that went down on the handle has moved since.
   final bool isDragging;
 
   /// The hidden pane next to the handle, or null when both are shown.
@@ -287,7 +287,8 @@ class NakedResizablePanels extends StatefulWidget {
   /// Whether the handles respond to input.
   final bool enabled;
 
-  /// Called with the handle's index when a pointer drag starts.
+  /// Called with the handle's index when a pointer that went down on it
+  /// first moves. A press that never moves starts nothing.
   final ValueChanged<int>? onResizeStart;
 
   /// Called with the handle's index when a pointer drag ends or is cancelled.
@@ -518,9 +519,13 @@ class _PanelLayout {
 }
 
 class _Drag {
-  const _Drag(this.handle, this.origin, this.start);
+  _Drag(this.handle, this.origin, this.start);
 
   final int handle;
+
+  /// Whether the pointer has moved since it went down. A press that never
+  /// moves is not a resize.
+  bool moved = false;
 
   /// Pointer position along the axis at pointer down, in global coordinates.
   final double origin;
@@ -537,6 +542,8 @@ class _NakedResizablePanelsState extends State<NakedResizablePanels> {
 
   /// The extent each pane had when it was last hidden, by pane index.
   final Map<int, double> _extentBeforeCollapse = {};
+
+  bool get _dragging => _drag?.moved ?? false;
 
   List<double> get _effectiveSizes => widget.sizes ?? _sizes;
 
@@ -685,14 +692,17 @@ class _NakedResizablePanelsState extends State<NakedResizablePanels> {
 
   void _startDrag(int handle, Offset global) {
     _endDrag();
-    setState(() => _drag = _Drag(handle, _alongAxis(global), _layout()));
-    widget.onResizeStart?.call(handle);
+    _drag = _Drag(handle, _alongAxis(global), _layout());
   }
 
   void _updateDrag(Offset global) {
     final drag = _drag;
     if (drag == null) return;
     final travel = _alongAxis(global) - drag.origin;
+    if (!drag.moved) {
+      setState(() => drag.moved = true);
+      widget.onResizeStart?.call(drag.handle);
+    }
     final target =
         drag.start.extents[drag.handle] + (_isRtlHorizontal ? -travel : travel);
     _propose(_layout(), drag.start.moveTo(drag.handle, target));
@@ -701,11 +711,9 @@ class _NakedResizablePanelsState extends State<NakedResizablePanels> {
   void _endDrag() {
     final drag = _drag;
     if (drag == null) return;
-    if (mounted) {
-      setState(() => _drag = null);
-    } else {
-      _drag = null;
-    }
+    _drag = null;
+    if (!drag.moved) return;
+    if (mounted) setState(() {});
     widget.onResizeEnd?.call(drag.handle);
   }
 
@@ -749,7 +757,7 @@ class _NakedResizablePanelsState extends State<NakedResizablePanels> {
               child: IgnorePointer(
                 // Content under a moving handle must not flicker through
                 // hover states.
-                ignoring: collapsed || _drag != null,
+                ignoring: collapsed || _dragging,
                 child:
                     widget.panelBuilder?.call(context, state, panel.child) ??
                     panel.child,
@@ -789,7 +797,7 @@ class _NakedResizablePanelsState extends State<NakedResizablePanels> {
       minValue: stuck ? value : math.min(lo / total, value),
       maxValue: stuck ? value : math.max(hi / total, value),
       collapsed: side,
-      isDragging: _drag?.handle == handle,
+      isDragging: _dragging && _drag?.handle == handle,
       enabled: widget.enabled,
       canToggle: _canToggle(handle),
       canCollapse:
