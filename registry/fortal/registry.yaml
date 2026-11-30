@@ -812,6 +812,22 @@ items:
     exports:
       - components/rating.dart
 
+  resizable_panels:
+    registryDependencies:
+      - theme
+    dependencies:
+      mix_annotations: ^2.2.0-beta.1
+    devDependencies:
+      build_runner: ^2.10.1
+      mix_generator: ^2.3.0
+    files:
+      - source: templates/resizable_panels/resizable_panels.dart.tmpl
+        target: "@ui/components/resizable_panels.dart"
+    generated:
+      - "@ui/components/resizable_panels.g.dart"
+    exports:
+      - components/resizable_panels.dart
+
   search_field:
     registryDependencies:
       - theme

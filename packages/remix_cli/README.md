@@ -45,7 +45,9 @@ travels under them and an optional `menu` segment, and
 `tree_view`, nested rows that expand, collapse
 and select, and
 `bottom_sheet`, a modal sheet that rises from
-the bottom edge.
+the bottom edge, and
+`resizable_panels`, panes resized through
+focusable dividers.
 Vanilla also provides `range_slider`, which installs
 `slider` and generates a two-bound `<Prefix>RangeSlider`. The `data_table` item
 uses `checkbox`, `icon_button`, and `select` for its controls; `toast` uses `button` and `icon_button` for its
