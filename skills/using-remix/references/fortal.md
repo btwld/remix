@@ -259,6 +259,15 @@ in a 24px slot the field always reserves, with a 40px target that does not
 increase the field height or overlap the editor's tap area. It is not a Tab
 stop. Localize `clearSemanticLabel`.
 
+## Action button
+
+`remix add action_button` installs `<Prefix>ActionButton`, a solid
+`<Prefix>Button` that runs `onAction` (a `Future<void> Function()`) and shows
+its phase in place: `pendingLabel` beside a spinner, then `successLabel`
+beside a drawn check, back to `label` after `resetAfter`. It stays enabled
+while pending and ignores repeat presses. Pass `onActionError` to handle a
+throw; without `onAction` the button is disabled.
+
 ## Surface
 
 `remix add surface` installs `<Prefix>Surface` and `<prefix>SurfaceStyle()`,

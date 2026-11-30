@@ -2,6 +2,7 @@ library;
 
 // remix_cli:exports:start
 export 'components/accordion.dart';
+export 'components/action_button.dart';
 export 'components/app_bar.dart';
 export 'components/avatar.dart';
 export 'components/avatar_group.dart';

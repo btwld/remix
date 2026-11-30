@@ -43,6 +43,8 @@ items:
         target: "@ui/motion/rolling_text.dart"
       - source: templates/motion/size_morph.dart.tmpl
         target: "@ui/motion/size_morph.dart"
+      - source: templates/motion/stroke.dart.tmpl
+        target: "@ui/motion/stroke.dart"
       - source: templates/motion/swap.dart.tmpl
         target: "@ui/motion/swap.dart"
       - source: templates/motion/timing.dart.tmpl
@@ -71,6 +73,17 @@ items:
         target: "@ui/components/accordion.dart"
     exports:
       - components/accordion.dart
+
+  action_button:
+    registryDependencies:
+      - theme
+      - motion
+      - button
+    files:
+      - source: templates/action_button/action_button.dart.tmpl
+        target: "@ui/components/action_button.dart"
+    exports:
+      - components/action_button.dart
 
   agent_glyphs_recipe:
     registryDependencies:
