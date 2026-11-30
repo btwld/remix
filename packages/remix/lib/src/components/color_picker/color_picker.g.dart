@@ -926,6 +926,9 @@ class ColorPickerStyler extends MixStyler<ColorPickerStyler, ColorPickerSpec>
     bool showAlpha = true,
     bool showInput = true,
     List<Color> swatches = const [],
+    RemixColorPickerPartBuilder? header,
+    RemixColorPickerPartBuilder? details,
+    RemixColorPickerPartBuilder? swatchesLeading,
     RemixColorPickerLabels labels = const RemixColorPickerLabels(),
     String? semanticLabel,
   }) {
@@ -939,6 +942,9 @@ class ColorPickerStyler extends MixStyler<ColorPickerStyler, ColorPickerSpec>
       showAlpha: showAlpha,
       showInput: showInput,
       swatches: swatches,
+      header: header,
+      details: details,
+      swatchesLeading: swatchesLeading,
       labels: labels,
       semanticLabel: semanticLabel,
     );
