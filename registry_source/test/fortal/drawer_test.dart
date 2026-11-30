@@ -1,5 +1,3 @@
-import 'dart:ui' show AccessibilityFeatures;
-
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -19,7 +17,6 @@ class _Launcher extends StatelessWidget {
   const _Launcher({
     this.side = .right,
     this.description = _description,
-    this.onClose,
     this.style = const DialogStyler.create(),
     this.textDirection = .ltr,
   });
@@ -27,7 +24,6 @@ class _Launcher extends StatelessWidget {
   final FortalDrawerSide side;
   final TextDirection textDirection;
   final String? description;
-  final VoidCallback? onClose;
   final DialogStyler style;
 
   @override
@@ -42,7 +38,7 @@ class _Launcher extends StatelessWidget {
           title: _title,
           description: description,
           side: side,
-          onClose: onClose ?? () => Navigator.of(context).pop(),
+          onClose: () => Navigator.of(context).pop(),
           closeLabel: 'Close drawer',
           style: style,
           child: const Text(_body),
