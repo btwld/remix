@@ -205,4 +205,9 @@ IconButtonStyler _closeButton() => IconButtonStyler()
           .icon(.color(FortalTokens.gray12())),
     )
     .onPressed(IconButtonStyler().scale(.96))
-    .animate(.easeOut(FortalMotion.fast));
+    .animate(
+      const CurveAnimationConfig(
+        duration: FortalMotion.fast,
+        curve: FortalMotion.easeStandard,
+      ),
+    );

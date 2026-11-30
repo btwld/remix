@@ -198,6 +198,24 @@ void main() {
     expect(box.constraints!.minHeight, 28);
     expect(button.icon.spec.size, 16);
   });
+
+  testWidgets('the close button changes colour over 150ms on the standard '
+      'ease', (tester) async {
+    final spec = await _resolve(tester, fortalCalloutStyle());
+    final motion = await _resolveIn(
+      tester,
+      (context) =>
+          (spec.closeButton! as IconButtonStyler).build(context).animation,
+    );
+
+    expect(
+      motion,
+      const CurveAnimationConfig(
+        duration: FortalMotion.fast,
+        curve: FortalMotion.easeStandard,
+      ),
+    );
+  });
 }
 
 Future<T> _resolveIn<T>(
