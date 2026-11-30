@@ -192,6 +192,7 @@ final _families = <_Family>[
   (id: 'link', group: 'Actions', build: link.buildLinkCatalogUseCase),
   (id: 'action_button', group: 'Actions', build: _actionButtonMatrix),
   (id: 'copy_button', group: 'Actions', build: _copyButtonMatrix),
+  (id: 'split_button', group: 'Actions', build: _splitButtonMatrix),
   (
     id: 'breadcrumbs',
     group: 'Actions',
@@ -494,6 +495,19 @@ Widget _copyButtonMatrix(BuildContext context) => CatalogMatrix(
     value: 'npm i remix',
     variant: FortalCopyButtonVariant.values[column],
     iconOnly: row == 1,
+  ),
+);
+
+Widget _splitButtonMatrix(BuildContext context) => CatalogMatrix(
+  columns: labelsOf(FortalSplitButtonVariant.values),
+  rows: const ['enabled', 'disabled'],
+  cellWidth: 220,
+  cell: (row, column) => FortalSplitButton<String>(
+    variant: FortalSplitButtonVariant.values[column],
+    label: 'Deploy',
+    enabled: row == 0,
+    onPressed: () {},
+    items: const [RemixMenuItem(value: 'preview', label: 'Deploy preview')],
   ),
 );
 

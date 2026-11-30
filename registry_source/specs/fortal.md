@@ -693,6 +693,25 @@ the new word rises 3px over 200ms after 40ms while the old one lifts 3px
 over 100ms; the glyph color moves over 150ms. Under the theme's high
 contrast the outline border is gray 10.
 
+## Split button
+
+`FortalSplitButton` joins a `RemixButton` and a `FortalMenu` trigger in one
+pill: a 1px edge around both halves and a 1px hairline between them. The
+`solid` default is gray 12 with gray-1 text, a 14px corner (13px on the
+halves inside the edge), a 40px main half with 16px sides and a 38px
+chevron half behind a hairline of gray 12 mixed 18% toward the page; hover
+mixes the fill 12% toward the page and press or open 20%. `surface` is
+gray 2 inside a gray-7 border (gray 10 under the theme's high contrast),
+fully round, with a 32px main half at least 142px wide, 12px sides and 12px
+text, a 32px chevron half behind a gray-6 hairline, gray-3 hover and gray 3
+mixed 55% toward gray 7 for press and open. Disabled halves show at 52%.
+The pill presses to 0.97 over 100ms with the main half and springs back on
+the 440ms spring; the chevron half never scales. The 16px chevron turns
+over on the 440ms spring while the menu is open. The menu is a `size1`
+`FortalMenu` opened 4px below the chevron half, aligned to its end, 12px
+from the viewport. A changed label rises in and the main half's width
+follows on the snappy spring; a changed icon swaps on the icon motion.
+
 ## Surface
 
 Surface promotes the dashboard's emphasis surfaces into the registry. The card

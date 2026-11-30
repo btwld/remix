@@ -36,7 +36,8 @@ list, `surface`, a `card` at four levels of emphasis, `context_menu`, the
 text into removable tags, `action_button`, a solid `button` that runs an
 async action and shows its pending and done phases in place, and
 `copy_button`, a small `button` that copies a value and confirms it with a
-drawn check.
+drawn check, and `split_button`, a main action and a `menu` of related
+actions joined in one pill.
 Vanilla also provides `range_slider`, which installs
 `slider` and generates a two-bound `<Prefix>RangeSlider`. The `data_table` item
 uses `checkbox`, `icon_button`, and `select` for its controls; `toast` uses `button` and `icon_button` for its

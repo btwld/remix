@@ -10,6 +10,11 @@
   draws itself in the success tone, or an alert mark in the danger tone, and
   the label to "Copied" or "Failed" for 1800ms. Variants `outline` (default)
   and `plain`; `iconOnly` makes it a 32px square.
+- Add `FortalSplitButton`: a main action and a chevron that opens a
+  `FortalMenu`, joined in one pill with a hairline between them. `solid`
+  (default) is a 42px ink pill with a 14px corner; `surface` is a 34px
+  bordered surface pill. The whole pill presses to 0.97 with the main half;
+  the chevron turns over while the menu is open.
 - Add `FortalRating`: outlined stars that fill in the warning tone, with the
   value in words beside them, a faint mark of the committed value under a hover
   preview, and a star-by-star fill sweep. Sizes `size1` to `size3`; needs the

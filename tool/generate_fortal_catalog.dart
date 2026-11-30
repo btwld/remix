@@ -143,6 +143,7 @@ const _unpagedFamilies = {
   'tag_input': 'Actions and inputs',
   'action_button': 'Actions and inputs',
   'copy_button': 'Actions and inputs',
+  'split_button': 'Actions and inputs',
   'surface': 'Layout',
 };
 

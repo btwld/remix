@@ -277,6 +277,15 @@ glyph alone in a 32px square and names it by `label`. It confirms with
 resets after `resetAfter`. `onCopied` runs after each successful copy.
 Localize `label`, `copiedLabel` and `failedLabel`.
 
+## Split button
+
+`remix add split_button` installs `<Prefix>SplitButton<T>`: `label`,
+optional `icon` and `onPressed` for the main half, and `items` with
+`onSelected` for the menu. `variant` is `.solid` (default) or `.surface`.
+Style a destructive row with `fortalMenuItemStyle(size: .size1,
+destructive: true)`. The chevron half is named "<label> more actions";
+pass a localized `menuSemanticLabel`.
+
 ## Surface
 
 `remix add surface` installs `<Prefix>Surface` and `<prefix>SurfaceStyle()`,
