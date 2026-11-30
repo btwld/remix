@@ -742,9 +742,7 @@ class _ConnectorState extends State<_Connector>
     return ClipRRect(
       borderRadius: pill,
       child: ColoredBox(
-        color: (high ? {{typePrefix}}Tokens.gray10 : {{typePrefix}}Tokens.gray7).resolve(
-          context,
-        ),
+        color: _trackColor(context, highContrast: high),
         child: Transform(
           alignment: horizontal
               ? AlignmentDirectional.centerStart
@@ -882,3 +880,12 @@ const _glyphHidden = {{typePrefix}}Visual(
 
 /// Width follows the text at once; only the height springs.
 const _jump = {{typePrefix}}CurveTiming(Duration.zero, Curves.linear);
+
+/// The unfilled connector. Under high contrast it must clear 3:1 against the
+/// page and against the fill at once; in dark only gray 9 does both.
+Color _trackColor(BuildContext context, {required bool highContrast}) {
+  if (!highContrast) return {{typePrefix}}Tokens.gray7.resolve(context);
+  final dark = {{typePrefix}}Theme.maybeOf(context)?.isDark ?? false;
+
+  return (dark ? {{typePrefix}}Tokens.gray9 : {{typePrefix}}Tokens.gray10).resolve(context);
+}

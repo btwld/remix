@@ -546,10 +546,9 @@ void main() {
               )
               .first,
         );
-        expect(
-          contrastRatio((fill.decoration as BoxDecoration).color!, page),
-          greaterThanOrEqualTo(3),
-        );
+        final fillColor = (fill.decoration as BoxDecoration).color!;
+        expect(contrastRatio(fillColor, page), greaterThanOrEqualTo(3));
+        expect(contrastRatio(fillColor, track()), greaterThanOrEqualTo(3));
       });
 
       testWidgets('the error text and stroke hold their ratios in '

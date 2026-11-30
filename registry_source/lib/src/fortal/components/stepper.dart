@@ -742,9 +742,7 @@ class _ConnectorState extends State<_Connector>
     return ClipRRect(
       borderRadius: pill,
       child: ColoredBox(
-        color: (high ? FortalTokens.gray10 : FortalTokens.gray7).resolve(
-          context,
-        ),
+        color: _trackColor(context, highContrast: high),
         child: Transform(
           alignment: horizontal
               ? AlignmentDirectional.centerStart
@@ -882,3 +880,12 @@ const _glyphHidden = FortalVisual(
 
 /// Width follows the text at once; only the height springs.
 const _jump = FortalCurveTiming(Duration.zero, Curves.linear);
+
+/// The unfilled connector. Under high contrast it must clear 3:1 against the
+/// page and against the fill at once; in dark only gray 9 does both.
+Color _trackColor(BuildContext context, {required bool highContrast}) {
+  if (!highContrast) return FortalTokens.gray7.resolve(context);
+  final dark = FortalTheme.maybeOf(context)?.isDark ?? false;
+
+  return (dark ? FortalTokens.gray9 : FortalTokens.gray10).resolve(context);
+}
