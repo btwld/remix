@@ -325,13 +325,17 @@ void main() {
       expect(
         tester
             .widget<Opacity>(
-              find.descendant(
-                of: find.byType(_Group),
-                matching: find.byWidgetPredicate(
-                  (widget) =>
-                      widget is Opacity && widget.alwaysIncludeSemantics,
-                ),
-              ),
+              // The group's own layer is the outermost; each segment's
+              // visual adds one of its own beneath it.
+              find
+                  .descendant(
+                    of: find.byType(_Group),
+                    matching: find.byWidgetPredicate(
+                      (widget) =>
+                          widget is Opacity && widget.alwaysIncludeSemantics,
+                    ),
+                  )
+                  .first,
             )
             .opacity,
         0.52,
