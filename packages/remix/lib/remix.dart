@@ -29,6 +29,7 @@ export 'src/components/number_field/number_field.dart';
 export 'src/components/popover/popover.dart';
 export 'src/components/progress/progress.dart';
 export 'src/components/radio/radio.dart';
+export 'src/components/resizable_panels/resizable_panels.dart';
 export 'src/components/rating/rating.dart';
 export 'src/components/segmented_control/segmented_control.dart';
 export 'src/components/select/select.dart';
