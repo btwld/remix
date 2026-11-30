@@ -3,8 +3,8 @@ part of 'resizable_panels.dart';
 /// Resolved visual values for a [RemixResizablePanels].
 ///
 /// [handle] holds an *unresolved* style. Each handle resolves it in its own
-/// state: hovered, focused, pressed while a pointer holds or drags it, and
-/// disabled, plus the collapsed variant of [ResizableHandleStyler].
+/// state: hovered, focused, pressed while a pointer drags it, and disabled,
+/// plus the collapsed variant of [ResizableHandleStyler].
 @MixableSpec(extraStylerMixins: [RemixBoxStylerMixin])
 class ResizablePanelsSpec with _$ResizablePanelsSpec {
   /// The frame around the panes: background, border, radius, and clip.

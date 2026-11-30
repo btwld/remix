@@ -1,5 +1,6 @@
 import 'dart:ui' show PointerDeviceKind, SemanticsAction;
 
+import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -253,12 +254,17 @@ void main() {
     await tester.pump();
     expect(_lineColor(tester), _lineHover);
 
+    // A press alone is not a drag.
     await gesture.down(tester.getCenter(_lineFinder));
+    await tester.pump();
+    expect(_lineColor(tester), _lineHover);
+
+    await gesture.moveBy(const Offset(10, 0));
     await tester.pump();
     expect(_lineColor(tester), _linePressed);
 
     // Far outside the handle, the drag still owns the pressed look.
-    await gesture.moveBy(const Offset(60, 120));
+    await gesture.moveBy(const Offset(50, 120));
     await tester.pump();
     expect(_lineColor(tester), _linePressed);
     expect(_extents(tester), [260, 140]);
@@ -385,29 +391,47 @@ void main() {
   testWidgets('a spring keeps its velocity when it is retargeted', (
     tester,
   ) async {
-    final spring = SpringAnimationConfig.standard(
+    const description = SpringDescription(
+      mass: 1,
       stiffness: 300,
-      damping: 2 * 17.320508,
+      damping: 34.641016,
     );
+    const lead = 1 / 60;
     await tester.pumpWidget(
       _Harness(
         panels: panels,
-        style: _style(resizeMotion: spring),
+        style: _style(
+          resizeMotion: const SpringAnimationConfig(spring: description),
+        ),
       ),
     );
     await _tabToHandle(tester);
     await _press(tester, LogicalKeyboardKey.arrowRight);
-    await tester.pump(const Duration(milliseconds: 64));
-    final before = _extents(tester)[0];
-    await tester.pump(const Duration(milliseconds: 16));
-    final speed = _extents(tester)[0] - before;
-    expect(speed, greaterThan(1));
+    await tester.pump(const Duration(milliseconds: 80));
+    final first = SpringSimulation(description, 200, 216, 0);
+    expect(
+      _extents(tester)[0],
+      moreOrLessEquals(first.x(lead + 0.08), epsilon: 0.01),
+    );
 
+    // The second spring starts where the first one is, at its speed. One
+    // restarted from rest would trail this by more than a pixel.
     await _press(tester, LogicalKeyboardKey.arrowRight);
-    final retargeted = _extents(tester)[0];
+    final second = SpringSimulation(
+      description,
+      first.x(lead + 0.08),
+      232,
+      first.dx(lead + 0.08),
+    );
+    expect(
+      _extents(tester)[0],
+      moreOrLessEquals(second.x(lead), epsilon: 0.01),
+    );
     await tester.pump(const Duration(milliseconds: 16));
-    // A spring restarted from rest would cover a fraction of a pixel here.
-    expect(_extents(tester)[0] - retargeted, greaterThan(speed * 0.9));
+    expect(
+      _extents(tester)[0],
+      moreOrLessEquals(second.x(lead + 0.016), epsilon: 0.01),
+    );
 
     await tester.pumpAndSettle();
     expect(_extents(tester)[0], moreOrLessEquals(232, epsilon: 0.01));

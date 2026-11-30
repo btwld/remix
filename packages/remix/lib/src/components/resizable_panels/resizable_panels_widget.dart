@@ -289,7 +289,7 @@ class _RemixResizablePanelsState extends State<RemixResizablePanels>
             child: NakedResizablePanels(
               panels: _nakedPanels,
               sizes: _sizes,
-              layoutSizes: reduced ? null : _layoutSizes,
+              layoutSizes: _layoutSizes,
               onSizesChanged: _handleSizesChanged,
               direction: widget.direction,
               handleExtent: handleExtent,
@@ -333,11 +333,12 @@ class _ResizableHandleState extends State<_ResizableHandle> {
     _statesOf(widget.handle),
   );
 
-  // A drag keeps the pressed look even after the pointer leaves the handle.
+  // Pressed means dragged: the look starts with the first movement and
+  // holds after the pointer leaves the handle, until the release.
   static Set<WidgetState> _statesOf(NakedResizableHandleState handle) => {
     if (handle.isHovered) .hovered,
     if (handle.isFocused) .focused,
-    if (handle.isPressed || handle.isDragging) .pressed,
+    if (handle.isDragging) .pressed,
     if (handle.isDisabled) .disabled,
   };
 
