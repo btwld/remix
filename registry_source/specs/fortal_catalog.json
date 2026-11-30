@@ -2138,6 +2138,32 @@
       ]
     },
     {
+      "id": "resizable_panels",
+      "fortalType": "FortalResizablePanels",
+      "enums": {},
+      "defaults": {
+        "highContrast": false,
+        "direction": "Axis.horizontal",
+        "enabled": true
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius"
+      ],
+      "states": [
+        "idle",
+        "hovered",
+        "pressed",
+        "focused",
+        "collapsed",
+        "disabled",
+        "rtl"
+      ],
+      "tests": [
+        "test/fortal/resizable_panels_test.dart"
+      ]
+    },
+    {
       "id": "calendar",
       "fortalType": "FortalCalendar",
       "enums": {},
