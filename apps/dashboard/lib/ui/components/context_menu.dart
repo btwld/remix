@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mix_annotations/mix_annotations.dart';
 import 'package:remix/remix.dart';
@@ -24,7 +25,6 @@ const _disabledOpacity = .45;
 
 const _enterScaleFrom = .96;
 const _exitScaleTo = .98;
-const _scaleDuration = Duration(milliseconds: 200);
 const _rowDuration = Duration(milliseconds: 200);
 const _rowRise = 2.0;
 const _rowStaggerLimit = 4;
@@ -155,13 +155,11 @@ MenuItemStyler uiContextMenuItemStyle({
 double _progress(Duration elapsed, Duration span) =>
     (elapsed.inMicroseconds / span.inMicroseconds).clamp(0.0, 1.0);
 
-/// A critically damped spring that settles in [_scaleDuration], sampled at
-/// [elapsed].
-double _snappy(Duration elapsed) {
-  final omega = 2 * math.pi / (_scaleDuration.inMicroseconds / 1e6);
-  final t = elapsed.inMicroseconds / 1e6;
-  return 1 - (1 + omega * t) * math.exp(-omega * t);
-}
+/// The snappy spring from rest, sampled at [elapsed].
+double _snappy(Duration elapsed) =>
+    _scaleSpring.x(elapsed.inMicroseconds / Duration.microsecondsPerSecond);
+
+final _scaleSpring = SpringSimulation(UiMotion.springSnappy, 0, 1, 0);
 
 Widget _panelMotion(
   BuildContext context,
