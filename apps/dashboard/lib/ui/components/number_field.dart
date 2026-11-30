@@ -21,16 +21,9 @@ enum UiNumberFieldSize {
   size3,
 }
 
-bool _themeHighContrast(BuildContext context) =>
-    UiTheme.maybeOf(context)?.highContrast ?? false;
-
 /// The shell's resting frame: the quiet border, or the control border once the
 /// theme asks for high contrast.
-final _restBorder = ContextToken<Color>(
-  (context) => _themeHighContrast(context)
-      ? UiTokens.controlBorder.resolve(context)
-      : UiTokens.gray7.resolve(context),
-);
+final _restBorder = uiContrastLift(UiTokens.gray7, UiTokens.controlBorder);
 
 final _pressFill = ContextToken<Color>(
   (context) => UiTokens.gray12.resolve(context).withValues(alpha: .1),
@@ -114,7 +107,11 @@ NumberFieldStyler uiNumberFieldStyle({
       .spacing(2)
       .onHovered(
         NumberFieldStyler().container(
-          BoxStyler().border(.all(.color(UiTokens.gray8()))),
+          BoxStyler().border(
+            .all(
+              .color(uiContrastLift(UiTokens.gray8, UiTokens.controlBorder)()),
+            ),
+          ),
         ),
       )
       .onFocused(

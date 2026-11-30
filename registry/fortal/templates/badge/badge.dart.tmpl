@@ -230,7 +230,7 @@ _ToneColors _toneColors({{typePrefix}}BadgeTone tone) {
         amount,
       );
   bool dark(BuildContext context) => {{typePrefix}}Theme.of(context).isDark;
-  bool strong(BuildContext context) => {{typePrefix}}Theme.of(context).highContrast;
+  bool strong(BuildContext context) => {{valuePrefix}}ThemeHighContrast(context);
 
   // Warm tones read lighter at the same ink, so they take more foreground in
   // light mode.

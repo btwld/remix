@@ -80,16 +80,8 @@ final _motion = AnimationConfig.curve(
   curve: FortalMotion.easeStandard,
 );
 
-final _restInk = ContextToken<Color>(
-  (context) => FortalTheme.of(context).highContrast
-      ? FortalTokens.gray11.resolve(context)
-      : FortalTokens.gray10.resolve(context),
-);
-
-BorderSideMix _border() => BorderSideMix(
-  color: FortalTokens.gray7(),
-  width: FortalTokens.borderWidth1(),
-);
+BorderSideMix _border() =>
+    BorderSideMix(color: fortalHairline(), width: FortalTokens.borderWidth1());
 
 SegmentedControlItemStyler _item(_Metrics metrics) {
   final active = SegmentedControlItemStyler()
@@ -105,12 +97,12 @@ SegmentedControlItemStyler _item(_Metrics metrics) {
       .label(
         TextStyler()
             .style(metrics.text.mix())
-            .color(_restInk())
+            .color(fortalMutedInk())
             .fontWeight(FortalTokens.fontWeightMedium())
             .maxLines(1)
             .overflow(TextOverflow.ellipsis),
       )
-      .icon(IconStyler().color(_restInk()).size(metrics.iconSize))
+      .icon(IconStyler().color(fortalMutedInk()).size(metrics.iconSize))
       .onHovered(active)
       .onPressed(active)
       .onSelected(active)

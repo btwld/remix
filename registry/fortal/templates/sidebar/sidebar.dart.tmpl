@@ -51,7 +51,7 @@ SidebarStyler {{valuePrefix}}SidebarStyle({
         FlexBoxStyler(padding: EdgeInsetsGeometryMix.maybeValue(panelPadding))
             .color({{typePrefix}}Tokens.colorPanelSolid())
             .border(
-              .end(.color(_edgeInk()).width({{typePrefix}}Tokens.borderWidth1())),
+              .end(.color({{valuePrefix}}Hairline()).width({{typePrefix}}Tokens.borderWidth1())),
             ),
     content: FlexBoxStyler()
         .spacing({{typePrefix}}Tokens.space2())
@@ -64,7 +64,7 @@ SidebarStyler {{valuePrefix}}SidebarStyle({
           ),
         ),
     footer: BoxStyler().border(
-      .top(.color(_edgeInk()).width({{typePrefix}}Tokens.borderWidth1())),
+      .top(.color({{valuePrefix}}Hairline()).width({{typePrefix}}Tokens.borderWidth1())),
     ),
     sectionLabel: {{valuePrefix}}TextStyle(size: .size1, weight: .medium)
         .color(highContrast ? {{typePrefix}}Tokens.gray12() : {{typePrefix}}Tokens.gray11())
@@ -176,10 +176,4 @@ final _destinationRightPaddingExpanded = ContextToken<double>(
 
 final _destinationRightPaddingCollapsed = ContextToken<double>(
   (context) => _destinationInset(context, collapsed: true, left: false),
-);
-
-final _edgeInk = ContextToken<Color>(
-  (context) => {{typePrefix}}Theme.of(context).highContrast
-      ? {{typePrefix}}Tokens.gray10.resolve(context)
-      : {{typePrefix}}Tokens.gray7.resolve(context),
 );

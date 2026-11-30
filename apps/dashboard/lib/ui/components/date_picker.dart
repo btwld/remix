@@ -154,7 +154,7 @@ class UiDatePicker extends StatelessWidget {
       value == null ? calendarLabels.noDate : calendarLabels.fullDate(value),
     ),
     closeDelay: const Duration(milliseconds: 300),
-    placeholderStyle: ButtonStyler().label(TextStyler().color(_placeholder())),
+    placeholderStyle: ButtonStyler().label(TextStyler().color(uiMutedInk())),
     expandedStyle: _triggerHover,
     buttonStyle: _trigger(context).merge(buttonStyle),
     popoverStyle: uiPopoverStyle()
@@ -211,17 +211,6 @@ final _triggerHover = ButtonStyler()
     .color(UiTokens.gray3())
     .border(.all(.color(_hoverFrame()).width(UiTokens.borderWidth1())));
 
-/// [rest] by default; [lifted] under the theme's high contrast.
-ContextToken<Color> _orHighContrast(ColorToken rest, ColorToken lifted) =>
-    ContextToken<Color>(
-      (context) =>
-          (UiTheme.maybeOf(context)?.highContrast ?? false ? lifted : rest)
-              .resolve(context),
-    );
-
-/// Gray 10 reads at about 4.1:1 on a light field.
-final _placeholder = _orHighContrast(UiTokens.gray10, UiTokens.gray11);
-
 /// Gray 7 and 8 frames sit under 1.5:1 on the field.
-final _frame = _orHighContrast(UiTokens.gray7, UiTokens.controlBorder);
-final _hoverFrame = _orHighContrast(UiTokens.gray8, UiTokens.controlBorder);
+final _frame = uiContrastLift(UiTokens.gray7, UiTokens.controlBorder);
+final _hoverFrame = uiContrastLift(UiTokens.gray8, UiTokens.controlBorder);

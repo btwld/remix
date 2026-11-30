@@ -125,7 +125,7 @@ SelectTriggerStyler _trigger(
 
 /// The trigger's label, placeholder, icons, value roll and focus ring.
 SelectTriggerStyler _triggerBase({required bool highContrast}) {
-  final muted = highContrast ? FortalTokens.gray11() : _mutedContent();
+  final muted = highContrast ? FortalTokens.gray11() : fortalMutedInk();
   TextStyler regular(Color color) => TextStyler(
     style: FortalTokens.text2.mix(),
   ).fontWeight(FortalTokens.fontWeightRegular()).color(color);
@@ -148,12 +148,6 @@ SelectTriggerStyler _triggerBase({required bool highContrast}) {
       )
       .onFocusVisible(.containerEffects(fortalFocusOutline()));
 }
-
-final _mutedContent = ContextToken<Color>(
-  (context) => FortalTheme.maybeOf(context)?.highContrast ?? false
-      ? FortalTokens.gray11.resolve(context)
-      : FortalTokens.gray10.resolve(context),
-);
 
 /// The gap, padding and height of the trigger. A ghost trigger has no height;
 /// it takes its padding and cancels it with a negative margin.
@@ -235,7 +229,7 @@ SelectContentStyler _content() => SelectContentStyler()
     .maxHeight(320)
     .minWidth(remixAnchorWidth())
     .margin(.vertical(FortalTokens.space1()))
-    .border(.color(FortalTokens.gray7()).width(FortalTokens.borderWidth1()))
+    .border(.color(fortalHairline()).width(FortalTokens.borderWidth1()))
     .padding(.horizontal(_panelInset()))
     .padding(.vertical(_panelListInset()))
     .borderRadius(.all(FortalTokens.radius5()))

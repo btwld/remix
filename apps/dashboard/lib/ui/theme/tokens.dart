@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:remix/remix.dart';
 
 import 'theme_scope.dart' show UiTheme;
@@ -703,3 +704,35 @@ abstract final class UiTokens {
     'ui.skeleton.pulse-duration',
   );
 }
+
+/// Whether the nearest [UiTheme] asks for high contrast. False outside one.
+bool uiThemeHighContrast(BuildContext context) =>
+    UiTheme.maybeOf(context)?.highContrast ?? false;
+
+/// [rest], or [lifted] once the theme asks for high contrast. [force] is a
+/// recipe's own `highContrast` flag and picks [lifted] under any theme.
+///
+/// One token per pair, so equal recipes stay equal.
+MixToken<Color> uiContrastLift(
+  MixToken<Color> rest,
+  MixToken<Color> lifted, {
+  bool force = false,
+}) => force
+    ? lifted
+    : _lifts.putIfAbsent(
+        (rest, lifted),
+        () => ContextToken<Color>(
+          (context) =>
+              (uiThemeHighContrast(context) ? lifted : rest).resolve(context),
+        ),
+      );
+
+final _lifts = <(MixToken<Color>, MixToken<Color>), ContextToken<Color>>{};
+
+/// Muted ink for placeholders, captions and resting labels: gray 10, which
+/// reads near 4:1 on the page, or gray 11 under high contrast.
+final uiMutedInk = uiContrastLift(UiTokens.gray10, UiTokens.gray11);
+
+/// The quiet edge of frames, rules and dividers: gray 7, which sits near
+/// 1.2:1 on the page, or gray 10 under high contrast.
+final uiHairline = uiContrastLift(UiTokens.gray7, UiTokens.gray10);

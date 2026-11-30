@@ -111,7 +111,7 @@ ToastStyler fortalToastStyle({
       .borderRadius(.all(metrics.radius))
       .maxWidth(FortalTokens.toastMaxWidth())
       .color(_fill())
-      .border(.all(.color(_frame()).width(FortalTokens.borderWidth1())))
+      .border(.all(.color(fortalHairline()).width(FortalTokens.borderWidth1())))
       .decoration(
         BoxDecorationMix.create(
           boxShadow:
@@ -182,14 +182,6 @@ _metrics(FortalToastSize size) => switch (size) {
   ),
 };
 
-/// The quiet border, or gray 10 (3:1 on the card) under the theme's high
-/// contrast.
-final _frame = ContextToken<Color>(
-  (context) => (FortalTheme.maybeOf(context)?.highContrast ?? false)
-      ? FortalTokens.gray10.resolve(context)
-      : FortalTokens.gray7.resolve(context),
-);
-
 /// The surface mixed 6% toward the page background.
 final _fill = ContextToken<Color>(
   (context) => mixOklabPremultiplied(
@@ -208,11 +200,13 @@ ContextToken<Color> _chipFill(ColorToken tone) => ContextToken<Color>(
 );
 
 ContextToken<Color> _chipBorder(ColorToken tone) => ContextToken<Color>(
-  (context) => mixOklabPremultiplied(
-    FortalTokens.gray7.resolve(context),
-    tone.resolve(context),
-    .24,
-  ),
+  (context) => fortalThemeHighContrast(context)
+      ? tone.resolve(context)
+      : mixOklabPremultiplied(
+          FortalTokens.gray7.resolve(context),
+          tone.resolve(context),
+          .24,
+        ),
 );
 
 /// A round ghost button nudged 2px out and 1px up, so it hugs the corner.

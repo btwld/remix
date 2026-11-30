@@ -43,7 +43,10 @@ ToggleGroupStyler {{valuePrefix}}ToggleGroupStyle({
   bool highContrast = false,
   ToggleGroupStyler style = const ToggleGroupStyler.create(),
 }) {
-  final frame = highContrast ? {{typePrefix}}Tokens.gray8() : {{typePrefix}}Tokens.gray7();
+  final frame = {{valuePrefix}}ContrastLift(
+    highContrast ? {{typePrefix}}Tokens.gray8 : {{typePrefix}}Tokens.gray7,
+    {{typePrefix}}Tokens.gray10,
+  )();
   final rest = highContrast ? {{typePrefix}}Tokens.gray12() : {{typePrefix}}Tokens.gray11();
   final ink = {{typePrefix}}Tokens.gray12();
 
@@ -135,7 +138,7 @@ BoxStyler _indicator({{typePrefix}}ToggleGroupVariant variant) => switch (varian
   .surface =>
     BoxStyler()
         .color({{typePrefix}}Tokens.gray3())
-        .border(BoxBorderMix.all(_side({{typePrefix}}Tokens.gray7())))
+        .border(BoxBorderMix.all(_side({{valuePrefix}}Hairline())))
         .borderRadius(.all(_itemRadius())),
 };
 

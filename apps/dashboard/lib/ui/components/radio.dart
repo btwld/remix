@@ -152,7 +152,7 @@ RadioStyler _copy(UiRadioSize size, bool highContrast) {
       .description(
         TextStyler()
             .style(description.mix())
-            .color(highContrast ? UiTokens.gray11() : _mutedContent()),
+            .color(highContrast ? UiTokens.gray11() : uiMutedInk()),
       )
       .descriptionSpacing(2)
       .onSelected(RadioStyler().label(TextStyler().color(UiTokens.gray12())));
@@ -187,17 +187,6 @@ RadioStyler _card(bool highContrast) {
       )
       .onFocusVisible(RadioStyler().wrap(uiFocusRingModifier()));
 }
-
-/// The control ink at [alpha], one token per pair so equal arguments build
-/// equal styles.
-/// 12px inside the card's 1px frame, which is drawn inset and takes no
-/// layout space.
-/// Gray 10 reads at about 4.1:1 on a light page; high contrast takes gray 11.
-final _mutedContent = ContextToken<Color>(
-  (context) => UiTheme.maybeOf(context)?.highContrast ?? false
-      ? UiTokens.gray11.resolve(context)
-      : UiTokens.gray10.resolve(context),
-);
 
 final _cardInset = ContextToken<double>(
   (c) => UiTokens.space3.resolve(c) + UiTokens.borderWidth1.resolve(c),

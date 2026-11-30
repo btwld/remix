@@ -16,7 +16,7 @@ BadgeStyler fortalKbdStyle(
 }) {
   final base = fortalResolveTextToken(context, size ?? FortalTextSize.size3);
   final fontSize = base.fontSize! * (size == null ? 0.75 : 0.8);
-  final high = FortalTheme.of(context).highContrast;
+  final high = fortalThemeHighContrast(context);
   final letterSpacing = (base.letterSpacing ?? 0) * (size == null ? 1 : 0.8);
 
   // Kbd pins its own weight and line box regardless of the surrounding style,

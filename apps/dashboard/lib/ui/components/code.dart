@@ -43,7 +43,7 @@ BadgeStyler uiCodeStyle(
 }) {
   final base = uiResolveTextToken(context, size ?? UiTextSize.size3);
   final baseFontSize = base.fontSize!;
-  highContrast = highContrast || UiTheme.of(context).highContrast;
+  highContrast = highContrast || uiThemeHighContrast(context);
 
   final decorated = variant != .ghost;
   final fontSize = baseFontSize * (decorated ? 0.95 * 0.95 : 0.95);

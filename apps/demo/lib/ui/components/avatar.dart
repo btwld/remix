@@ -139,7 +139,7 @@ AvatarStyler _soft(bool highContrast) => AvatarStyler()
     .border(
       .all(
         BorderSideMix(
-          color: highContrast ? FortalTokens.gray10() : _hairline(),
+          color: highContrast ? FortalTokens.gray10() : fortalHairline(),
           width: FortalTokens.borderWidth1(),
         ),
       ),
@@ -159,13 +159,6 @@ AvatarStyler _solid(bool highContrast) {
       .labelColor(content)
       .iconColor(content);
 }
-
-/// Gray 7, or gray 10 under the theme's high contrast.
-final _hairline = ContextToken<Color>(
-  (context) => FortalTheme.of(context).highContrast
-      ? FortalTokens.gray10.resolve(context)
-      : FortalTokens.gray7.resolve(context),
-);
 
 /// [value] pixels at the theme's scaling. One token per value, so equal
 /// recipes stay equal.
@@ -256,7 +249,7 @@ double _endSign(BuildContext context) =>
 
 /// The status hairline: gray 7 at 70%, or gray 10 under high contrast.
 final _dotHairline = ContextToken<Color>(
-  (context) => FortalTheme.of(context).highContrast
+  (context) => fortalThemeHighContrast(context)
       ? FortalTokens.gray10.resolve(context)
       : FortalTokens.gray7.resolve(context).withValues(alpha: 0.7),
 );

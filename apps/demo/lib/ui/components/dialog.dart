@@ -99,7 +99,7 @@ DialogStyler fortalDialogStyle({
       .closeButton(_closeButton())
       .width(FortalTokens.dialogMaxWidth())
       .borderRadius(.all(FortalTokens.radius7()))
-      .border(.all(.color(_frame()).width(FortalTokens.borderWidth1())))
+      .border(.all(.color(fortalHairline()).width(FortalTokens.borderWidth1())))
       .color(FortalTokens.colorPanelSolid())
       .decoration(
         BoxDecorationMix.create(boxShadow: FortalTokens.shadow5.mix()),
@@ -127,7 +127,11 @@ DialogStyler _withHeader(double padding) => DialogStyler()
           .crossAxisAlignment(.start)
           .spacing(FortalTokens.space18())
           .padding(.all(padding))
-          .border(.bottom(.color(_frame()).width(FortalTokens.borderWidth1())))
+          .border(
+            .bottom(
+              .color(fortalHairline()).width(FortalTokens.borderWidth1()),
+            ),
+          )
           .wrap(_publishHeadingWidth(padding)),
     )
     .body(BoxStyler().padding(.fromLTRB(padding, padding, padding, 0)))
@@ -137,14 +141,6 @@ DialogStyler _withHeader(double padding) => DialogStyler()
           .padding(.fromLTRB(padding, padding, padding, 0)),
     )
     .padding(.fromLTRB(0, 0, 0, padding));
-
-/// The quiet border, or gray 10 (3:1 on the panel) under the theme's high
-/// contrast.
-final _frame = ContextToken<Color>(
-  (context) => (FortalTheme.maybeOf(context)?.highContrast ?? false)
-      ? FortalTokens.gray10.resolve(context)
-      : FortalTokens.gray7.resolve(context),
-);
 
 /// Remix lays a heading without a close button out as the only child of the
 /// header row, which gives it unbounded width. The header publishes the
@@ -257,7 +253,7 @@ IconButtonStyler _closeButton() => IconButtonStyler()
     .size(32, 32)
     .alignment(.center)
     .borderRadius(.all(FortalTokens.radius4()))
-    .border(.all(.color(_frame()).width(FortalTokens.borderWidth1())))
+    .border(.all(.color(fortalHairline()).width(FortalTokens.borderWidth1())))
     .color(_closeFill())
     .icon(IconStyler().size(FortalTokens.space4()).color(FortalTokens.gray11()))
     .wrap(.transform(transform: Matrix4.translationValues(0, -4, 0)))

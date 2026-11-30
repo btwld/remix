@@ -85,7 +85,7 @@ CalendarStyler fortalCalendarStyle({
           .style(FortalTokens.text1.mix())
           .fontWeight(FortalTokens.fontWeightMedium())
           .height(2)
-          .color(_mutedContent()),
+          .color(fortalMutedInk()),
     )
     .onDisabled(CalendarStyler().wrap(.opacity(0.5)))
     .day(fortalCalendarDayStyle())
@@ -151,23 +151,9 @@ final fortalCalendarSwatchInk = ContextToken<Color>((context) {
   return ratio(black, disc) > ratio(white, disc) ? black : white;
 });
 
-bool _highContrast(BuildContext context) =>
-    FortalTheme.maybeOf(context)?.highContrast ?? false;
-
-/// Gray 10 reads at about 4.1:1 on a light page; high contrast takes gray 11.
-final _mutedContent = ContextToken<Color>(
-  (context) => _highContrast(context)
-      ? FortalTokens.gray11.resolve(context)
-      : FortalTokens.gray10.resolve(context),
-);
-
 /// The selection disc. Accent 9 of amber, green and orange falls under 3:1 on
 /// the page, so high contrast takes accent 12.
-final _disc = ContextToken<Color>(
-  (context) => _highContrast(context)
-      ? FortalTokens.accent12.resolve(context)
-      : FortalTokens.accent9.resolve(context),
-);
+final _disc = fortalContrastLift(FortalTokens.accent9, FortalTokens.accent12);
 
 /// Muted text at 42%, for days that cannot be chosen.
 final _mutedDay = ContextToken<Color>(
@@ -369,7 +355,7 @@ class _CalendarFooter extends StatelessWidget {
                 status,
                 style: TextStyler()
                     .style(FortalTokens.text1.mix())
-                    .color(_mutedContent())
+                    .color(fortalMutedInk())
                     .maxLines(1)
                     .overflow(TextOverflow.ellipsis),
               ),

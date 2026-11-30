@@ -161,13 +161,7 @@ SwitchStyler _soft(bool highContrast) {
 
 /// The control ink, or the accent's strong tone under the theme's high
 /// contrast, where the ink is too light on its own tint.
-final _softThumb = ContextToken<Color>(
-  (c) =>
-      (UiTheme.of(c).highContrast
-              ? UiTokens.accentContent
-              : UiTokens.accentTrack)
-          .resolve(c),
-);
+final _softThumb = uiContrastLift(UiTokens.accentTrack, UiTokens.accentContent);
 
 /// The on track of the soft switch: the control ink at 10%.
 final _softTrack = {

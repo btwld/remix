@@ -250,17 +250,12 @@ final _triggerHover = ButtonStyler()
     .color(_hoverFill())
     .border(.all(.color(_hoverFrame()).width({{typePrefix}}Tokens.borderWidth1())));
 
-/// [rest] by default; [lifted] under the theme's high contrast.
-ContextToken<Color> _orHighContrast(ColorToken rest, ColorToken lifted) =>
-    ContextToken<Color>(
-      (context) =>
-          ({{typePrefix}}Theme.maybeOf(context)?.highContrast ?? false ? lifted : rest)
-              .resolve(context),
-    );
-
 /// Gray 7 and 8 frames sit under 1.5:1 on the field.
-final _frame = _orHighContrast({{typePrefix}}Tokens.gray7, {{typePrefix}}Tokens.controlBorder);
-final _hoverFrame = _orHighContrast(
+final _frame = {{valuePrefix}}ContrastLift(
+  {{typePrefix}}Tokens.gray7,
+  {{typePrefix}}Tokens.controlBorder,
+);
+final _hoverFrame = {{valuePrefix}}ContrastLift(
   {{typePrefix}}Tokens.gray8,
   {{typePrefix}}Tokens.controlBorder,
 );

@@ -302,7 +302,7 @@ AvatarStyler _ring({required bool hovered, required bool highContrast}) =>
                 ? UiTokens.gray10()
                 : hovered
                 ? UiTokens.gray8()
-                : _groupHairline(),
+                : uiHairline(),
             spreadRadius: UiTokens.borderWidth1(),
           ),
         )
@@ -313,13 +313,6 @@ AvatarStyler _ring({required bool hovered, required bool highContrast}) =>
           ),
         );
 
-/// Gray 7, or gray 10 under the theme's high contrast.
-final _groupHairline = ContextToken<Color>(
-  (context) => UiTheme.of(context).highContrast
-      ? UiTokens.gray10.resolve(context)
-      : UiTokens.gray7.resolve(context),
-);
-
 /// The `+N` counter: secondary gray figures of one width, ink under high
 /// contrast.
 AvatarStyler _counter(bool highContrast) => AvatarStyler()
@@ -327,11 +320,7 @@ AvatarStyler _counter(bool highContrast) => AvatarStyler()
     .label(TextStyler().fontFeatures(const [FontFeature.tabularFigures()]));
 
 /// Gray 11, or gray 12 under the theme's high contrast.
-final _counterInk = ContextToken<Color>(
-  (context) => UiTheme.of(context).highContrast
-      ? UiTokens.gray12.resolve(context)
-      : UiTokens.gray11.resolve(context),
-);
+final _counterInk = uiContrastLift(UiTokens.gray11, UiTokens.gray12);
 
 /// A member's own accent tint over the neutral soft avatar.
 AvatarStyler _accentTint(bool highContrast) => AvatarStyler()

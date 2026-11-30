@@ -51,9 +51,7 @@ ComboboxStyler fortalComboboxStyle({
             .color(FortalTokens.colorPanelSolid())
             .padding(.all(_panelInset()))
             .border(
-              .all(
-                .color(FortalTokens.gray7()).width(FortalTokens.borderWidth1()),
-              ),
+              .all(.color(fortalHairline()).width(FortalTokens.borderWidth1())),
             )
             .decoration(
               BoxDecorationMix.create(boxShadow: FortalTokens.shadow5.mix()),

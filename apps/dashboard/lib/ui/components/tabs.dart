@@ -211,7 +211,7 @@ TabStyler uiTabStyle({
       iconSize: UiTokens.space4(),
     ),
   };
-  final restInk = highContrast ? UiTokens.gray11() : _restInk();
+  final restInk = highContrast ? UiTokens.gray11() : uiMutedInk();
   final selectedInk = highContrast ? UiTokens.accent12() : _selectedInk();
 
   return TabStyler()
@@ -254,26 +254,10 @@ TabStyler uiTabStyle({
 
 const _disabledOpacity = 0.5;
 
-final _restInk = ContextToken<Color>(
-  (context) => UiTheme.of(context).highContrast
-      ? UiTokens.gray11.resolve(context)
-      : UiTokens.gray10.resolve(context),
-);
-
-final _selectedInk = ContextToken<Color>(
-  (context) => UiTheme.of(context).highContrast
-      ? UiTokens.accent12.resolve(context)
-      : UiTokens.accent11.resolve(context),
-);
-
-final _edgeInk = ContextToken<Color>(
-  (context) => UiTheme.of(context).highContrast
-      ? UiTokens.gray10.resolve(context)
-      : UiTokens.gray7.resolve(context),
-);
+final _selectedInk = uiContrastLift(UiTokens.accent11, UiTokens.accent12);
 
 BorderSideMix _edge() =>
-    BorderSideMix(color: _edgeInk(), width: UiTokens.borderWidth1());
+    BorderSideMix(color: uiHairline(), width: UiTokens.borderWidth1());
 
 /// The bar's corner less the 3px between its border and the pill's.
 final _pillRadius = ContextToken<Radius>(

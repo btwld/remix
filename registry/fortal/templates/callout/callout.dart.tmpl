@@ -53,20 +53,6 @@ enum {{typePrefix}}CalloutIntent {
   error,
 }
 
-bool _themeHighContrast(BuildContext context) =>
-    {{typePrefix}}Theme.maybeOf(context)?.highContrast ?? false;
-
-/// Picks [contrast] when the recipe flag or the theme asks for high contrast.
-ContextToken<Color> _lift(
-  bool highContrast,
-  MixToken<Color> rest,
-  MixToken<Color> contrast,
-) => ContextToken<Color>(
-  (context) => highContrast || _themeHighContrast(context)
-      ? contrast.resolve(context)
-      : rest.resolve(context),
-);
-
 /// The Fortal Callout recipe.
 ///
 /// The default is a resting card: a 13px medium title over 12px secondary
@@ -163,25 +149,45 @@ CalloutStyler _intent({{typePrefix}}CalloutIntent intent, bool highContrast) {
   return CalloutStyler(
     icon: IconStyler()
         .icon(glyph)
-        .color(_lift(highContrast, color, {{typePrefix}}Tokens.gray12)()),
+        .color(
+          {{valuePrefix}}ContrastLift(color, {{typePrefix}}Tokens.gray12, force: highContrast)(),
+        ),
   );
 }
 
 /// The title takes the foreground; the text below it the secondary gray.
 CalloutStyler _text(bool highContrast) => CalloutStyler(
   title: .color({{typePrefix}}Tokens.gray12()),
-  text: .color(_lift(highContrast, {{typePrefix}}Tokens.gray11, {{typePrefix}}Tokens.gray12)()),
+  text: .color(
+    {{valuePrefix}}ContrastLift(
+      {{typePrefix}}Tokens.gray11,
+      {{typePrefix}}Tokens.gray12,
+      force: highContrast,
+    )(),
+  ),
 );
 
 CalloutStyler _surface(bool highContrast) => CalloutStyler()
     .color({{typePrefix}}Tokens.colorSurface())
     .border(
-      .color(_lift(highContrast, {{typePrefix}}Tokens.gray7, {{typePrefix}}Tokens.gray10)()),
+      .color(
+        {{valuePrefix}}ContrastLift(
+          {{typePrefix}}Tokens.gray7,
+          {{typePrefix}}Tokens.gray10,
+          force: highContrast,
+        )(),
+      ),
     )
     .decoration(BoxDecorationMix.create(boxShadow: {{typePrefix}}Tokens.shadow1.mix()));
 
 CalloutStyler _outline(bool highContrast) => CalloutStyler().border(
-  .color(_lift(highContrast, {{typePrefix}}Tokens.gray8, {{typePrefix}}Tokens.gray10)()),
+  .color(
+    {{valuePrefix}}ContrastLift(
+      {{typePrefix}}Tokens.gray8,
+      {{typePrefix}}Tokens.gray10,
+      force: highContrast,
+    )(),
+  ),
 );
 
 /// A 28px round ghost button pulled 5px up and 6px out, so its glyph centers

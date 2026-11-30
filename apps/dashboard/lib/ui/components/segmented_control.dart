@@ -80,14 +80,8 @@ final _motion = AnimationConfig.curve(
   curve: UiMotion.easeStandard,
 );
 
-final _restInk = ContextToken<Color>(
-  (context) => UiTheme.of(context).highContrast
-      ? UiTokens.gray11.resolve(context)
-      : UiTokens.gray10.resolve(context),
-);
-
 BorderSideMix _border() =>
-    BorderSideMix(color: UiTokens.gray7(), width: UiTokens.borderWidth1());
+    BorderSideMix(color: uiHairline(), width: UiTokens.borderWidth1());
 
 SegmentedControlItemStyler _item(_Metrics metrics) {
   final active = SegmentedControlItemStyler()
@@ -103,12 +97,12 @@ SegmentedControlItemStyler _item(_Metrics metrics) {
       .label(
         TextStyler()
             .style(metrics.text.mix())
-            .color(_restInk())
+            .color(uiMutedInk())
             .fontWeight(UiTokens.fontWeightMedium())
             .maxLines(1)
             .overflow(TextOverflow.ellipsis),
       )
-      .icon(IconStyler().color(_restInk()).size(metrics.iconSize))
+      .icon(IconStyler().color(uiMutedInk()).size(metrics.iconSize))
       .onHovered(active)
       .onPressed(active)
       .onSelected(active)

@@ -50,7 +50,7 @@ SidebarStyler uiSidebarStyle({
     container:
         FlexBoxStyler(padding: EdgeInsetsGeometryMix.maybeValue(panelPadding))
             .color(UiTokens.colorPanelSolid())
-            .border(.end(.color(_edgeInk()).width(UiTokens.borderWidth1()))),
+            .border(.end(.color(uiHairline()).width(UiTokens.borderWidth1()))),
     content: FlexBoxStyler()
         .spacing(UiTokens.space2())
         .padding(
@@ -62,7 +62,7 @@ SidebarStyler uiSidebarStyle({
           ),
         ),
     footer: BoxStyler().border(
-      .top(.color(_edgeInk()).width(UiTokens.borderWidth1())),
+      .top(.color(uiHairline()).width(UiTokens.borderWidth1())),
     ),
     sectionLabel: uiTextStyle(size: .size1, weight: .medium)
         .color(highContrast ? UiTokens.gray12() : UiTokens.gray11())
@@ -170,10 +170,4 @@ final _destinationRightPaddingExpanded = ContextToken<double>(
 
 final _destinationRightPaddingCollapsed = ContextToken<double>(
   (context) => _destinationInset(context, collapsed: true, left: false),
-);
-
-final _edgeInk = ContextToken<Color>(
-  (context) => UiTheme.of(context).highContrast
-      ? UiTokens.gray10.resolve(context)
-      : UiTokens.gray7.resolve(context),
 );

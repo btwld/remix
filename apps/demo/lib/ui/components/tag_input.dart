@@ -39,7 +39,10 @@ TagInputStyler fortalTagInputStyle({
   bool highContrast = false,
   TagInputStyler style = const TagInputStyler.create(),
 }) {
-  final edge = highContrast ? FortalTokens.gray8() : FortalTokens.gray7();
+  final edge = fortalContrastLift(
+    highContrast ? FortalTokens.gray8 : FortalTokens.gray7,
+    FortalTokens.controlBorder,
+  )();
   final text = FortalTokens.text2.mix();
 
   return TagInputStyler()
@@ -51,9 +54,7 @@ TagInputStyler fortalTagInputStyle({
             .color(FortalTokens.gray12()),
       )
       .helperText(
-        TextStyler()
-            .style(FortalTokens.text1.mix())
-            .color(FortalTokens.gray10()),
+        TextStyler().style(FortalTokens.text1.mix()).color(fortalMutedInk()),
       )
       .padding(.all(_shellPadding))
       .borderRadius(.all(FortalTokens.radius4()))
@@ -69,11 +70,22 @@ TagInputStyler fortalTagInputStyle({
             .alignment(.centerLeft),
       )
       .text(TextStyler().style(text).color(FortalTokens.gray12()))
-      .hintText(TextStyler().style(text).color(FortalTokens.gray10()))
+      .hintText(TextStyler().style(text).color(fortalMutedInk()))
       .cursorColor(FortalTokens.gray12())
       .cursorWidth(_cursorWidth)
       .tag(fortalTagInputTagStyle(highContrast: highContrast))
-      .onHovered(TagInputStyler().border(.all(.color(FortalTokens.gray8()))))
+      .onHovered(
+        TagInputStyler().border(
+          .all(
+            .color(
+              fortalContrastLift(
+                FortalTokens.gray8,
+                FortalTokens.controlBorder,
+              )(),
+            ),
+          ),
+        ),
+      )
       .onFocused(TagInputStyler().border(.all(.color(FortalTokens.gray12()))))
       .variant(
         ContextVariant.widgetState(.error),
@@ -100,7 +112,10 @@ TagInputStyler fortalTagInputStyle({
 
 /// The style every tag of [fortalTagInputStyle] resolves in its own state.
 TagInputTagStyler fortalTagInputTagStyle({bool highContrast = false}) {
-  final edge = highContrast ? FortalTokens.gray8() : FortalTokens.gray7();
+  final edge = fortalContrastLift(
+    highContrast ? FortalTokens.gray8 : FortalTokens.gray7,
+    FortalTokens.gray10,
+  )();
   final pill = BorderRadiusMix.all(_pill);
 
   return TagInputTagStyler()

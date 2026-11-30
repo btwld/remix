@@ -22,15 +22,9 @@ AppBarStyler uiAppBarStyle({
   container: BoxStyler().color(UiTokens.colorPanelSolid()),
   toolbar: BoxStyler()
       .padding(.horizontal(UiTokens.space4()))
-      .border(.bottom(.color(_ruleInk()).width(UiTokens.borderWidth1()))),
+      .border(.bottom(.color(uiHairline()).width(UiTokens.borderWidth1()))),
   title: uiTextStyle(size: .size4, weight: .medium),
   actions: FlexBoxStyler().spacing(UiTokens.space3()),
   toolbarHeight: UiTokens.space9(),
   spacing: UiTokens.space3(),
 ).merge(style);
-
-final _ruleInk = ContextToken<Color>(
-  (context) => UiTheme.of(context).highContrast
-      ? UiTokens.gray10.resolve(context)
-      : UiTokens.gray7.resolve(context),
-);

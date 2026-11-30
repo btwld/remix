@@ -43,7 +43,10 @@ ToggleGroupStyler uiToggleGroupStyle({
   bool highContrast = false,
   ToggleGroupStyler style = const ToggleGroupStyler.create(),
 }) {
-  final frame = highContrast ? UiTokens.gray8() : UiTokens.gray7();
+  final frame = uiContrastLift(
+    highContrast ? UiTokens.gray8 : UiTokens.gray7,
+    UiTokens.gray10,
+  )();
   final rest = highContrast ? UiTokens.gray12() : UiTokens.gray11();
   final ink = UiTokens.gray12();
 
@@ -135,7 +138,7 @@ BoxStyler _indicator(UiToggleGroupVariant variant) => switch (variant) {
   .surface =>
     BoxStyler()
         .color(UiTokens.gray3())
-        .border(BoxBorderMix.all(_side(UiTokens.gray7())))
+        .border(BoxBorderMix.all(_side(uiHairline())))
         .borderRadius(.all(_itemRadius())),
 };
 

@@ -133,13 +133,13 @@ TextFieldStyler _base() =>
               .color(FortalTokens.gray12())
               .fontWeight(FortalTokens.fontWeightMedium())
               .wrap(.padding(.only(bottom: FortalTokens.space2()))),
-          helperText: _message(_mutedContent()),
+          helperText: _message(fortalMutedInk()),
           errorText: _message(FortalTokens.error11()),
           text: TextStyler(
             style: FortalTokens.textField.mix(),
           ).color(FortalTokens.gray12()).selectionColor(FortalTokens.focusA5()),
           hintText: TextStyler(style: FortalTokens.textField.mix())
-              .color(_mutedContent())
+              .color(fortalMutedInk())
               .textHeightBehavior(
                 TextHeightBehaviorMix()
                     .applyHeightToFirstAscent(false)
@@ -157,7 +157,7 @@ TextFieldStyler _base() =>
           ),
         )
         .layout(FlexBoxStyler().spacing(0))
-        .wrap(.iconTheme(color: _mutedContent(), size: FortalTokens.space4()))
+        .wrap(.iconTheme(color: fortalMutedInk(), size: FortalTokens.space4()))
         .onFocused(.containerEffects(_highContrastFocusOutline()));
 
 /// A helper or error row: 12px text with the row's gap above it.
@@ -268,23 +268,12 @@ TextFieldStyler _frame(Color color) => TextFieldStyler()
       RemixBoxEffectsMix.overContent(fortalInsetSurface(strokes: [color])),
     );
 
-bool _themeHighContrast(BuildContext context) =>
-    FortalTheme.maybeOf(context)?.highContrast ?? false;
-
 /// A soft field shows no frame at rest, or the control border once the theme
 /// asks for high contrast so an unlabelled field can still be found.
 final _softFrame = ContextToken<Color>(
-  (context) => _themeHighContrast(context)
+  (context) => fortalThemeHighContrast(context)
       ? FortalTokens.controlBorder.resolve(context)
       : FortalTokens.gray3.resolve(context).withValues(alpha: 0),
-);
-
-/// Hint, helper and icon content: gray 10, or gray 11 once the theme asks for
-/// high contrast so it reads at 4.5:1.
-final _mutedContent = ContextToken<Color>(
-  (context) => _themeHighContrast(context)
-      ? FortalTokens.gray11.resolve(context)
-      : FortalTokens.gray10.resolve(context),
 );
 
 /// The focus ring, drawn only under the theme's high contrast switch.
@@ -293,7 +282,7 @@ RemixBoxEffectsMix _highContrastFocusOutline() => fortalFocusOutline().merge(
 );
 
 final _focusRingColor = ContextToken<Color>(
-  (context) => _themeHighContrast(context)
+  (context) => fortalThemeHighContrast(context)
       ? FortalTokens.focus8.resolve(context)
       : FortalTokens.focus8.resolve(context).withValues(alpha: 0),
 );

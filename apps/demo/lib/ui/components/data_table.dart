@@ -75,7 +75,7 @@ DataTableStyler _base(_Scale metrics) => DataTableStyler()
     .headerLabel(
       TextStyler(style: metrics.text.mix())
           .fontWeight(FortalTokens.fontWeightMedium())
-          .color(_mutedInk())
+          .color(fortalMutedInk())
           // A sortable header under the pointer or keyboard focus darkens.
           .onHovered(TextStyler().color(FortalTokens.gray12()))
           .onFocused(TextStyler().color(FortalTokens.gray12()))
@@ -84,7 +84,7 @@ DataTableStyler _base(_Scale metrics) => DataTableStyler()
     .footerLabel(
       TextStyler(
         style: FortalTokens.text2.mix(),
-      ).fontWeight(FortalTokens.fontWeightRegular()).color(_mutedInk()),
+      ).fontWeight(FortalTokens.fontWeightRegular()).color(fortalMutedInk()),
     )
     .headerCell(
       _cell(metrics)
@@ -117,7 +117,7 @@ DataTableStyler _base(_Scale metrics) => DataTableStyler()
     )
     // The rule takes its own pixel below the label row instead of covering it.
     .headerRow(
-      _rule(_headerRule()).padding(.bottom(FortalTokens.borderWidth1())),
+      _rule(fortalHairline()).padding(.bottom(FortalTokens.borderWidth1())),
     )
     .bodyRow(
       _rule(_bodyRule())
@@ -196,7 +196,7 @@ FlexBoxStyler _footer() => FlexBoxStyler()
       BoxDecorationMix(
         border: BoxBorderMix.top(
           BorderSideMix(
-            color: _headerRule(),
+            color: fortalHairline(),
             width: FortalTokens.borderWidth1(),
           ),
         ),
@@ -207,7 +207,7 @@ DataTableStyler _surface() => DataTableStyler()
     .container(
       fortalSurfaceFrame(
         fillColor: FortalTokens.colorSurface(),
-        borderColor: _headerRule(),
+        borderColor: fortalHairline(),
         borderWidth: FortalTokens.borderWidth1(),
         radius: FortalTokens.radius4(),
       ),
@@ -230,33 +230,16 @@ const _standard = CurveAnimationConfig(
 
 const _turn = SpringAnimationConfig(spring: FortalMotion.springSnappy);
 
-bool _strong(BuildContext context) => FortalTheme.of(context).highContrast;
-
-/// Header labels and the footer: gray 10, or gray 11 under high contrast.
-final _mutedInk = ContextToken<Color>(
-  (context) => (_strong(context) ? FortalTokens.gray11 : FortalTokens.gray10)
-      .resolve(context),
-);
-
 /// The faint arrow of a hovered header: gray 10 at 60%, or gray 11 under high
 /// contrast.
 final _hintInk = ContextToken<Color>(
-  (context) => _strong(context)
+  (context) => fortalThemeHighContrast(context)
       ? FortalTokens.gray11.resolve(context)
       : FortalTokens.gray10.resolve(context).withValues(alpha: 0.6),
 );
 
-/// The frame and header rule: gray 7, or gray 10 under high contrast.
-final _headerRule = ContextToken<Color>(
-  (context) => (_strong(context) ? FortalTokens.gray10 : FortalTokens.gray7)
-      .resolve(context),
-);
-
 /// The rule between rows: gray 6, or gray 10 under high contrast.
-final _bodyRule = ContextToken<Color>(
-  (context) => (_strong(context) ? FortalTokens.gray10 : FortalTokens.gray6)
-      .resolve(context),
-);
+final _bodyRule = fortalContrastLift(FortalTokens.gray6, FortalTokens.gray10);
 
 /// The sorted column's tint: the foreground at the alpha that lays gray 3
 /// over the surface, so row hover and selection still show through it.
@@ -543,7 +526,7 @@ class FortalDataTableSelectionFooter extends StatelessWidget {
             BoxDecorationMix(
               border: BoxBorderMix.top(
                 BorderSideMix(
-                  color: _headerRule(),
+                  color: fortalHairline(),
                   width: FortalTokens.borderWidth1(),
                 ),
               ),

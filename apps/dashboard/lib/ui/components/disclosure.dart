@@ -178,17 +178,7 @@ final _height3 = ContextToken<double>(
       UiTokens.space6.resolve(context),
 );
 
-final _accentInk = ContextToken<Color>(
-  (context) => UiTheme.of(context).highContrast
-      ? UiTokens.accent12.resolve(context)
-      : UiTokens.accent11.resolve(context),
-);
-
-final _ruleInk = ContextToken<Color>(
-  (context) => UiTheme.of(context).highContrast
-      ? UiTokens.gray10.resolve(context)
-      : UiTokens.gray7.resolve(context),
-);
+final _accentInk = uiContrastLift(UiTokens.accent11, UiTokens.accent12);
 
 BorderSideMix _rule() =>
-    BorderSideMix(color: _ruleInk(), width: UiTokens.borderWidth1());
+    BorderSideMix(color: uiHairline(), width: UiTokens.borderWidth1());

@@ -246,17 +246,9 @@ final _triggerHover = ButtonStyler()
     .color(_hoverFill())
     .border(.all(.color(_hoverFrame()).width(UiTokens.borderWidth1())));
 
-/// [rest] by default; [lifted] under the theme's high contrast.
-ContextToken<Color> _orHighContrast(ColorToken rest, ColorToken lifted) =>
-    ContextToken<Color>(
-      (context) =>
-          (UiTheme.maybeOf(context)?.highContrast ?? false ? lifted : rest)
-              .resolve(context),
-    );
-
 /// Gray 7 and 8 frames sit under 1.5:1 on the field.
-final _frame = _orHighContrast(UiTokens.gray7, UiTokens.controlBorder);
-final _hoverFrame = _orHighContrast(UiTokens.gray8, UiTokens.controlBorder);
+final _frame = uiContrastLift(UiTokens.gray7, UiTokens.controlBorder);
+final _hoverFrame = uiContrastLift(UiTokens.gray8, UiTokens.controlBorder);
 
 /// The foreground mixed 3% into the raised surface.
 final _hoverFill = ContextToken<Color>(
