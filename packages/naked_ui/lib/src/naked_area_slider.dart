@@ -21,6 +21,45 @@ typedef NakedAreaSliderVerticalActionLabels = ({
   String decrease,
 });
 
+/// Marks the painted area whose bounds map pointer positions to values.
+///
+/// Place one inside [NakedAreaSlider.builder] when the painted area is inset
+/// from the full hit target, for example by a margin, padding or border.
+/// Without a marker, input uses the area slider's full bounds. This widget
+/// adds no padding, painting, or gesture handling.
+class NakedAreaSliderTrack extends StatelessWidget {
+  /// Creates a geometry marker around the painted area.
+  const NakedAreaSliderTrack({super.key, required this.child});
+
+  /// The painted area, including its complete value span on both axes.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<_NakedAreaSliderTrackScope>();
+    assert(
+      scope != null,
+      'NakedAreaSliderTrack must be inside NakedAreaSlider',
+    );
+
+    return KeyedSubtree(key: scope!.trackKey, child: child);
+  }
+}
+
+class _NakedAreaSliderTrackScope extends InheritedWidget {
+  const _NakedAreaSliderTrackScope({
+    required this.trackKey,
+    required super.child,
+  });
+
+  final GlobalKey trackKey;
+
+  @override
+  bool updateShouldNotify(_NakedAreaSliderTrackScope oldWidget) =>
+      trackKey != oldWidget.trackKey;
+}
+
 /// Immutable view passed to [NakedAreaSlider.builder].
 class NakedAreaSliderState extends NakedState {
   /// Creates an immutable snapshot of area slider state.
@@ -72,7 +111,9 @@ class NakedAreaSliderState extends NakedState {
 /// such as saturation and brightness, at the call site.
 ///
 /// A pointer sets the value where it lands and keeps setting it while it
-/// moves; the area claims every drag that starts inside it. The area is one
+/// moves; the area claims every drag that starts inside it. Positions map
+/// across the widget's full bounds, or across a [NakedAreaSliderTrack] placed
+/// in the builder when the painted area is inset. The area is one
 /// focus stop. Arrow keys move one [step] per axis, Shift with an arrow key
 /// and Page Up or Page Down move one [largeStep], and Home and End move to the
 /// start and end of the horizontal axis. Right-to-left text mirrors the
@@ -196,6 +237,7 @@ class NakedAreaSlider extends StatefulWidget {
 
 class _NakedAreaSliderState extends State<NakedAreaSlider>
     with WidgetStatesMixin<NakedAreaSlider>, FocusNodeMixin<NakedAreaSlider> {
+  final _trackKey = GlobalKey();
   bool _isDragging = false;
   late Offset _workingValue;
   Offset? _lastRequestedValue;
@@ -245,12 +287,16 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
   }
 
   Offset? _valueForPosition(Offset localPosition) {
-    final box = context.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize || box.size.isEmpty) return null;
-    final x = localPosition.dx / box.size.width;
+    final areaBox = context.findRenderObject() as RenderBox?;
+    if (areaBox == null || !areaBox.hasSize) return null;
+    final track = _trackKey.currentContext?.findRenderObject() as RenderBox?;
+    final box = track != null && track.hasSize ? track : areaBox;
+    if (box.size.isEmpty) return null;
+    final position = box.globalToLocal(areaBox.localToGlobal(localPosition));
+    final x = position.dx / box.size.width;
 
     return _clamp(
-      Offset(_isRtl ? 1 - x : x, 1 - localPosition.dy / box.size.height),
+      Offset(_isRtl ? 1 - x : x, 1 - position.dy / box.size.height),
     );
   }
 
@@ -445,6 +491,7 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
       child: result,
     );
     result = NakedStateScope<NakedAreaSliderState>(value: state, child: result);
+    result = _NakedAreaSliderTrackScope(trackKey: _trackKey, child: result);
     if (widget.excludeSemantics) result = ExcludeSemantics(child: result);
 
     return MouseRegion(

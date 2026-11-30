@@ -74,6 +74,10 @@ class _SaturationBrightnessState extends State<SaturationBrightness> {
 - `state.thumbAlignment` places a thumb with `Align`. The thumb's center
   reaches the edges of the area, so half of it overhangs at the extremes
   unless you pad the area.
+- Positions map across the widget's full bounds. When the painted area is
+  inset by a margin, padding or border, wrap it in `NakedAreaSliderTrack`
+  inside the builder; positions then map across the marker, and presses
+  outside it clamp to its edges.
 - Pass `focusNode` to own the focus node; otherwise the area creates and
   disposes its own.
 

@@ -335,6 +335,39 @@ void main() {
       expect(rounded(requests.last), const Offset(0.5, 0.8));
     });
 
+    testWidgets('a track marker maps positions across the inset area', (
+      tester,
+    ) async {
+      final requests = <Offset>[];
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          builder: (context, _) => Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 200,
+              height: 100,
+              child: NakedAreaSlider(
+                value: const Offset(0.4, 0.8),
+                onChanged: requests.add,
+                child: const Padding(
+                  padding: EdgeInsets.fromLTRB(20, 10, 80, 40),
+                  child: NakedAreaSliderTrack(child: SizedBox.expand()),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tapAt(const Offset(70, 35));
+      expect(requests.last, const Offset(0.5, 0.5));
+      await tester.tapAt(const Offset(5, 95));
+      expect(requests.last, Offset.zero);
+      await tester.tapAt(const Offset(195, 5));
+      expect(requests.last, const Offset(1, 1));
+    });
+
     testWidgets('a secondary mouse button does nothing', (tester) async {
       final requests = <Offset>[];
       await tester.pumpWidget(
