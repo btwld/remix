@@ -154,7 +154,12 @@
   bar track, thumb, input, swatches and transparency checker; each control
   resolves the style under its own widget states. `RemixColorPickerLabels`
   holds the words given to assistive technology. Re-export
-  `NakedAreaSliderState`.
+  `NakedAreaSliderState`. The `header`, `details` and `swatchesLeading`
+  builders place a caller's widgets above the area, under the input and at
+  the start of the swatch row. A horizontal margin on the bar track moves the
+  thumb's travel and the pointer map with the painted bar. The area exposes a
+  second, unfocusable "Brightness" slider node for screen readers without
+  custom actions.
 
 ## 1.0.0-rc.7
 

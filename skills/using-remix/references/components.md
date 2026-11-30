@@ -153,7 +153,10 @@ Sections: [Actions](#actions) · [Forms](#forms) · [Data display](#data-display
   the control or swatch in that state. Give the area and thumb explicit sizes;
   bars keep a 24 pixel pointer target however thin the track. The hex input
   needs an `Overlay` ancestor, which any app or navigator provides. Localize
-  through `labels` (`RemixColorPickerLabels`).
+  through `labels` (`RemixColorPickerLabels`). `header`, `details` and
+  `swatchesLeading` are `(context, HSVColor value)` builders for your own
+  widgets above the area, under the input and at the start of the swatch row;
+  each owns its behavior and semantics.
 - **RangeSlider** — `RemixRangeSlider` takes exactly two ordered, parent-owned
   values. Give the lower and upper thumbs distinct `semanticLabels` in that
   order. `onChanged` requests values; the parent decides whether to accept them.

@@ -291,6 +291,31 @@ void main() {
       expect(requests.last.hue, 0);
     });
 
+    testWidgets('a track margin moves the bar, its travel and its pointer '
+        'map together', (tester) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(
+        controlled(
+          value: const HSVColor.fromAHSV(1, 0, 1, 1),
+          requests: requests,
+          style: _style.track(BoxStyler().margin(.only(left: 8, right: 12))),
+        ),
+      );
+      final hue = tester.getRect(bars.first);
+      expect(hue.width, 200);
+      expect(tester.getCenter(thumbOf(bars.first)).dx, hue.left + 8 + 10);
+      // The bar is painted from 8 to 188; nothing of it shows in the margin.
+      expect((await pixel(tester, Offset(4, hue.center.dy))).a, 0);
+      expect((await pixel(tester, Offset(192, hue.center.dy))).a, 0);
+      expect((await pixel(tester, Offset(12, hue.center.dy))).r, 1);
+
+      // Travel is 200 - 20 margin - 20 thumb = 160px for 360 degrees.
+      await tester.tapAt(Offset(hue.left + 8 + 10 + 40, hue.center.dy));
+      expect(requests.last.hue, closeTo(90, 1e-6));
+      await tester.pump();
+      expect(tester.getCenter(thumbOf(bars.first)).dx, hue.left + 18 + 40);
+    });
+
     testWidgets('showAlpha false removes the opacity bar', (tester) async {
       await tester.pumpWidget(controlled(showAlpha: false));
 
@@ -526,6 +551,114 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('a leading part shares the row, outside the swatch group', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(
+        host(
+          RemixColorPicker(
+            initialValue: _blue,
+            swatches: _swatches,
+            onChanged: requests.add,
+            style: _style.swatches(FlexBoxStyler().spacing(6)),
+            swatchesLeading: (context, value) => Semantics(
+              container: true,
+              label: 'Save ${RemixColorPicker.formatHex(value.toColor())}',
+              child: const SizedBox.square(dimension: 28),
+            ),
+          ),
+        ),
+      );
+      final leading = tester.getRect(find.bySemanticsLabel('Save #6699CC'));
+      final first = tester.getRect(find.bySemanticsLabel('#FF0000'));
+      final second = tester.getRect(find.bySemanticsLabel('#808080'));
+      expect(first.left, leading.right + 6);
+      expect(second.left, first.right + 6);
+      expect(first.center.dy, leading.center.dy);
+
+      final group = find.semantics.byLabel('Swatches');
+      expect(
+        find.semantics.descendant(
+          of: group,
+          matching: find.semantics.byLabel('#FF0000'),
+        ),
+        findsOne,
+      );
+      expect(
+        find.semantics.descendant(
+          of: group,
+          matching: find.semantics.byLabel('Save #6699CC'),
+        ),
+        findsNothing,
+      );
+
+      // The part follows the picker's own color.
+      await tester.tap(find.bySemanticsLabel('#FF0000'));
+      await tester.pump();
+      expect(find.bySemanticsLabel('Save #FF0000'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('a leading part alone still shows the row', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        host(
+          RemixColorPicker(
+            value: _blue,
+            style: _style,
+            swatchesLeading: (context, value) => const Text('add'),
+          ),
+        ),
+      );
+
+      expect(find.text('add'), findsOneWidget);
+      expect(find.semantics.byLabel('Swatches'), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('a header sits above the area, details under the input', (
+      tester,
+    ) async {
+      final seen = <String, HSVColor>{};
+      await tester.pumpWidget(
+        host(
+          RemixColorPicker(
+            initialValue: _blue,
+            swatches: _swatches,
+            style: _style,
+            header: (context, value) {
+              seen['header'] = value;
+
+              return const SizedBox(key: ValueKey('header'), height: 30);
+            },
+            details: (context, value) {
+              seen['details'] = value;
+
+              return const SizedBox(key: ValueKey('details'), height: 20);
+            },
+          ),
+        ),
+      );
+      final header = tester.getRect(find.byKey(const ValueKey('header')));
+      final details = tester.getRect(find.byKey(const ValueKey('details')));
+      expect(header.top, 0);
+      expect(header.width, 200);
+      expect(tester.getRect(area).top, header.bottom);
+      expect(details.top, tester.getRect(input).bottom);
+      expect(
+        tester.getRect(find.bySemanticsLabel('#FF0000')).top,
+        greaterThanOrEqualTo(details.bottom),
+      );
+      expect(seen, {'header': _blue, 'details': _blue});
+
+      await tester.tap(find.bySemanticsLabel('#FF0000'));
+      await tester.pump();
+      expect(seen['header'], const HSVColor.fromAHSV(1, 0, 1, 1));
+      expect(seen['details'], seen['header']);
+    });
+
     testWidgets('no swatches, no group', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(controlled(swatches: const []));
@@ -597,6 +730,9 @@ void main() {
         data('Saturation and brightness').flagsCollection.isSlider,
         isTrue,
       );
+      expect(data('Brightness').value, '80%');
+      expect(data('Brightness').flagsCollection.isSlider, isTrue);
+      expect(data('Brightness').hasAction(ui.SemanticsAction.focus), isFalse);
       expect(data('Hue').value, '210 degrees');
       expect(data('Hue').flagsCollection.isSlider, isTrue);
       expect(data('Opacity').value, '100%');
@@ -608,6 +744,17 @@ void main() {
       node.owner!.performAction(node.id, ui.SemanticsAction.increase);
       await tester.pump();
       expect(data('Hue').value, '211 degrees');
+
+      final brightness = find.semantics.byLabel('Brightness').evaluate().single;
+      brightness.owner!.performAction(
+        brightness.id,
+        ui.SemanticsAction.decrease,
+      );
+      await tester.pump();
+      expect(
+        data('Saturation and brightness').value,
+        'Saturation 50%, brightness 79%',
+      );
       handle.dispose();
     });
 

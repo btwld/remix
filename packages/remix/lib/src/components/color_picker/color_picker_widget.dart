@@ -12,6 +12,8 @@ class RemixColorPickerLabels {
     this.areaValue = RemixColorPickerLabels.defaultAreaValue,
     this.increaseBrightness = 'Increase brightness',
     this.decreaseBrightness = 'Decrease brightness',
+    this.brightness = 'Brightness',
+    this.brightnessValue = RemixColorPickerLabels.defaultAlphaValue,
     this.hue = 'Hue',
     this.hueValue = RemixColorPickerLabels.defaultHueValue,
     this.alpha = 'Opacity',
@@ -33,6 +35,15 @@ class RemixColorPickerLabels {
 
   /// Names the assistive action that lowers brightness by one step.
   final String decreaseBrightness;
+
+  /// Names the area's second slider node, which adjusts brightness alone.
+  ///
+  /// The node gives a screen reader without custom actions, as on the web, a
+  /// way to change brightness. It takes no focus.
+  final String brightness;
+
+  /// Speaks the brightness from a fraction between 0 and 1.
+  final String Function(double brightness) brightnessValue;
 
   /// Names the hue bar.
   final String hue;
@@ -70,6 +81,10 @@ class RemixColorPickerLabels {
   static String defaultAlphaValue(double alpha) => '${(alpha * 100).round()}%';
 }
 
+/// Builds a caller's part of a [RemixColorPicker] from the current color.
+typedef RemixColorPickerPartBuilder =
+    Widget Function(BuildContext context, HSVColor value);
+
 /// A color picker: a saturation and brightness area, a hue bar, an optional
 /// opacity bar, an optional hex input, and optional swatches.
 ///
@@ -84,6 +99,11 @@ class RemixColorPickerLabels {
 /// commits on Enter or when it loses focus, and Escape restores the current
 /// color's text. The swatches are one focus stop with arrow keys between
 /// them.
+///
+/// [header], [details] and [swatchesLeading] place a caller's widgets inside
+/// the picker's container: above the area, between the input and the
+/// swatches, and at the start of the swatch row. Each builds from the current
+/// color, and each owns its own behavior and semantics.
 ///
 /// ```dart
 /// RemixColorPicker(
@@ -103,6 +123,9 @@ class RemixColorPicker extends StatefulWidget {
     this.showAlpha = true,
     this.showInput = true,
     this.swatches = const [],
+    this.header,
+    this.details,
+    this.swatchesLeading,
     this.labels = const RemixColorPickerLabels(),
     this.semanticLabel,
     this.style = const ColorPickerStyler.create(),
@@ -133,6 +156,18 @@ class RemixColorPicker extends StatefulWidget {
 
   /// Colors offered as one-press choices. Empty shows no swatch row.
   final List<Color> swatches;
+
+  /// Builds a part above the area, such as a title row.
+  final RemixColorPickerPartBuilder? header;
+
+  /// Builds a part between the input and the swatches, such as a readout.
+  final RemixColorPickerPartBuilder? details;
+
+  /// Builds a part at the start of the swatch row, such as an add button.
+  ///
+  /// It sits outside the swatch group. The row shows when there is a leading
+  /// part or at least one swatch.
+  final RemixColorPickerPartBuilder? swatchesLeading;
 
   /// The words given to assistive technology.
   final RemixColorPickerLabels labels;
@@ -349,6 +384,8 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
         increase: labels.increaseBrightness,
         decrease: labels.decreaseBrightness,
       ),
+      verticalSemanticLabel: labels.brightness,
+      verticalSemanticFormatterCallback: labels.brightnessValue,
       builder: (context, state, _) => _part(state.states, (context, spec) {
         final alignment = state.thumbAlignment;
 
@@ -430,6 +467,11 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
           final thumb = _boxSize(spec.thumb.spec, 20);
           final thickness = _boxSize(spec.track.spec, 12).height;
           final inset = thumb.width / 2;
+          // A horizontal margin shortens the painted bar; the thumb's travel
+          // and the pointer map shorten with it.
+          final margin = (spec.track.spec.margin ?? EdgeInsets.zero).resolve(
+            Directionality.of(context),
+          );
 
           return SizedBox(
             height: math.max(_minHitExtent, math.max(thumb.height, thickness)),
@@ -454,11 +496,13 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
                   ),
                 ),
                 Positioned.fill(
-                  left: inset,
-                  right: inset,
+                  left: margin.left + inset,
+                  right: margin.right + inset,
                   child: const NakedSliderTrack(child: SizedBox.expand()),
                 ),
                 Positioned.fill(
+                  left: margin.left,
+                  right: margin.right,
                   child: Align(
                     alignment: Alignment(
                       state.visualPercentageAt(0) * 2 - 1,
@@ -514,14 +558,41 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
     );
   }
 
-  Widget _buildSwatches(ColorPickerSpec rootSpec) {
+  Widget _buildSwatches(
+    BuildContext context,
+    ColorPickerSpec rootSpec,
+    HSVColor hsv,
+  ) {
     final swatches = widget.swatches;
+    final leading = widget.swatchesLeading;
     final current = _color;
     final selected = swatches.indexWhere(
       (swatch) => _sameColor(_shown(swatch), current),
     );
 
-    return NakedRadioGroup<int>(
+    final radios = [
+      for (final (index, swatch) in swatches.indexed)
+        NakedRadio<int>(
+          value: index,
+          semanticLabel: widget.labels.swatch(_shown(swatch)),
+          builder: (context, state, _) => _part(
+            state.states,
+            (context, spec) => Box(
+              styleSpec: spec.swatch,
+              child: Box(
+                styleSpec: spec.swatchChip,
+                child: _fill(
+                  context,
+                  spec,
+                  spec.swatchChip.spec,
+                  _shown(swatch),
+                ),
+              ),
+            ),
+          ),
+        ),
+    ];
+    Widget group(Widget row) => NakedRadioGroup<int>(
       groupValue: selected < 0 ? null : selected,
       onChanged: _interactive
           ? (index) {
@@ -530,31 +601,29 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
           : null,
       enabled: _interactive,
       semanticLabel: widget.labels.swatches,
-      child: FlexBox(
-        styleSpec: rootSpec.swatches,
-        children: [
-          for (final (index, swatch) in swatches.indexed)
-            NakedRadio<int>(
-              value: index,
-              semanticLabel: widget.labels.swatch(_shown(swatch)),
-              builder: (context, state, _) => _part(
-                state.states,
-                (context, spec) => Box(
-                  styleSpec: spec.swatch,
-                  child: Box(
-                    styleSpec: spec.swatchChip,
-                    child: _fill(
-                      context,
-                      spec,
-                      spec.swatchChip.spec,
-                      _shown(swatch),
-                    ),
-                  ),
-                ),
+      child: row,
+    );
+    if (leading == null) {
+      return group(FlexBox(styleSpec: rootSpec.swatches, children: radios));
+    }
+
+    // The leading part shares the row and its spacing but stays outside the
+    // swatch group, whose arrow keys and name cover the swatches alone.
+    return FlexBox(
+      styleSpec: rootSpec.swatches,
+      children: [
+        leading(context, hsv),
+        if (radios.isNotEmpty)
+          Flexible(
+            child: group(
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: rootSpec.swatches.spec.flex?.spec.spacing ?? 0,
+                children: radios,
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 
@@ -576,6 +645,7 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
         builder: (context, spec) => FlexBox(
           styleSpec: spec.container,
           children: [
+            if (widget.header case final header?) header(context, hsv),
             _buildArea(hsv),
             _buildBar(
               value: hsv.hue,
@@ -598,7 +668,9 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
                 checkered: true,
               ),
             if (widget.showInput) _buildInput(spec),
-            if (widget.swatches.isNotEmpty) _buildSwatches(spec),
+            if (widget.details case final details?) details(context, hsv),
+            if (widget.swatches.isNotEmpty || widget.swatchesLeading != null)
+              _buildSwatches(context, spec, hsv),
           ],
         ),
       ),
