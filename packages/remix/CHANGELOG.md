@@ -160,6 +160,8 @@
   thumb's travel and the pointer map with the painted bar. The area exposes a
   second, unfocusable "Brightness" slider node for screen readers without
   custom actions.
+- Re-export `NakedPopoverState`, so a popover's trigger content can read the
+  trigger's hovered and focused states.
 
 ## 1.0.0-rc.7
 

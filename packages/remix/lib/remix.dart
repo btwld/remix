@@ -65,6 +65,7 @@ export 'package:naked_ui/naked_ui.dart'
         NakedComboboxFieldBuilder,
         NakedDisclosureTransitionBuilder,
         NakedMenuState,
+        NakedPopoverState,
         NakedRangeCalendarState,
         NakedRangePosition,
         NakedResizableHandleState,
