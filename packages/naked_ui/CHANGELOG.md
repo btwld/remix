@@ -39,6 +39,13 @@
   right-to-left text), jump with Home and End, and hide or show a collapsible
   pane with Enter. Each handle is an adjustable semantics node with a value,
   its limits, and increase and decrease actions.
+- Area slider: add `NakedAreaSlider` for one thumb that moves on two axes,
+  with pointer drag, arrow, Shift, Page, Home and End keys, right-to-left
+  mirroring, and one slider semantics node with a formatted two-axis value.
+  `NakedAreaSliderTrack` marks a painted area that is inset from the hit
+  target.
+  `verticalSemanticLabel` adds a second, unfocusable slider node for the
+  vertical axis, for screen readers without custom actions such as on web.
 
 ## 2.0.0-rc.4
 
