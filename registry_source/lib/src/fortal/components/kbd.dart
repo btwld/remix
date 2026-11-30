@@ -35,11 +35,10 @@ BadgeStyler fortalKbdStyle(
       .textAlign(TextAlign.center)
       .softWrap(false)
       .maxLines(1)
-      .color(FortalTokens.gray12())
-      .inherit(false);
+      .color(FortalTokens.gray12());
 
   final recipe = BadgeStyler()
-      .label(textStyle)
+      .label(fortalOwnTextStyle(textStyle))
       .minWidth(1.75 * fontSize)
       .padding(.horizontal(0.5 * fontSize).bottom(0.05 * fontSize))
       .borderRadius(

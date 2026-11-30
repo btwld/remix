@@ -235,6 +235,51 @@ void main() {
     });
   });
 
+  // CSS splits a line's leading evenly above and below the glyphs, so a
+  // heading, code run or key sits on the same rows as body text of its size.
+  // Line boxes land on whole pixels, which moves up to half a pixel to one
+  // side; splitting by font metrics instead is 2px or more off centre.
+  group('even leading', () {
+    final cases = <String, Widget Function(String, FortalTextSize)>{
+      'heading': (label, size) => FortalHeading(label, size: size),
+      'code': (label, size) => FortalCode(label, size: size),
+      'kbd': (label, size) => FortalKbd(label, size: size),
+    };
+    for (final MapEntry(key: name, value: build) in cases.entries) {
+      testWidgets('$name glyphs sit centred in the line at every size', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          Column(
+            children: [
+              for (final size in FortalTextSize.values)
+                build('$name ${size.name}', size),
+            ],
+          ),
+        );
+
+        for (final size in FortalTextSize.values) {
+          final label = '$name ${size.name}';
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.text(label),
+          );
+          final glyphs = paragraph
+              .getBoxesForSelection(
+                TextSelection(baseOffset: 0, extentOffset: label.length),
+              )
+              .first;
+
+          expect(
+            glyphs.top,
+            closeTo(paragraph.size.height - glyphs.bottom, 0.5),
+            reason: label,
+          );
+        }
+      });
+    }
+  });
+
   group('flow', () {
     testWidgets('truncate wins over softWrap and TextAlign passes through', (
       tester,
@@ -825,12 +870,10 @@ void main() {
       }
     });
 
-    testWidgets('high-contrast auto underlines from a different accent step', (
-      tester,
-    ) async {
-      final accentA5 = await _resolveToken(tester, FortalTokens.accentA5);
-      final accentA6 = await _resolveToken(tester, FortalTokens.accentA6);
-      final grayA6 = await _resolveToken(tester, FortalTokens.grayA6);
+    testWidgets('the underline is the text colour at 45%, whole under high '
+        'contrast', (tester) async {
+      final ink = await _resolveToken(tester, FortalTokens.accentContentAlpha);
+      final accent12 = await _resolveToken(tester, FortalTokens.accent12);
 
       await _pump(
         tester,
@@ -853,12 +896,9 @@ void main() {
 
       expect(
         _text(tester, 'always').style?.decorationColor,
-        Color.lerp(accentA5, grayA6, 0.5),
+        ink.withValues(alpha: ink.a * 0.45),
       );
-      expect(
-        _text(tester, 'auto high').style?.decorationColor,
-        Color.lerp(accentA6, grayA6, 0.5),
-      );
+      expect(_text(tester, 'auto high').style?.decorationColor, accent12);
     });
 
     testWidgets('size and weight resolve the shared typography tokens', (
