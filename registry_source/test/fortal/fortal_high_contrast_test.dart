@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remix/remix.dart';
 import 'package:registry_source/fortal.dart';
-import '../helpers/test_helpers.dart';
+import 'package:registry_source/src/fortal/theme/computed.dart'
+    show mixOklabPremultiplied;
 
 import '../helpers/contrast.dart';
+import '../helpers/test_helpers.dart';
 
 void main() {
   final normalColors = resolveFortalTokens(
@@ -164,12 +166,14 @@ void main() {
       for (final variant in FortalBadgeVariant.values) {
         final normal = await _resolveFortalStyle(
           tester,
-          (context) => fortalBadgeStyle(variant: variant).build(context),
+          (context) =>
+              fortalBadgeStyle(variant: variant, tone: .accent).build(context),
         );
         final highContrast = await _resolveFortalStyle(
           tester,
           (context) => fortalBadgeStyle(
             variant: variant,
+            tone: .accent,
             highContrast: true,
           ).build(context),
         );
@@ -183,11 +187,13 @@ void main() {
           expect(_textColor(normal.spec.label), ceu.light.contrast);
           expect(_textColor(highContrast.spec.label), ceu.light.scale.step(1));
         } else {
-          expect(
-            _textColor(normal.spec.label),
-            normalColors.accentContentAlpha,
+          Color ink(double amount) => mixOklabPremultiplied(
+            normalColors.gray.scale.step(12),
+            ceu.light.scale.step(11),
+            amount,
           );
-          expect(_textColor(highContrast.spec.label), ceu.light.scale.step(12));
+          expect(_textColor(normal.spec.label), ink(.84));
+          expect(_textColor(highContrast.spec.label), ink(.45));
         }
       }
     });

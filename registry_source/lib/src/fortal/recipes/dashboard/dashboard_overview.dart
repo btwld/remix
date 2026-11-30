@@ -1145,7 +1145,11 @@ class FortalTeamCard extends StatelessWidget {
                 if (member.online)
                   const FortalAccentScope(
                     accent: .mar,
-                    child: FortalBadge(highContrast: true, label: 'Online'),
+                    child: FortalBadge(
+                      tone: .accent,
+                      highContrast: true,
+                      label: 'Online',
+                    ),
                   )
                 else
                   const FortalBadge.outline(label: 'Away'),

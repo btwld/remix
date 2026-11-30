@@ -346,7 +346,12 @@ class _UiSpecimenCardState extends State<UiSpecimenCard> {
                 label: capitalize(variant.name),
               ),
             const UiAccentScope.error(
-              child: UiBadge(size: .size2, highContrast: true, label: 'Error'),
+              child: UiBadge(
+                tone: .accent,
+                size: .size2,
+                highContrast: true,
+                label: 'Error',
+              ),
             ),
           ],
         ),

@@ -115,9 +115,12 @@ class FortalBadgeExample extends StatelessWidget {
 </Info>
 
 <Info>
-  Soft badges pair `accentA3` fill with `accentA11` label. Every built-in
-  palette passes 4.5:1 over the page and solid panel in both modes.
-  `highContrast: true` uses the stronger step-12 foreground.
+  Fortal badges are 24px (size2) by default and take their colour from
+  `tone`, not the theme accent: `neutral` stays gray under every accent, and
+  `accent`, `success`, `info`, `warning`, `danger` and the categorical tones
+  tint the fill, label and hairline. `highContrast: true`, or the theme's
+  high contrast, lifts tinted labels to at least 7:1 and draws the hairline in
+  the full tone.
 </Info>
 
 ## Constructor

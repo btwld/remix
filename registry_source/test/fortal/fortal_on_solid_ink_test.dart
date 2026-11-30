@@ -52,7 +52,10 @@ void main() {
               );
               return (
                 button: fortalButtonStyle().build(context).spec,
-                badge: fortalBadgeStyle(variant: .solid).build(context).spec,
+                badge: fortalBadgeStyle(
+                  variant: .solid,
+                  tone: .accent,
+                ).build(context).spec,
                 toggle: fortalSwitchStyle().build(context).spec,
                 checkbox: fortalCheckboxStyle().build(context).spec,
                 radio: fortalRadioStyle().build(context).spec,

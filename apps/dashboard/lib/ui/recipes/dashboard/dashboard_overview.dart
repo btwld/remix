@@ -1125,7 +1125,11 @@ class UiTeamCard extends StatelessWidget {
                 if (member.online)
                   const UiAccentScope(
                     accent: .mar,
-                    child: UiBadge(highContrast: true, label: 'Online'),
+                    child: UiBadge(
+                      tone: .accent,
+                      highContrast: true,
+                      label: 'Online',
+                    ),
                   )
                 else
                   const UiBadge.outline(label: 'Away'),

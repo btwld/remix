@@ -116,7 +116,7 @@ class FortalDeltaBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final badge = FortalBadge(highContrast: true, label: delta);
+    final badge = FortalBadge(tone: .accent, highContrast: true, label: delta);
     return positive
         ? FortalAccentScope(accent: .mar, child: badge)
         : FortalAccentScope.error(child: badge);
@@ -178,7 +178,7 @@ class FortalStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final badge = FortalBadge(highContrast: true, label: label);
+    final badge = FortalBadge(tone: .accent, highContrast: true, label: label);
     return switch (accent) {
       final accent? => FortalAccentScope(accent: accent, child: badge),
       null => FortalAccentScope.error(child: badge),

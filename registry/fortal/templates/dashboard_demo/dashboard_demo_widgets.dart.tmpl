@@ -116,7 +116,7 @@ class {{typePrefix}}DeltaBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final badge = {{typePrefix}}Badge(highContrast: true, label: delta);
+    final badge = {{typePrefix}}Badge(tone: .accent, highContrast: true, label: delta);
     return positive
         ? {{typePrefix}}AccentScope(accent: .mar, child: badge)
         : {{typePrefix}}AccentScope.error(child: badge);
@@ -178,7 +178,7 @@ class {{typePrefix}}StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final badge = {{typePrefix}}Badge(highContrast: true, label: label);
+    final badge = {{typePrefix}}Badge(tone: .accent, highContrast: true, label: label);
     return switch (accent) {
       final accent? => {{typePrefix}}AccentScope(accent: accent, child: badge),
       null => {{typePrefix}}AccentScope.error(child: badge),

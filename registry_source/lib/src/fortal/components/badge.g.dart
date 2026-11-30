@@ -8,15 +8,19 @@ part of 'badge.dart';
 
 /// The Fortal Badge recipe.
 ///
-/// It reads top to bottom: the size, then the variant's colors.
+/// It reads top to bottom: the size, then the variant's colors in the
+/// [tone]. Colors and the hairline ease over 200ms when the tone or variant
+/// changes. [pill] rounds the ends fully.
 ///
-/// [highContrast] strengthens a variant: the solid fill, and the text of every
-/// other variant, move to accent step 12.
+/// [highContrast], or the theme's high contrast, moves the label most of the
+/// way to the foreground and draws the hairline in the full tone.
 class FortalBadge extends StatelessWidget {
   const FortalBadge({
     super.key,
     this.variant = .soft,
-    this.size = .size1,
+    this.size = .size2,
+    this.tone = .neutral,
+    this.pill = false,
     this.highContrast = false,
     this.style = const BadgeStyler.create(),
     this.label,
@@ -24,10 +28,12 @@ class FortalBadge extends StatelessWidget {
     this.labelBuilder,
   });
 
-  /// The accent's solid fill under its contrast label.
+  /// The tone's solid fill under a page-colored label; ink for neutral.
   const FortalBadge.solid({
     super.key,
-    this.size = .size1,
+    this.size = .size2,
+    this.tone = .neutral,
+    this.pill = false,
     this.highContrast = false,
     this.style = const BadgeStyler.create(),
     this.label,
@@ -35,10 +41,12 @@ class FortalBadge extends StatelessWidget {
     this.labelBuilder,
   }) : variant = FortalBadgeVariant.solid;
 
-  /// A tinted accent fill under accent text.
+  /// A faint tint of the tone under the tone's text. The default.
   const FortalBadge.soft({
     super.key,
-    this.size = .size1,
+    this.size = .size2,
+    this.tone = .neutral,
+    this.pill = false,
     this.highContrast = false,
     this.style = const BadgeStyler.create(),
     this.label,
@@ -46,10 +54,12 @@ class FortalBadge extends StatelessWidget {
     this.labelBuilder,
   }) : variant = FortalBadgeVariant.soft;
 
-  /// A faint accent surface inside a 1px accent frame.
+  /// The soft tint inside a 1px tone hairline.
   const FortalBadge.surface({
     super.key,
-    this.size = .size1,
+    this.size = .size2,
+    this.tone = .neutral,
+    this.pill = false,
     this.highContrast = false,
     this.style = const BadgeStyler.create(),
     this.label,
@@ -57,10 +67,12 @@ class FortalBadge extends StatelessWidget {
     this.labelBuilder,
   }) : variant = FortalBadgeVariant.surface;
 
-  /// No fill inside a 1px accent frame.
+  /// No fill inside a 1px tone hairline.
   const FortalBadge.outline({
     super.key,
-    this.size = .size1,
+    this.size = .size2,
+    this.tone = .neutral,
+    this.pill = false,
     this.highContrast = false,
     this.style = const BadgeStyler.create(),
     this.label,
@@ -71,6 +83,10 @@ class FortalBadge extends StatelessWidget {
   final FortalBadgeVariant variant;
 
   final FortalBadgeSize size;
+
+  final FortalBadgeTone tone;
+
+  final bool pill;
 
   final bool highContrast;
 
@@ -88,6 +104,8 @@ class FortalBadge extends StatelessWidget {
       style: fortalBadgeStyle(
         variant: variant,
         size: size,
+        tone: tone,
+        pill: pill,
         highContrast: highContrast,
         style: style,
       ),

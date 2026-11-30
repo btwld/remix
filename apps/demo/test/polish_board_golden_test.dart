@@ -444,7 +444,11 @@ class _SemanticsPanel extends StatelessWidget {
                     children: [
                       for (final (label, accent) in _statuses)
                         _scope(
-                          FortalBadge(highContrast: true, label: label),
+                          FortalBadge(
+                            tone: .accent,
+                            highContrast: true,
+                            label: label,
+                          ),
                           accent: accent,
                         ),
                     ],

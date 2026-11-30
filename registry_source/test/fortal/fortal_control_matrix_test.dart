@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remix/remix.dart';
 import 'package:registry_source/fortal.dart';
+import 'package:registry_source/src/fortal/theme/computed.dart'
+    show mixOklabPremultiplied;
 
 import '../helpers/test_helpers.dart';
 import 'calendar_recipes_test.dart' as calendars;
@@ -239,7 +241,12 @@ void main() {
                   checkbox: fortalCheckboxStyle().build(context).spec,
                   radio: fortalRadioStyle().build(context).spec,
                   progress: fortalProgressStyle().build(context).spec,
-                  badge: fortalBadgeStyle().build(context).spec,
+                  badge: fortalBadgeStyle(tone: .accent).build(context).spec,
+                  badgeInk: mixOklabPremultiplied(
+                    FortalTokens.gray12.resolve(context),
+                    FortalTokens.accent11.resolve(context),
+                    dark ? .94 : .84,
+                  ),
                 );
               },
               accent: accent,
@@ -281,10 +288,7 @@ void main() {
                   .color,
               color.scale.step(9),
             );
-            expect(
-              resolved.badge.label.spec.style?.color,
-              resolved.tokens.accentContentAlpha,
-            );
+            expect(resolved.badge.label.spec.style?.color, resolved.badgeInk);
           },
         );
       }
