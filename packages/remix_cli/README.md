@@ -39,7 +39,9 @@ async action and shows its pending and done phases in place, and
 drawn check, and `split_button`, a main action and a `menu` of related
 actions joined in one pill, and `pagination`, previous and next steps around a
 window of page numbers with a mark that travels to the current page, and
-`password_field`, a `text_field` with a toggle that shows the password.
+`password_field`, a `text_field` with a toggle that shows the password, and
+`button_group`, several `button` actions in one frame with a highlight that
+travels under them and an optional `menu` segment.
 Vanilla also provides `range_slider`, which installs
 `slider` and generates a two-bound `<Prefix>RangeSlider`. The `data_table` item
 uses `checkbox`, `icon_button`, and `select` for its controls; `toast` uses `button` and `icon_button` for its

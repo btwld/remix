@@ -744,6 +744,37 @@ undraws it. Under reduced motion the slash jumps. The toggle is named "Show
 password" or "Hide password" for what it will do. Autofill hints default to
 `password`.
 
+## Button group
+
+`FortalButtonGroup` lays `RemixButton` and `RemixIconButton` segments in one
+frame: a 1px edge with a 14px corner around segments that have no fill of
+their own. `size2` (default) is 40px tall with 38px segments and 14px
+sides; `size1` is 32px with 30px segments and 12px sides. Text is 13px
+medium; a segment is at least as wide as it is tall, and one without a
+label is a square. `outline` (default) is gray 2 inside a gray-7 border
+(gray 10 under the theme's high contrast, dividers too) with gray-12 text;
+`solid` is gray 12 with gray-1 text. A 1px divider stands between
+segments, 11px from the top and bottom (9px at `size1`): the border color
+on `outline`, gray 12 mixed 20% toward the page on `solid`. One highlight
+sits 3px inside the active segment with a 10px corner: gray 3 on
+`outline`, mixed 30% toward gray 8 while pressed; gray 12 mixed 13% toward
+the page on `solid`, 22% while pressed. The active segment is the one
+under the pointer, else the pressed one, else the chevron while its menu
+is open; a segment that cannot be pressed never takes it. The highlight
+appears in place over 150ms, travels between segments on the snappy
+spring, fades out over 150ms where it sat, and jumps under reduced motion;
+the dividers beside it fade out. A pressed segment's content dips to 0.97
+(0.9 for a square) over 100ms and returns on the 440ms spring. The
+optional chevron segment is 34px wide (26px at `size1`) in gray 11 (`solid`:
+gray 12 mixed 72% toward the page), takes the text color and turns over on
+the 440ms spring while its menu is open, and never dips. Its `FortalMenu`
+is at least 208px wide, opens 6px below the chevron and ends on the
+frame's end edge, 12px from the viewport. A disabled group shows at 52%; a
+disabled segment shows its content at 40%. A segment keeps the width of
+the widest label in its `reserve`, so a change between them swaps in
+place; any other label change springs the width. Keyboard focus draws the
+focus ring on the segment.
+
 ## Surface
 
 Surface promotes the dashboard's emphasis surfaces into the registry. The card
