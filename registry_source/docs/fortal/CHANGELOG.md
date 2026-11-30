@@ -54,6 +54,13 @@
   `fortalTimePickerStyle`: a labelled time field over `RemixSelect` with
   options every 1, 5, 10, 15 or 30 minutes from midnight, written in 12 or
   24 hour form, a clock in the trigger and a dot on the chosen time.
+- Add `FortalScrollArea`: thin overlay scrollbars and edge fades over the
+  caller's scrollable. Each bar is a 5px pill of the foreground at 30% that
+  thickens to 7px at 46% under the pointer or while dragged, shows while
+  scrolling or while the pointer is over the area, and hides 900ms after
+  scrolling stops. Each edge with content past it fades over the hidden
+  distance, up to 28px. Scrolling, thumb drag and track paging stay
+  Flutter's own.
 - Add `FortalRating`: outlined stars that fill in the warning tone, with the
   value in words beside them, a faint mark of the committed value under a hover
   preview, and a star-by-star fill sweep. Sizes `size1` to `size3`; needs the

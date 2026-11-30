@@ -335,6 +335,7 @@ final _families = <_Family>[
   (id: 'hover_card', group: 'Layers', build: _hoverCardMatrix),
   (id: 'drawer', group: 'Layers', build: _drawerMatrix),
   (id: 'time_picker', group: 'Inputs', build: _timePickerMatrix),
+  (id: 'scroll_area', group: 'Layout', build: _scrollAreaMatrix),
   (id: 'app_bar', group: 'Layout', build: _appBarMatrix),
   (id: 'sidebar', group: 'Layout', build: _sidebarMatrix),
   (id: 'tree_view', group: 'Layout', build: _treeViewMatrix),
@@ -692,6 +693,52 @@ Widget _timePickerMatrix(BuildContext context) => CatalogMatrix(
     onChanged: (_) {},
   ),
 );
+
+Widget _scrollAreaMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['auto', 'always'],
+  rows: noRowAxis,
+  cellWidth: 240,
+  cell: (row, column) => _ScrollAreaCell(always: column == 1),
+);
+
+class _ScrollAreaCell extends StatefulWidget {
+  const _ScrollAreaCell({required this.always});
+
+  final bool always;
+
+  @override
+  State<_ScrollAreaCell> createState() => _ScrollAreaCellState();
+}
+
+class _ScrollAreaCellState extends State<_ScrollAreaCell> {
+  final _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 220,
+    height: 140,
+    child: FortalScrollArea(
+      controller: _controller,
+      scrollbars: widget.always ? .always : .auto,
+      child: ListView(
+        controller: _controller,
+        children: [
+          for (var i = 1; i <= 12; i++)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text('Invoice $i'),
+            ),
+        ],
+      ),
+    ),
+  );
+}
 
 Widget _menuMatrix(BuildContext context) => CatalogMatrix(
   columns: labelsOf(FortalMenuSize.values),

@@ -361,6 +361,16 @@ or null) and `onChanged`; set `minuteStep` (1, 5, 10, 15 or 30) and
 `format`. Give it a bounded width. Restyle with `fortalTimePickerStyle` or
 the `style` parameter, a `SelectStyler`.
 
+## Scroll area
+
+`remix add scroll_area` installs `<Prefix>ScrollArea`. Wrap your scrollable
+and give both the same `ScrollController`:
+`<Prefix>ScrollArea(controller: c, child: ListView(controller: c, ...))`. For
+two axes, set `orientation: .both`, nest a horizontal scrollable inside the
+vertical one and pass its controller as `horizontalController`. Use
+`scrollbars: .always` where the bar is the only sign of more content, and
+`fade: 0` over content that must reach the edge.
+
 ## Surface
 
 `remix add surface` installs `<Prefix>Surface` and `<prefix>SurfaceStyle()`,

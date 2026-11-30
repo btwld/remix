@@ -1007,6 +1007,33 @@ Under the theme's high contrast, or `highContrast`, the field takes the
 select's high contrast look, the clock, placeholder and description are
 gray 11, and the dot on a highlighted row is accent step 1.
 
+## Scroll area
+
+`FortalScrollArea` decorates the caller's scrollable, which takes the same
+`controller` (and, for `orientation: both`, a nested horizontal scrollable on
+`horizontalController`). Scrolling, wheel, keyboard, thumb drag and track
+paging are Flutter's own; the platform's scrollbars are turned off under the
+area only.
+
+Each bar is a 5px pill of gray 12 at 30%, 4px from the outer edge, 3px short
+of each end and at least 28px long. Over the track or while dragged it is
+7px at 46%. With both axes each bar stops 13px short of the corner. Bars sit
+on the right and bottom edges in either text direction. A touch takes the
+thumb within 24px of its centre; a mouse takes the 13px strip.
+
+`scrollbars: auto` shows the bars while scrolling and while the pointer is
+over the area, and hides them `hideDelay` (900ms) after scrolling stops,
+fading over 360ms; `always` keeps them whenever the content overflows.
+Content that fits draws no bar. Under reduced motion the bars appear and
+hide at once.
+
+Each edge with content past it fades out over the hidden distance, up to
+`fade` (28px), so the fade grows in with the first pixels of scroll; 0 turns
+the fades off. Horizontal fades follow the reading direction.
+
+Under the theme's high contrast the bars are gray 10, and gray 11 over the
+track. `semanticLabel` names the area as a region.
+
 ## Surface
 
 Surface promotes the dashboard's emphasis surfaces into the registry. The card

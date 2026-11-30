@@ -43,8 +43,6 @@ items:
         target: "@ui/motion/rolling_text.dart"
       - source: templates/motion/size_morph.dart.tmpl
         target: "@ui/motion/size_morph.dart"
-      - source: templates/motion/stroke.dart.tmpl
-        target: "@ui/motion/stroke.dart"
       - source: templates/motion/swap.dart.tmpl
         target: "@ui/motion/swap.dart"
       - source: templates/motion/timing.dart.tmpl
@@ -73,17 +71,6 @@ items:
         target: "@ui/components/accordion.dart"
     exports:
       - components/accordion.dart
-
-  action_button:
-    registryDependencies:
-      - theme
-      - motion
-      - button
-    files:
-      - source: templates/action_button/action_button.dart.tmpl
-        target: "@ui/components/action_button.dart"
-    exports:
-      - components/action_button.dart
 
   agent_glyphs_recipe:
     registryDependencies:
@@ -174,23 +161,6 @@ items:
     exports:
       - components/base_button.dart
 
-  bottom_sheet:
-    registryDependencies:
-      - theme
-      - motion
-    dependencies:
-      mix_annotations: ^2.2.0-beta.1
-    devDependencies:
-      build_runner: ^2.10.1
-      mix_generator: ^2.3.0
-    files:
-      - source: templates/bottom_sheet/bottom_sheet.dart.tmpl
-        target: "@ui/components/bottom_sheet.dart"
-    generated:
-      - "@ui/components/bottom_sheet.g.dart"
-    exports:
-      - components/bottom_sheet.dart
-
   breadcrumbs:
     registryDependencies:
       - theme
@@ -219,17 +189,6 @@ items:
       - "@ui/components/button.g.dart"
     exports:
       - components/button.dart
-
-  button_group:
-    registryDependencies:
-      - theme
-      - motion
-      - menu
-    files:
-      - source: templates/button_group/button_group.dart.tmpl
-        target: "@ui/components/button_group.dart"
-    exports:
-      - components/button_group.dart
 
   calendar:
     registryDependencies:
@@ -318,23 +277,6 @@ items:
     exports:
       - components/code.dart
 
-  color_picker:
-    registryDependencies:
-      - theme
-      - motion
-    dependencies:
-      mix_annotations: ^2.2.0-beta.1
-    devDependencies:
-      build_runner: ^2.10.1
-      mix_generator: ^2.3.0
-    files:
-      - source: templates/color_picker/color_picker.dart.tmpl
-        target: "@ui/components/color_picker.dart"
-    generated:
-      - "@ui/components/color_picker.g.dart"
-    exports:
-      - components/color_picker.dart
-
   combobox:
     registryDependencies:
       - theme
@@ -389,17 +331,6 @@ items:
         target: "@ui/recipes/conversation_recipe.dart"
     exports:
       - recipes/conversation_recipe.dart
-
-  copy_button:
-    registryDependencies:
-      - theme
-      - motion
-      - button
-    files:
-      - source: templates/copy_button/copy_button.dart.tmpl
-        target: "@ui/components/copy_button.dart"
-    exports:
-      - components/copy_button.dart
 
   dashboard_demo:
     registryDependencies:
@@ -760,26 +691,6 @@ items:
     exports:
       - components/number_field.dart
 
-  pagination:
-    registryDependencies:
-      - theme
-      - motion
-    files:
-      - source: templates/pagination/pagination.dart.tmpl
-        target: "@ui/components/pagination.dart"
-    exports:
-      - components/pagination.dart
-
-  password_field:
-    registryDependencies:
-      - theme
-      - text_field
-    files:
-      - source: templates/password_field/password_field.dart.tmpl
-        target: "@ui/components/password_field.dart"
-    exports:
-      - components/password_field.dart
-
   popover:
     registryDependencies:
       - theme
@@ -864,21 +775,14 @@ items:
     exports:
       - components/rating.dart
 
-  resizable_panels:
+  scroll_area:
     registryDependencies:
       - theme
-    dependencies:
-      mix_annotations: ^2.2.0-beta.1
-    devDependencies:
-      build_runner: ^2.10.1
-      mix_generator: ^2.3.0
     files:
-      - source: templates/resizable_panels/resizable_panels.dart.tmpl
-        target: "@ui/components/resizable_panels.dart"
-    generated:
-      - "@ui/components/resizable_panels.g.dart"
+      - source: templates/scroll_area/scroll_area.dart.tmpl
+        target: "@ui/components/scroll_area.dart"
     exports:
-      - components/resizable_panels.dart
+      - components/scroll_area.dart
 
   search_field:
     registryDependencies:
@@ -1013,17 +917,6 @@ items:
       - "@ui/components/spinner.g.dart"
     exports:
       - components/spinner.dart
-
-  split_button:
-    registryDependencies:
-      - theme
-      - motion
-      - menu
-    files:
-      - source: templates/split_button/split_button.dart.tmpl
-        target: "@ui/components/split_button.dart"
-    exports:
-      - components/split_button.dart
 
   stepper:
     registryDependencies:
@@ -1238,22 +1131,6 @@ items:
       - "@ui/components/tooltip.g.dart"
     exports:
       - components/tooltip.dart
-
-  tree_view:
-    registryDependencies:
-      - theme
-    dependencies:
-      mix_annotations: ^2.2.0-beta.1
-    devDependencies:
-      build_runner: ^2.10.1
-      mix_generator: ^2.3.0
-    files:
-      - source: templates/tree_view/tree_view.dart.tmpl
-        target: "@ui/components/tree_view.dart"
-    generated:
-      - "@ui/components/tree_view.g.dart"
-    exports:
-      - components/tree_view.dart
 
   typography:
     registryDependencies:
