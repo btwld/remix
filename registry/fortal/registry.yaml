@@ -467,19 +467,13 @@ items:
   data_table:
     registryDependencies:
       - theme
+      - motion
       - checkbox
       - icon_button
       - select
-    dependencies:
-      mix_annotations: ^2.2.0-beta.1
-    devDependencies:
-      build_runner: ^2.10.1
-      mix_generator: ^2.3.0
     files:
       - source: templates/data_table/data_table.dart.tmpl
         target: "@ui/components/data_table.dart"
-    generated:
-      - "@ui/components/data_table.g.dart"
     exports:
       - components/data_table.dart
 

@@ -82,6 +82,8 @@ final _customizationTokens = {
   // Avatars are circles at every radius; icons fill half the circle.
   'avatarIconSize3',
   'radius6OrFull',
+  // The data table frame is the shared gray 7 hairline.
+  'dataTableBorder',
 };
 
 void main() {

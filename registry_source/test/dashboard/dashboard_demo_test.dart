@@ -1984,31 +1984,45 @@ void main() {
           // Fortal sorts by Customer, Spent and Joined; the others by
           // Customer and Joined.
           final unsorted = preset == .fortal ? 2 : 1;
-          expect(_glyphIn(table, RemixPathGlyph.caretDown), findsOneWidget);
-          expect(
-            _glyphIn(table, RemixPathGlyph.caretSort),
-            findsNWidgets(unsorted),
-          );
+          // Fortal draws one arrow per sortable header and turns the sorted
+          // one, so its direction is read from the table's sort.
+          void expectSorted(
+            RemixDataTableSortDirection direction,
+            RemixPathGlyph glyph,
+          ) {
+            if (preset == .fortal) {
+              expect(
+                find.descendant(
+                  of: table,
+                  matching: find.byIcon(RemixIcons.arrowUp),
+                ),
+                findsNWidgets(unsorted + 1),
+              );
+              final sort =
+                  (tester.widget(table) as dynamic).sort as RemixDataTableSort?;
+              expect(sort?.direction, direction);
+              return;
+            }
+            expect(_glyphIn(table, glyph), findsOneWidget);
+            expect(
+              _glyphIn(table, RemixPathGlyph.caretSort),
+              findsNWidgets(unsorted),
+            );
+          }
+
+          expectSorted(.descending, RemixPathGlyph.caretDown);
 
           await tester.tap(
             find.descendant(of: table, matching: find.text('Customer')),
           );
           await tester.pumpAndSettle();
-          expect(_glyphIn(table, RemixPathGlyph.caretUp), findsOneWidget);
-          expect(
-            _glyphIn(table, RemixPathGlyph.caretSort),
-            findsNWidgets(unsorted),
-          );
+          expectSorted(.ascending, RemixPathGlyph.caretUp);
 
           await tester.tap(
             find.descendant(of: table, matching: find.text('Customer')),
           );
           await tester.pumpAndSettle();
-          expect(_glyphIn(table, RemixPathGlyph.caretDown), findsOneWidget);
-          expect(
-            _glyphIn(table, RemixPathGlyph.caretSort),
-            findsNWidgets(unsorted),
-          );
+          expectSorted(.descending, RemixPathGlyph.caretDown);
 
           final checkboxes = find.descendant(
             of: table,

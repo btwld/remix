@@ -181,7 +181,11 @@ class _UiSwapState extends State<UiSwap> {
                         : motion.enter.timing,
                     initial: entry.entering ? motion.enter.visual : null,
                     onEnd: entry.exiting ? () => _remove(entry) : null,
-                    child: entry.child,
+                    // Only the arriving child is announced.
+                    child: ExcludeSemantics(
+                      excluding: entry.exiting,
+                      child: entry.child,
+                    ),
                   ),
                 ),
               ),

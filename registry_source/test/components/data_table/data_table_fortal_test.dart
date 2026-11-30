@@ -4,6 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remix/remix.dart';
 import 'package:registry_source/fortal.dart';
+import 'package:registry_source/src/fortal/theme/computed.dart'
+    show mixOklabPremultiplied;
+import 'package:remix_ui_icons/remix_ui_icons.dart';
 
 /// Geometry, states, and composition owned by Fortal's specification.
 void main() {
@@ -20,7 +23,11 @@ void main() {
 
     const table = FortalDataTable<int>(rows: [], columns: []);
     expect(table.size, FortalDataTableSize.size2);
-    expect(table.variant, FortalDataTableVariant.ghost);
+    expect(table.variant, FortalDataTableVariant.surface);
+    // One arrow for every state, so a flipped sort turns it.
+    expect(table.sortableIcon, RemixIcons.arrowUp);
+    expect(table.sortAscendingIcon, RemixIcons.arrowUp);
+    expect(table.sortDescendingIcon, RemixIcons.arrowUp);
     expect(
       const FortalDataTable<int>.surface(rows: [], columns: []).variant,
       FortalDataTableVariant.surface,
@@ -32,12 +39,11 @@ void main() {
   });
 
   group('sizes', () {
-    for (final (size, paddingX, paddingY, minHeight, fontSize, radius)
-        in const [
-          (FortalDataTableSize.size1, 8.0, 8.0, 40.0, 13.0, 12.0),
-          (FortalDataTableSize.size2, 12.0, 12.0, 48.0, 13.0, 14.0),
-          (FortalDataTableSize.size3, 16.0, 12.0, 48.0, 15.0, 14.0),
-        ]) {
+    for (final (size, padding, headerHeight, rowHeight, fontSize) in const [
+      (FortalDataTableSize.size1, 12.0, 40.0, 44.0, 12.0),
+      (FortalDataTableSize.size2, 16.0, 44.0, 52.0, 13.0),
+      (FortalDataTableSize.size3, 20.0, 48.0, 60.0, 15.0),
+    ]) {
       testWidgets('${size.name} matches the specified Fortal metrics', (
         tester,
       ) async {
@@ -49,13 +55,14 @@ void main() {
         for (final cell in [spec.headerCell, spec.bodyCell]) {
           expect(
             cell.spec.padding!.resolve(TextDirection.ltr),
-            EdgeInsets.symmetric(horizontal: paddingX, vertical: paddingY),
+            EdgeInsets.symmetric(horizontal: padding),
           );
         }
-        expect(spec.headerMinHeight, minHeight);
-        expect(spec.rowMinHeight, minHeight);
+        expect(spec.headerMinHeight, headerHeight);
+        expect(spec.rowMinHeight, rowHeight);
         expect(spec.headerLabel.spec.style?.fontSize, fontSize);
-        expect(_radius(spec.container.spec), radius);
+        expect(spec.cellText.spec.style?.fontSize, fontSize);
+        expect(_radius(spec.container.spec), 14);
       });
     }
 
@@ -66,34 +73,44 @@ void main() {
         scaling: .percent110,
       );
 
-      expect(spec.rowMinHeight, closeTo(52.8, 1e-9));
+      expect(spec.rowMinHeight, closeTo(57.2, 1e-9));
       expect(
         spec.bodyCell.spec.padding!.resolve(TextDirection.ltr).left,
-        closeTo(13.2, 1e-9),
+        closeTo(17.6, 1e-9),
       );
       expect(_radius(spec.container.spec), closeTo(15.4, 1e-9));
     });
   });
 
   group('shared typography and dividers', () {
-    testWidgets('column headers are bold gray-12', (tester) async {
+    testWidgets('column headers are medium gray-10 and darken under the '
+        'pointer', (tester) async {
       final tokens = await _tokens(tester);
       final spec = await _resolve(tester, fortalDataTableStyle());
+      final hovered = await _resolve(
+        tester,
+        fortalDataTableStyle(),
+        states: {WidgetState.hovered},
+      );
 
-      expect(spec.headerLabel.spec.style?.color, tokens.gray12);
-      expect(spec.headerLabel.spec.style?.fontWeight, FontWeight.bold);
+      expect(spec.headerLabel.spec.style?.color, tokens.gray10);
+      expect(spec.headerLabel.spec.style?.fontWeight, FontWeight.w500);
+      expect(hovered.headerLabel.spec.style?.color, tokens.gray12);
+      expect(spec.cellText.spec.style?.color, tokens.gray12);
     });
 
-    testWidgets('row dividers use gray-a5 without insetting content', (
-      tester,
-    ) async {
+    testWidgets('rules are gray-7 under the header and gray-6 between rows, '
+        'without insetting content', (tester) async {
       final tokens = await _tokens(tester);
       final spec = await _resolve(tester, fortalDataTableStyle());
 
-      for (final row in [spec.headerRow, spec.bodyRow]) {
+      for (final (row, color) in [
+        (spec.headerRow, tokens.gray7),
+        (spec.bodyRow, tokens.gray6),
+      ]) {
         final decoration = row.spec.foregroundDecoration! as BoxDecoration;
         final border = decoration.border! as Border;
-        expect(border.bottom.color, tokens.grayA5);
+        expect(border.bottom.color, color);
         expect(border.bottom.width, 1);
         // The divider is a foreground border, so it reserves no layout space.
         expect((row.spec.decoration as BoxDecoration?)?.border, isNull);
@@ -115,14 +132,14 @@ void main() {
           spec.container.spec.foregroundDecoration! as BoxDecoration;
       final border = foreground.border! as Border;
 
-      expect(container.color, tokens.panel);
+      expect(container.color, tokens.surface);
       expect(container.border, isNull);
-      expect(border.top.color, tokens.tableBorder);
+      expect(border.top.color, tokens.gray7);
       expect(border.top.width, 1);
       expect(spec.container.spec.padding, const EdgeInsets.all(1));
       expect(foreground.borderRadius, container.borderRadius);
       expect(spec.container.spec.clipBehavior, Clip.antiAlias);
-      expect(_color(spec.headerRow), tokens.grayA2);
+      expect(_color(spec.headerRow), isNull);
     });
 
     testWidgets('surface drops the divider under the final body row', (
@@ -192,9 +209,18 @@ void main() {
       );
 
       expect(_color(idle.bodyRow), Colors.transparent);
-      expect(_color(hovered.bodyRow), tokens.grayA3);
-      expect(_color(selected.bodyRow), tokens.accentA3);
-      expect(_color(both.bodyRow), tokens.accentA4);
+      expect(
+        _color(hovered.bodyRow),
+        mixOklabPremultiplied(tokens.surface, tokens.gray12, .03),
+      );
+      expect(
+        _color(selected.bodyRow),
+        mixOklabPremultiplied(tokens.surface, tokens.accent9, .08),
+      );
+      expect(
+        _color(both.bodyRow),
+        mixOklabPremultiplied(tokens.surface, tokens.accent9, .11),
+      );
       // No geometry moves between states.
       expect(hovered.bodyCell.spec.padding, idle.bodyCell.spec.padding);
       expect(selected.rowMinHeight, idle.rowMinHeight);
@@ -206,13 +232,15 @@ void main() {
         final tokens = await _tokens(tester);
         final spec = await _resolve(tester, fortalDataTableStyle());
 
-        expect(spec.sortIcon.spec.color, tokens.gray11);
-        expect(spec.sortIconSpacing, 4.0);
-        expect(spec.selectionColumnWidth, 48.0);
+        // The arrow hides until its header is hovered or sorted.
+        expect(spec.sortIcon.spec.color, Colors.transparent);
+        expect(spec.sortIconSpacing, 6.0);
+        expect(spec.sortIconPlacement, RemixDataTableSortIconPlacement.inward);
+        expect(spec.selectionColumnWidth, 44.0);
         expect(spec.selectionCheckbox, isA<CheckboxStyler>());
         expect(spec.pageButton, isA<IconButtonStyler>());
         expect(spec.pageSizeSelect, isA<SelectStyler>());
-        expect(spec.footerLabel.spec.style?.color, tokens.gray11);
+        expect(spec.footerLabel.spec.style?.color, tokens.gray10);
       },
     );
 
@@ -310,8 +338,12 @@ void main() {
       );
 
       final table = find.byWidgetPredicate((widget) => widget is Table);
-      // Header plus two body rows, each at the specified 48px minimum.
-      expect(tester.getSize(table).height, 48 * 3);
+      // A 44px header over its 1px rule, plus two 52px body rows.
+      expect(tester.getSize(table).height, 45 + 52 * 2);
+      expect(
+        tester.getCenter(find.text('Value')).dy - tester.getTopLeft(table).dy,
+        22,
+      );
       expect(tester.takeException(), isNull);
 
       // The surface variant's last row merges lastBodyRow over bodyRow, so
@@ -337,9 +369,9 @@ void main() {
     });
 
     for (final (size, rowHeight) in const [
-      (FortalDataTableSize.size1, 40.0),
-      (FortalDataTableSize.size2, 48.0),
-      (FortalDataTableSize.size3, 48.0),
+      (FortalDataTableSize.size1, 40.0 + 1 + 44.0),
+      (FortalDataTableSize.size2, 44.0 + 1 + 52.0),
+      (FortalDataTableSize.size3, 48.0 + 1 + 60.0),
     ]) {
       testWidgets(
         '${size.name} keeps its specified row height with selection',
@@ -347,7 +379,7 @@ void main() {
           await _pumpSelectableTable(tester, size: size);
 
           final table = find.byWidgetPredicate((widget) => widget is Table);
-          expect(tester.getSize(table).height, rowHeight * 2);
+          expect(tester.getSize(table).height, rowHeight);
         },
       );
     }
@@ -359,9 +391,10 @@ void main() {
 
       // Flutter's Table lays every cell out at a tight width, so a target
       // wider than the column would be silently clamped instead of honored.
+      // At 90% the 44px column stops at the 40px touch target.
       expect(
         tester.getSize(find.byType(RemixCheckbox).first),
-        const Size(48 * 0.9, 48 * 0.9),
+        const Size(40, 40),
       );
     });
 
@@ -628,32 +661,17 @@ Future<DataTableSpec> _resolve(
   return result;
 }
 
-Future<
-  ({
-    Color panel,
-    Color tableBorder,
-    Color gray11,
-    Color gray12,
-    Color grayA2,
-    Color grayA3,
-    Color grayA5,
-    Color accentA3,
-    Color accentA4,
-  })
->
-_tokens(WidgetTester tester) async {
-  late ({
-    Color panel,
-    Color tableBorder,
-    Color gray11,
-    Color gray12,
-    Color grayA2,
-    Color grayA3,
-    Color grayA5,
-    Color accentA3,
-    Color accentA4,
-  })
-  result;
+typedef _Tokens = ({
+  Color surface,
+  Color gray6,
+  Color gray7,
+  Color gray10,
+  Color gray12,
+  Color accent9,
+});
+
+Future<_Tokens> _tokens(WidgetTester tester) async {
+  late _Tokens result;
   await tester.pumpWidget(
     FortalTheme(
       accent: .mar,
@@ -663,15 +681,12 @@ _tokens(WidgetTester tester) async {
         builder: (context, child) {
           Color token(ColorToken value) => MixScope.tokenOf(value, context);
           result = (
-            panel: token(FortalTokens.colorPanel),
-            tableBorder: token(FortalTokens.dataTableBorder),
-            gray11: token(FortalTokens.gray11),
+            surface: token(FortalTokens.colorSurface),
+            gray6: token(FortalTokens.gray6),
+            gray7: token(FortalTokens.gray7),
+            gray10: token(FortalTokens.gray10),
             gray12: token(FortalTokens.gray12),
-            grayA2: token(FortalTokens.grayA2),
-            grayA3: token(FortalTokens.grayA3),
-            grayA5: token(FortalTokens.grayA5),
-            accentA3: token(FortalTokens.accentA3),
-            accentA4: token(FortalTokens.accentA4),
+            accent9: token(FortalTokens.accent9),
           );
 
           return const SizedBox.shrink();

@@ -877,10 +877,10 @@ void main() {
     // The header checkbox comes first, so the next one belongs to row one.
     final rowCheckbox = find.byType(RemixCheckbox).at(1);
 
-    // The interaction target fills the scale-aligned 48px selection cell;
-    // the compact painted checkbox stays 14px square.
-    expect(tester.getSize(selectAll), const Size(48, 48));
-    expect(tester.getSize(rowCheckbox), const Size(48, 48));
+    // The interaction target fills the 44px selection column at the header's
+    // 44px and the row's 52px height; the painted checkbox stays 14px square.
+    expect(tester.getSize(selectAll), const Size(44, 44));
+    expect(tester.getSize(rowCheckbox), const Size(44, 52));
     expect(
       tester.getSize(
         find
