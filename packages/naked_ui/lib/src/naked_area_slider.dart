@@ -123,6 +123,9 @@ class NakedAreaSliderState extends NakedState {
 /// [semanticFormatterCallback]. Its increase and decrease actions move the
 /// horizontal axis; [verticalSemanticActionLabels] adds custom actions for
 /// the vertical axis on platforms that support custom semantic actions.
+/// Flutter web has no custom actions, so [verticalSemanticLabel] adds a second
+/// slider node for the vertical axis alone. That node takes no focus: the
+/// area stays one focus stop.
 ///
 /// ```dart
 /// NakedAreaSlider(
@@ -160,6 +163,8 @@ class NakedAreaSlider extends StatefulWidget {
     this.semanticLabel,
     this.semanticFormatterCallback,
     this.verticalSemanticActionLabels,
+    this.verticalSemanticLabel,
+    this.verticalSemanticFormatterCallback,
     this.excludeSemantics = false,
   }) : assert(step > 0 && step <= 1, 'step must be in (0, 1]'),
        assert(
@@ -227,6 +232,17 @@ class NakedAreaSlider extends StatefulWidget {
   ///
   /// Null adds no custom actions.
   final NakedAreaSliderVerticalActionLabels? verticalSemanticActionLabels;
+
+  /// Names a second slider node that adjusts the vertical axis alone, such as
+  /// "Brightness".
+  ///
+  /// The node covers the area, takes no focus, and offers increase and
+  /// decrease on the vertical axis. It reaches screen readers that have no
+  /// custom actions, as on Flutter web. Null adds no second node.
+  final String? verticalSemanticLabel;
+
+  /// Formats the second node's spoken value. Defaults to a percentage.
+  final String Function(double value)? verticalSemanticFormatterCallback;
 
   /// Whether to remove the area from the semantics tree.
   final bool excludeSemantics;
@@ -450,6 +466,39 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     );
   }
 
+  String _verticalSemanticValue(double value) {
+    final formatter = widget.verticalSemanticFormatterCallback;
+    if (formatter != null) return formatter(value);
+
+    return '${(value * 100).round()}%';
+  }
+
+  /// A slider node for the vertical axis alone. It is not focusable, so the
+  /// area keeps one focus stop, and it sits under the main node so a touch
+  /// on the area lands on the main node.
+  Widget _buildVerticalSemantics(String label) {
+    final value = _value;
+    final up = _stepped(value.dy, widget.step);
+    final down = _stepped(value.dy, -widget.step);
+
+    return Semantics(
+      container: true,
+      enabled: _isEnabled,
+      slider: true,
+      label: label,
+      value: _verticalSemanticValue(value.dy),
+      increasedValue: up == value.dy ? null : _verticalSemanticValue(up),
+      decreasedValue: down == value.dy ? null : _verticalSemanticValue(down),
+      onIncrease: _isEnabled && up != value.dy
+          ? () => _request(Offset(value.dx, up))
+          : null,
+      onDecrease: _isEnabled && down != value.dy
+          ? () => _request(Offset(value.dx, down))
+          : null,
+      child: const SizedBox.expand(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = NakedAreaSliderState(
@@ -478,7 +527,19 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
           widget.builder?.call(context, state, widget.child) ?? widget.child!,
     );
 
-    if (!widget.excludeSemantics) result = _buildSemantics(result);
+    if (!widget.excludeSemantics) {
+      result = _buildSemantics(result);
+      final verticalLabel = widget.verticalSemanticLabel;
+      if (verticalLabel != null) {
+        result = Stack(
+          fit: StackFit.passthrough,
+          children: [
+            Positioned.fill(child: _buildVerticalSemantics(verticalLabel)),
+            result,
+          ],
+        );
+      }
+    }
     result = Focus(
       focusNode: effectiveFocusNode,
       autofocus: widget.autofocus,

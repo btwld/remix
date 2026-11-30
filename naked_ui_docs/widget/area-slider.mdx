@@ -107,6 +107,13 @@ The area is one slider node. Give it a localized `semanticLabel` and a
 percentages. The node's increase and decrease actions move the horizontal
 axis. A semantics node has only one such pair, so `verticalSemanticActionLabels`
 adds two custom actions for the vertical axis. Custom actions reach Android
-and iOS screen readers; Flutter web does not expose them, so offer another
-control for the vertical value where that matters. `excludeSemantics` hides
-the area.
+and iOS screen readers; Flutter web does not expose them.
+
+For web, set `verticalSemanticLabel` (for example "Brightness"). It adds a
+second slider node over the area that adjusts the vertical axis alone, with
+its value formatted by `verticalSemanticFormatterCallback` (a percentage by
+default). That node is not a focus stop: keyboard focus stays on the one
+area. A screen reader reaches it by its own navigation, after or before the
+main node. The second node's behavior with a browser screen reader has not
+been confirmed on a device; the tests cover the semantics tree on the VM and
+in Chrome. `excludeSemantics` hides both nodes.

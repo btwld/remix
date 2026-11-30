@@ -27,6 +27,7 @@ void main() {
     TextDirection textDirection = TextDirection.ltr,
     FocusNode? focusNode,
     bool excludeSemantics = false,
+    String? verticalSemanticLabel,
     ValueChanged<NakedAreaSliderState>? onBuild,
     Widget Function(Widget area)? wrap,
   }) {
@@ -46,6 +47,7 @@ void main() {
           semanticLabel: 'Saturation and brightness',
           semanticFormatterCallback: speak,
           verticalSemanticActionLabels: verticalLabels,
+          verticalSemanticLabel: verticalSemanticLabel,
           onChanged: readOnly
               ? null
               : (next) {
@@ -557,6 +559,92 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('a vertical label adds an unfocusable slider for that axis', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final requests = <Offset>[];
+      await tester.pumpWidget(
+        harness(
+          value: const Offset(0.4, 0.8),
+          requests: requests,
+          verticalSemanticLabel: 'Brightness',
+        ),
+      );
+      await tester.pump();
+
+      final finder = find.semantics.byLabel('Brightness');
+      expect(finder, findsOne);
+      final node = finder.evaluate().single;
+      final data = node.getSemanticsData();
+      expect(data.flagsCollection.isSlider, isTrue);
+      expect(data.flagsCollection.isEnabled.toBoolOrNull(), isTrue);
+      expect(data.flagsCollection.isFocused.toBoolOrNull(), isNull);
+      expect(data.hasAction(SemanticsAction.focus), isFalse);
+      expect(data.value, '80%');
+      expect(data.increasedValue, '81%');
+      expect(data.decreasedValue, '79%');
+      expect(data.customSemanticsActionIds ?? const [], isEmpty);
+      expect(node.rect.size, const Size(200, 100));
+
+      node.owner!.performAction(node.id, SemanticsAction.increase);
+      await tester.pump();
+      node.owner!.performAction(node.id, SemanticsAction.decrease);
+      await tester.pump();
+      expect(requests.map(rounded), const [
+        Offset(0.4, 0.81),
+        Offset(0.4, 0.8),
+      ]);
+
+      // The main node is still the one focus stop and still speaks both axes.
+      final main = find.semantics
+          .byLabel('Saturation and brightness')
+          .evaluate()
+          .single
+          .getSemanticsData();
+      expect(main.flagsCollection.isFocused.toBoolOrNull(), isTrue);
+      expect(main.value, 'Saturation 40%, brightness 80%');
+      expect(main.hasAction(SemanticsAction.increase), isTrue);
+      expect(tester.getSize(find.byKey(areaKey)), const Size(200, 100));
+      handle.dispose();
+    });
+
+    testWidgets('the vertical slider drops actions at a bound or disabled', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      SemanticsData vertical() => find.semantics
+          .byLabel('Brightness')
+          .evaluate()
+          .single
+          .getSemanticsData();
+
+      await tester.pumpWidget(
+        harness(
+          value: const Offset(0.4, 1),
+          requests: [],
+          verticalSemanticLabel: 'Brightness',
+        ),
+      );
+      expect(vertical().hasAction(SemanticsAction.increase), isFalse);
+      expect(vertical().hasAction(SemanticsAction.decrease), isTrue);
+      expect(vertical().increasedValue, isEmpty);
+
+      await tester.pumpWidget(
+        harness(
+          value: const Offset(0.4, 0.5),
+          requests: [],
+          enabled: false,
+          verticalSemanticLabel: 'Brightness',
+        ),
+      );
+      expect(vertical().flagsCollection.isEnabled.toBoolOrNull(), isFalse);
+      expect(vertical().value, '50%');
+      expect(vertical().hasAction(SemanticsAction.increase), isFalse);
+      expect(vertical().hasAction(SemanticsAction.decrease), isFalse);
+      handle.dispose();
+    });
+
     testWidgets('excludeSemantics removes the node', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
@@ -564,10 +652,12 @@ void main() {
           value: const Offset(0.4, 0.8),
           requests: [],
           excludeSemantics: true,
+          verticalSemanticLabel: 'Brightness',
         ),
       );
 
       expect(find.semantics.byLabel('Saturation and brightness'), findsNothing);
+      expect(find.semantics.byLabel('Brightness'), findsNothing);
       handle.dispose();
     });
   });
