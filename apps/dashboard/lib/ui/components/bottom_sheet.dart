@@ -136,10 +136,10 @@ BottomSheetStyler uiBottomSheetStyle({
             )
             .wrap(
               .padding(
-                EdgeInsetsDirectionalMix(
-                  start: _inline(),
+                EdgeInsetsMix(
+                  left: _inline(),
                   top: UiTokens.space1(),
-                  end: _inline(),
+                  right: _inline(),
                   bottom: UiTokens.space6(),
                 ),
               ),

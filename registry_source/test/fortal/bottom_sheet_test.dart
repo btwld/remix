@@ -288,6 +288,37 @@ void main() {
     );
   });
 
+  // The header's own inset is a directional modifier, because its end side
+  // differs; plain box insets and plain body modifiers must still merge.
+  testWidgets('a caller can merge plain insets onto the parts', (tester) async {
+    await tester.pumpRemixApp(
+      FortalBottomSheet(
+        key: _panelKey,
+        title: 'Trip details',
+        description: 'Lisbon to Porto, Friday',
+        onClose: () {},
+        closeLabel: 'Close',
+        style: BottomSheetStyler()
+            .padding(.all(4))
+            .handle(BoxStyler().margin(.all(3)).padding(.all(1)))
+            .header(FlexBoxStyler().padding(.all(8)).margin(.all(2)))
+            .description(TextStyler().wrap(.padding(EdgeInsetsMix.all(1))))
+            .divider(BoxStyler().margin(.all(1)))
+            .body(
+              BoxStyler()
+                  .padding(.all(8))
+                  .margin(.all(2))
+                  .wrap(.padding(EdgeInsetsMix.all(5))),
+            ),
+        child: const Text(_short),
+      ),
+      accent: .orla,
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(_spec(tester).body.spec.padding, const EdgeInsets.all(8));
+  });
+
   for (final mode in [FortalThemeMode.light, FortalThemeMode.dark]) {
     testWidgets(
       '${mode.name}: text and marks hold their contrast on the panel',
@@ -301,6 +332,13 @@ void main() {
         );
         expect(
           contrastRatio(spec.description.spec.style!.color!, panel),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          contrastRatio(
+            DefaultTextStyle.of(tester.element(find.text(_short))).style.color!,
+            panel,
+          ),
           greaterThanOrEqualTo(4.5),
         );
         final close = tester.resolvedSpecOf<IconButtonSpec>(_close);

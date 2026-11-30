@@ -138,10 +138,10 @@ BottomSheetStyler fortalBottomSheetStyle({
             )
             .wrap(
               .padding(
-                EdgeInsetsDirectionalMix(
-                  start: _inline(),
+                EdgeInsetsMix(
+                  left: _inline(),
                   top: FortalTokens.space1(),
-                  end: _inline(),
+                  right: _inline(),
                   bottom: FortalTokens.space6(),
                 ),
               ),
