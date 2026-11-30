@@ -600,7 +600,8 @@ void main() {
     final trigger = find.text('Delete workspace');
     await tester.ensureVisible(trigger);
     await tester.tap(trigger);
-    for (var frame = 0; frame < 5; frame++) {
+    // The panel rises on a spring that takes about a second to rest.
+    for (var frame = 0; frame < 12; frame++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
