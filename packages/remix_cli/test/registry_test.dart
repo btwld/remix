@@ -124,6 +124,7 @@ void main() {
 
     expect(catalog.resolve('button').map((item) => item.name), [
       'theme',
+      'motion',
       'base_button',
       'button',
     ]);
