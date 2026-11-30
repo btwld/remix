@@ -44,7 +44,6 @@ final _customizationTokens = {
   'toneRose',
   'toneAmber',
   'toneGreen',
-  'accentRange',
   'space56',
   'radius7',
   // Text areas now size from the control heights; the token stays for callers.
