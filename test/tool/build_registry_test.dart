@@ -872,6 +872,7 @@ const typed = 'Acme.color.accent';
 
     expect(_strings((items['button'] as YamlMap)['registryDependencies']), [
       'theme',
+      'motion',
       'base_button',
     ]);
     expect(_strings((items['data_table'] as YamlMap)['registryDependencies']), [
