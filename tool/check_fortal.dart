@@ -204,6 +204,7 @@ const _handBuiltRingAllowed = {'dashboard_demo_theme_panel'};
 /// Public widgets documented under a catalogued family's page.
 const _familyParts = {
   'FortalAccordionGroup',
+  'FortalAvatarStatusDot',
   'FortalBarChart',
   'FortalCheckboxGroupItem',
   'FortalPieChart',
