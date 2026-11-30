@@ -11,7 +11,7 @@ This is the API reference. Start with the [Fortal overview](/fortal) for install
 
 A `—` value means the widget does not expose that axis. When values are listed but their default is `—`, the parameter is nullable with no pinned value. That is the typography path: an omitted size or weight resolves from the active scope's tokens (`text3`, regular) rather than from an enum, so a host text run cannot resize Fortal text. See [Typography](/fortal/typography).
 
-<CatalogSearch items={["FortalAccordion","FortalActionButton","FortalAppBar","FortalAvatar","FortalAvatarGroup","FortalBadge","FortalBottomSheet","FortalBreadcrumbs","FortalButton","FortalButtonGroup","FortalCalendar","FortalCallout","FortalCard","FortalCheckbox","FortalCode","FortalColorPicker","FortalCombobox","FortalContextMenu","FortalCopyButton","FortalDataList","FortalDataTable","FortalDatePicker","FortalDateRangePicker","FortalDialog","FortalDisclosure","FortalDivider","FortalHeading","FortalIconButton","FortalKbd","FortalLineChart","FortalLink","FortalMenu","FortalMultiSelect","FortalNumberField","FortalPagination","FortalPasswordField","FortalPopover","FortalProgress","FortalRadio","FortalRangeCalendar","FortalRangeSlider","FortalRating","FortalResizablePanels","FortalSearchField","FortalSegmentedControl","FortalSelect","FortalSidebar","FortalSidebarLayout","FortalSkeleton","FortalSlider","FortalSpinner","FortalSplitButton","FortalSurface","FortalSwitch","FortalTabBar","FortalTagInput","FortalText","FortalTextArea","FortalTextField","FortalToast","FortalToggle","FortalToggleGroup","FortalTooltip","FortalTreeView"]} />
+<CatalogSearch items={["FortalAccordion","FortalActionButton","FortalAppBar","FortalAvatar","FortalAvatarGroup","FortalBadge","FortalBottomSheet","FortalBreadcrumbs","FortalButton","FortalButtonGroup","FortalCalendar","FortalCallout","FortalCard","FortalCheckbox","FortalCode","FortalColorPicker","FortalCombobox","FortalContextMenu","FortalCopyButton","FortalDataList","FortalDataTable","FortalDatePicker","FortalDateRangePicker","FortalDialog","FortalDisclosure","FortalDivider","FortalHeading","FortalIconButton","FortalKbd","FortalLineChart","FortalLink","FortalMenu","FortalMultiSelect","FortalNumberField","FortalPagination","FortalPasswordField","FortalPopover","FortalProgress","FortalRadio","FortalRangeCalendar","FortalRangeSlider","FortalRating","FortalResizablePanels","FortalSearchField","FortalSegmentedControl","FortalSelect","FortalSidebar","FortalSidebarLayout","FortalSkeleton","FortalSlider","FortalSpinner","FortalSplitButton","FortalStepper","FortalSurface","FortalSwitch","FortalTabBar","FortalTagInput","FortalText","FortalTextArea","FortalTextField","FortalToast","FortalToggle","FortalToggleGroup","FortalTooltip","FortalTreeView"]} />
 
 ## At a glance
 
@@ -69,6 +69,7 @@ A `—` value means the widget does not expose that axis. When values are listed
 | `FortalSlider` | `size1`, `size2`, `size3` | `size2` | `surface`, `soft` | `surface` |
 | `FortalSpinner` | `size1`, `size2`, `size3` | `size2` | — | — |
 | `FortalSplitButton` | — | — | `solid`, `surface` | `solid` |
+| `FortalStepper` | — | — | — | — |
 | `FortalSurface` | `size1`, `size2`, `size3`, `size4`, `size5` | `size2` | `surface`, `soft`, `quiet`, `inverse` | `surface` |
 | `FortalSwitch` | `size1`, `size2`, `size3` | `size2` | `surface`, `soft` | `surface` |
 | `FortalTabBar` | `size1`, `size2` | `size2` (on `FortalTab`) | — | — |
@@ -622,6 +623,20 @@ Recipe `registry_source/lib/src/fortal/components/tree_view.dart`
 **Style props:** `color`, `radius`
 
 **States:** `idle`, `hovered`, `focused`, `selected`, `expanded`, `disabled`, `rtl`
+
+### FortalStepper
+
+Recipe `registry_source/lib/src/fortal/components/stepper.dart`
+
+| Parameter | Values | Default |
+| --- | --- | --- |
+| `details` | `all`, `current` | `all` |
+
+**Other defaults:** `compact: false`, `completeLabel: All steps complete`, `completedSemanticLabel: Completed`, `currentSemanticLabel: Current step`, `errorSemanticLabel: Error`, `orientation: horizontal`, `upcomingSemanticLabel: Not started`
+
+**Style props:** `color`
+
+**States:** `upcoming`, `current`, `complete`, `error`, `allComplete`, `compact`, `vertical`, `advancing`, `highContrast`, `reducedMotion`, `rtl`
 
 ## Overlays
 

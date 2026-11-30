@@ -150,6 +150,7 @@ const _unpagedFamilies = {
   'password_field': 'Actions and inputs',
   'button_group': 'Actions and inputs',
   'tree_view': 'Navigation',
+  'stepper': 'Navigation',
   'surface': 'Layout',
   'bottom_sheet': 'Overlays',
 };

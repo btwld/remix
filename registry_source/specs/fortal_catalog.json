@@ -2547,6 +2547,47 @@
       "tests": [
         "test/fortal/bottom_sheet_test.dart"
       ]
+    },
+    {
+      "id": "stepper",
+      "fortalType": "FortalStepper",
+      "enums": {
+        "details": {
+          "values": [
+            "all",
+            "current"
+          ],
+          "default": "all"
+        }
+      },
+      "defaults": {
+        "orientation": "horizontal",
+        "compact": false,
+        "completeLabel": "All steps complete",
+        "completedSemanticLabel": "Completed",
+        "currentSemanticLabel": "Current step",
+        "upcomingSemanticLabel": "Not started",
+        "errorSemanticLabel": "Error"
+      },
+      "supportedStyleProps": [
+        "color"
+      ],
+      "states": [
+        "upcoming",
+        "current",
+        "complete",
+        "error",
+        "allComplete",
+        "compact",
+        "vertical",
+        "advancing",
+        "highContrast",
+        "reducedMotion",
+        "rtl"
+      ],
+      "tests": [
+        "test/fortal/stepper_test.dart"
+      ]
     }
   ],
   "visualGate": "apps/demo/test/polish_board_golden_test.dart"

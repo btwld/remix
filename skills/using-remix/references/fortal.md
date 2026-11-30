@@ -313,6 +313,17 @@ segment; localize `menuSemanticLabel`. List the labels a segment will show
 later in `reserve` so it keeps one width. Each segment is its own button
 in the tab order; the group adds no group role or arrow-key movement.
 
+## Stepper
+
+`remix add stepper` installs `<Prefix>Stepper`, a read-only steps indicator.
+Pass `steps` (`<Prefix>Step(label:, description:, error:)`) and `current`,
+the index in progress; the app owns it, and `steps.length` completes the
+flow. `orientation: Axis.vertical` stacks the steps; `details: .current`
+keeps only the current description; `compact` shows markers only. A
+horizontal stepper needs a bounded width and folds into markers at 480px or
+narrower. Localize `completeLabel`, the four `*SemanticLabel` strings and
+`stepAnnouncement`. It takes no input: put your own buttons beside it.
+
 ## Surface
 
 `remix add surface` installs `<Prefix>Surface` and `<prefix>SurfaceStyle()`,
