@@ -194,6 +194,7 @@ final _families = <_Family>[
   (id: 'copy_button', group: 'Actions', build: _copyButtonMatrix),
   (id: 'split_button', group: 'Actions', build: _splitButtonMatrix),
   (id: 'pagination', group: 'Actions', build: _paginationMatrix),
+  (id: 'button_group', group: 'Actions', build: _buttonGroupMatrix),
   (
     id: 'breadcrumbs',
     group: 'Actions',
@@ -532,6 +533,22 @@ Widget _passwordFieldMatrix(BuildContext context) => CatalogMatrix(
     label: 'Password',
     hintText: 'Enter a password',
     helperText: row == 1 ? 'At least 12 characters.' : null,
+  ),
+);
+
+Widget _buttonGroupMatrix(BuildContext context) => CatalogMatrix(
+  columns: labelsOf(FortalButtonGroupVariant.values),
+  rows: const ['size 2', 'size 1', 'disabled'],
+  cellWidth: 300,
+  cell: (row, column) => FortalButtonGroup<String>(
+    variant: FortalButtonGroupVariant.values[column],
+    size: row == 1 ? .size1 : .size2,
+    enabled: row != 2,
+    items: [
+      FortalButtonGroupItem(label: 'Merge', onPressed: () {}),
+      FortalButtonGroupItem(label: 'Rebase', onPressed: () {}),
+    ],
+    menuItems: const [RemixMenuItem(value: 'squash', label: 'Squash')],
   ),
 );
 
