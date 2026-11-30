@@ -76,6 +76,20 @@ void main() {
     expect(opacityAbove(tester, find.text('Banana')), 1);
   });
 
+  testWidgets('the old value leaves on the standard ease, fast first', (
+    tester,
+  ) async {
+    final value = ValueNotifier<String?>('a');
+    await tester.pumpWidget(host(value));
+    value.value = 'b';
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(
+      opacityAbove(tester, find.text('Apple')),
+      closeTo(1 - FortalMotion.easeStandard.transform(60 / 150), 1e-3),
+    );
+  });
+
   testWidgets('items take the muted fill under the pointer', (tester) async {
     late SelectMenuItemSpec hovered;
     late Color gray3;
