@@ -182,7 +182,7 @@ class _{{typePrefix}}DashboardSchedulePageState
   }
 
   Future<void> _addEvent() async {
-    final event = await showRemixDialog<{{typePrefix}}DashboardEvent>(
+    final event = await show{{typePrefix}}Dialog<{{typePrefix}}DashboardEvent>(
       context: context,
       barrierLabel: 'Dismiss',
       builder: (context) =>
