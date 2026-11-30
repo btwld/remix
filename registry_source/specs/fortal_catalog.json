@@ -1648,6 +1648,31 @@
       ]
     },
     {
+      "id": "tree_view",
+      "fortalType": "FortalTreeView",
+      "enums": {},
+      "defaults": {
+        "highContrast": false,
+        "enabled": true
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius"
+      ],
+      "states": [
+        "idle",
+        "hovered",
+        "focused",
+        "selected",
+        "expanded",
+        "disabled",
+        "rtl"
+      ],
+      "tests": [
+        "test/fortal/tree_view_test.dart"
+      ]
+    },
+    {
       "id": "toggle",
       "fortalType": "FortalToggle",
       "enums": {

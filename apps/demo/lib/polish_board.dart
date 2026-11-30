@@ -330,6 +330,7 @@ final _families = <_Family>[
   (id: 'skeleton', group: 'Feedback', build: _skeletonMatrix),
   (id: 'app_bar', group: 'Layout', build: _appBarMatrix),
   (id: 'sidebar', group: 'Layout', build: _sidebarMatrix),
+  (id: 'tree_view', group: 'Layout', build: _treeViewMatrix),
   (id: 'sidebar_layout', group: 'Layout', build: _sidebarLayoutMatrix),
   (id: 'chart', group: 'Layout', build: _chartMatrix),
 ];
@@ -760,6 +761,41 @@ Widget _sidebarMatrix(BuildContext context) => CatalogMatrix(
       selectedValue: 'home',
       onSelected: (_) {},
     ),
+  ),
+);
+const _treeNodes = [
+  RemixTreeNode(
+    value: 'src',
+    label: 'src',
+    children: [
+      RemixTreeNode(
+        value: 'components',
+        label: 'components',
+        children: [
+          RemixTreeNode(value: 'button', label: 'button.dart'),
+          RemixTreeNode(value: 'dialog', label: 'dialog.dart'),
+        ],
+      ),
+      RemixTreeNode(value: 'app', label: 'app.dart'),
+    ],
+  ),
+  RemixTreeNode(value: 'readme', label: 'README'),
+  RemixTreeNode(value: 'license', label: 'LICENSE', enabled: false),
+];
+
+Widget _treeViewMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['default', 'high contrast'],
+  rows: noRowAxis,
+  cellWidth: 280,
+  cell: (row, column) => FortalTreeView<String>(
+    highContrast: column == 1,
+    semanticLabel:
+        '${FortalTheme.of(context).brightness.name} tree ${column == 0 ? 'default' : 'high contrast'}',
+    nodes: _treeNodes,
+    expanded: const {'src', 'components'},
+    selected: 'dialog',
+    onExpandedChanged: (_) {},
+    onSelected: (_) {},
   ),
 );
 Widget _sidebarLayoutMatrix(BuildContext context) => CatalogMatrix(

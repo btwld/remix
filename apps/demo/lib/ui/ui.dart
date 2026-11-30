@@ -61,6 +61,7 @@ export 'components/toast.dart';
 export 'components/toggle.dart';
 export 'components/toggle_group.dart';
 export 'components/tooltip.dart';
+export 'components/tree_view.dart';
 export 'components/typography.dart';
 export 'icons.dart';
 export 'motion/motion.dart';
