@@ -19,7 +19,8 @@ import '../theme/theme.dart';
 ///
 /// Pages count from 1. [onPageChanged] receives the page to show; the app
 /// owns [page]. Each control is a button of its own, named by
-/// [pageSemanticLabel], [previousSemanticLabel] and [nextSemanticLabel].
+/// [pageSemanticLabel], [previousSemanticLabel] and [nextSemanticLabel]; the
+/// current page's button also reads [currentPageSemanticHint].
 ///
 /// ```dart
 /// {{typePrefix}}Pagination(page: page, pageCount: 12, onPageChanged: setPage)
@@ -33,6 +34,7 @@ class {{typePrefix}}Pagination extends StatefulWidget {
     this.previousSemanticLabel = 'Previous page',
     this.nextSemanticLabel = 'Next page',
     this.pageSemanticLabel = _pageLabel,
+    this.currentPageSemanticHint = 'Current page',
   });
 
   final int page;
@@ -46,6 +48,10 @@ class {{typePrefix}}Pagination extends StatefulWidget {
 
   /// Names a page button; "Page 3" by default.
   final String Function(int page) pageSemanticLabel;
+
+  /// Read after the current page's name, the only signal assistive
+  /// technology gets for which page is showing.
+  final String currentPageSemanticHint;
 
   @override
   State<{{typePrefix}}Pagination> createState() => _{{typePrefix}}PaginationState();
@@ -127,6 +133,9 @@ class _{{typePrefix}}PaginationState extends State<{{typePrefix}}Pagination> {
                   child: RemixButton(
                     label: '$number',
                     semanticLabel: widget.pageSemanticLabel(number),
+                    semanticHint: number == widget.page
+                        ? widget.currentPageSemanticHint
+                        : null,
                     onPressed: go(number),
                     style: {{valuePrefix}}PaginationPageStyle(current: number == page),
                   ),
