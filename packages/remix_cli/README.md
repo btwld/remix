@@ -47,7 +47,9 @@ and select, and
 `bottom_sheet`, a modal sheet that rises from
 the bottom edge, and
 `resizable_panels`, panes resized through
-focusable dividers.
+focusable dividers, and
+`color_picker`, a saturation and brightness
+area with hue and opacity bars, a hex input and swatches.
 Vanilla also provides `range_slider`, which installs
 `slider` and generates a two-bound `<Prefix>RangeSlider`. The `data_table` item
 uses `checkbox`, `icon_button`, and `select` for its controls; `toast` uses `button` and `icon_button` for its
