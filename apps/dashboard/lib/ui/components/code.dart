@@ -11,10 +11,11 @@ enum UiCodeVariant {
   /// The accent's solid fill under its contrast text.
   solid,
 
-  /// A tinted accent fill under accent text.
+  /// A gray 3 fill under ink text, or the accent tint when `accent` is set.
   soft,
 
-  /// No fill inside a 1px accent frame.
+  /// No fill inside a 1px gray 7 frame, or the accent frame when `accent` is
+  /// set.
   outline,
 
   /// No fill or frame: monospace text in the surrounding color, or in the
@@ -42,6 +43,7 @@ BadgeStyler uiCodeStyle(
 }) {
   final base = uiResolveTextToken(context, size ?? UiTextSize.size3);
   final baseFontSize = base.fontSize!;
+  highContrast = highContrast || UiTheme.of(context).highContrast;
 
   final decorated = variant != .ghost;
   final fontSize = baseFontSize * (decorated ? 0.95 * 0.95 : 0.95);
@@ -54,8 +56,9 @@ BadgeStyler uiCodeStyle(
 
   var textStyle = uiOwnTextStyle(
     TextStyler()
-        .fontFamily('Menlo')
+        .fontFamily(UiTheme.of(context).monoFontFamily ?? 'Menlo')
         .fontFamilyFallback(const [
+          'Menlo',
           'Consolas',
           'Bitstream Vera Sans Mono',
           'monospace',
@@ -87,11 +90,18 @@ BadgeStyler uiCodeStyle(
     case .solid:
       fill = highContrast ? accent12 : accentSolid;
       foreground = highContrast ? accent1 : accentContrast;
-    case .soft:
+    // Soft and outline code are neutral, like a neutral badge, unless the
+    // caller opts into the accent.
+    case .soft when accent:
       fill = accentA3;
       foreground = highContrast ? accent12 : accentContent;
+    case .soft:
+      fill = uiResolveColor(context, UiTokens.gray3);
+      foreground = uiResolveColor(context, UiTokens.gray12);
     case .outline:
-      foreground = highContrast ? accent12 : accentContent;
+      foreground = accent
+          ? (highContrast ? accent12 : accentContent)
+          : uiResolveColor(context, UiTokens.gray12);
     case .ghost:
       // Ghost is transparent and inherits the ambient colour unless the caller
       // opts into the local accent. Apply only that intended ambient field
@@ -138,13 +148,15 @@ BadgeStyler uiCodeStyle(
           shadows: [
             RemixBoxShadowMix(
               kind: .inset,
-              color: uiResolveColor(
-                context,
-                highContrast ? UiTokens.accentA7 : UiTokens.accentA8,
-              ),
+              color: uiResolveColor(context, switch ((accent, highContrast)) {
+                (true, true) => UiTokens.accentA7,
+                (true, false) => UiTokens.accentA8,
+                (false, true) => UiTokens.gray10,
+                (false, false) => UiTokens.gray7,
+              }),
               spreadRadius: ringWidth,
             ),
-            if (highContrast)
+            if (highContrast && accent)
               RemixBoxShadowMix(
                 kind: .inset,
                 color: uiResolveColor(context, UiTokens.grayA11),

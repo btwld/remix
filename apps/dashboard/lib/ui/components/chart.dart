@@ -105,7 +105,7 @@ LineChartStyler uiLineChartStyle({
               ChartMarkerStyler()
                   .show(showMarkers)
                   .radius(UiTokens.space1())
-                  .borderColor(UiTokens.colorPanel())
+                  .borderColor(UiTokens.colorSurface())
                   .borderWidth(UiTokens.borderWidth2()),
             ),
       )
@@ -228,7 +228,7 @@ ChartGridStyler _uiGridStyle() => ChartGridStyler()
     .showVertical(false)
     .stroke(
       ChartStrokeStyler()
-          .color(UiTokens.grayA5())
+          .color(UiTokens.gray6())
           .width(UiTokens.borderWidth1()),
     );
 

@@ -16,6 +16,7 @@ BadgeStyler uiKbdStyle(
 }) {
   final base = uiResolveTextToken(context, size ?? UiTextSize.size3);
   final fontSize = base.fontSize! * (size == null ? 0.75 : 0.8);
+  final high = UiTheme.of(context).highContrast;
   final letterSpacing = (base.letterSpacing ?? 0) * (size == null ? 1 : 0.8);
 
   // Kbd pins its own weight and line box regardless of the surrounding style,
@@ -35,7 +36,7 @@ BadgeStyler uiKbdStyle(
       .textAlign(TextAlign.center)
       .softWrap(false)
       .maxLines(1)
-      .color(UiTokens.gray12());
+      .color(uiResolveColor(context, high ? UiTokens.gray12 : UiTokens.gray11));
 
   final recipe = BadgeStyler()
       .label(uiOwnTextStyle(textStyle))
@@ -46,7 +47,18 @@ BadgeStyler uiKbdStyle(
           0.35 * fontSize * uiRadiusFactor(context),
         ),
       )
-      .color(uiResolveColor(context, UiTokens.grayA3));
+      .color(uiResolveColor(context, UiTokens.gray3))
+      .border(
+        BoxBorderMix.all(
+          BorderSideMix(
+            color: uiResolveColor(
+              context,
+              high ? UiTokens.gray10 : UiTokens.gray7,
+            ),
+            width: UiTokens.borderWidth1(),
+          ),
+        ),
+      );
 
   return recipe.merge(style);
 }

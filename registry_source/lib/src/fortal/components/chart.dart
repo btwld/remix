@@ -108,7 +108,7 @@ LineChartStyler fortalLineChartStyle({
               ChartMarkerStyler()
                   .show(showMarkers)
                   .radius(FortalTokens.space1())
-                  .borderColor(FortalTokens.colorPanel())
+                  .borderColor(FortalTokens.colorSurface())
                   .borderWidth(FortalTokens.borderWidth2()),
             ),
       )
@@ -233,7 +233,7 @@ ChartGridStyler _fortalGridStyle() => ChartGridStyler()
     .showVertical(false)
     .stroke(
       ChartStrokeStyler()
-          .color(FortalTokens.grayA5())
+          .color(FortalTokens.gray6())
           .width(FortalTokens.borderWidth1()),
     );
 

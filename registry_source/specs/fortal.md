@@ -509,6 +509,21 @@ High contrast, from the theme switch, draws the header labels and footer in
 gray 11, the hover arrow in solid gray 11, and the frame and every rule in
 gray 10.
 
+## Text, code, keys, dividers and charts
+
+These families have no counterpart in the reference set, so they take the
+neutral language of the badge, avatar and table. Text, heading and
+typography keep the foundation's type ramp (Inter body, Geist display) and
+gray 12 ink. Inline code is set in Geist Mono (Menlo and Consolas as
+fallbacks); `soft` is a gray 3 fill under gray 12 ink and `outline` a 1px
+gray 7 ring, like a neutral badge, and both take the accent only with
+`accent: true`; `solid` stays ink. A key cap is a gray 3 fill inside a 1px
+gray 7 hairline under gray 11 text. Dividers are the gray 7 page hairline.
+Charts draw gray 6 gridlines, the table's row rule, and ring their points in
+the surface colour. High contrast, the family flag or the theme switch, lifts
+the code ring and the key-cap hairline to gray 10 and key text to gray 12;
+the theme switch also draws dividers in gray 10.
+
 ## Avatar
 
 Every avatar is a circle at every theme radius: 24, 28, 36 (size3, the
