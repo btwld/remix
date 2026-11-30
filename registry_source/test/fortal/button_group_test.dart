@@ -214,6 +214,17 @@ void main() {
   });
 
   group('FortalButtonGroup behavior', () {
+    test('each variant has a constructor of its name', () {
+      expect(
+        const FortalButtonGroup<String>.outline(items: []).variant,
+        FortalButtonGroupVariant.outline,
+      );
+      expect(
+        const FortalButtonGroup<String>.solid(items: []).variant,
+        FortalButtonGroupVariant.solid,
+      );
+    });
+
     testWidgets('every segment is a button of its own, named and pressed '
         'alone', (tester) async {
       final semantics = tester.ensureSemantics();

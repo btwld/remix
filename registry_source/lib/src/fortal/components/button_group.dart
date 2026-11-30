@@ -110,6 +110,28 @@ class FortalButtonGroup<T> extends StatefulWidget {
     this.menuSemanticLabel = 'More actions',
   });
 
+  /// The surface inside a 1px border.
+  const FortalButtonGroup.outline({
+    super.key,
+    required this.items,
+    this.size = .size2,
+    this.enabled = true,
+    this.menuItems = const [],
+    this.onMenuSelected,
+    this.menuSemanticLabel = 'More actions',
+  }) : variant = FortalButtonGroupVariant.outline;
+
+  /// The ink group.
+  const FortalButtonGroup.solid({
+    super.key,
+    required this.items,
+    this.size = .size2,
+    this.enabled = true,
+    this.menuItems = const [],
+    this.onMenuSelected,
+    this.menuSemanticLabel = 'More actions',
+  }) : variant = FortalButtonGroupVariant.solid;
+
   final List<FortalButtonGroupItem> items;
   final FortalButtonGroupVariant variant;
   final FortalButtonGroupSize size;
