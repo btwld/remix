@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mix/mix.dart';
@@ -147,6 +148,68 @@ void main() {
       await tester.pumpAndSettle();
       expect(picked, 'schedule');
       semantics.dispose();
+    });
+
+    testWidgets('the main half is a button named by its label', (tester) async {
+      final semantics = tester.ensureSemantics();
+      var pressed = 0;
+      await tester.pumpRemixApp(_split(onPressed: () => pressed++));
+
+      final main = tester.getSemantics(find.bySemanticsLabel('Deploy'));
+      expect(main.flagsCollection.isButton, isTrue);
+      expect(
+        main.label,
+        'Deploy',
+        reason: 'The chevron half is a node of its own.',
+      );
+      tester.semantics.tap(find.semantics.byLabel('Deploy'));
+      await tester.pump();
+      expect(pressed, 1);
+
+      tester.semantics.tap(find.semantics.byLabel('Deploy more actions'));
+      await tester.pumpAndSettle();
+      expect(find.text('Schedule deploy'), findsOneWidget);
+      expect(pressed, 1);
+      semantics.dispose();
+    });
+
+    testWidgets('the keyboard runs the main half and opens the menu from '
+        'the chevron', (tester) async {
+      var pressed = 0;
+      await tester.pumpRemixApp(_split(onPressed: () => pressed++));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      expect(pressed, 2);
+      expect(find.text('Schedule deploy'), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('Schedule deploy'), findsOneWidget);
+      expect(pressed, 2);
+    });
+
+    testWidgets('a main half without an action does not press the pill', (
+      tester,
+    ) async {
+      await tester.pumpRemixApp(
+        const FortalSplitButton<String>.solid(
+          label: 'Deploy',
+          items: [RemixMenuItem(value: 'preview', label: 'Deploy preview')],
+        ),
+      );
+
+      final main = await tester.startGesture(tester.getCenter(_main));
+      await tester.pump();
+      expect(_pillScale(tester), 1);
+      await main.up();
+      await tester.pump();
     });
 
     testWidgets('disabled turns off both halves', (tester) async {
