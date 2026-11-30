@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:mix_annotations/mix_annotations.dart';
 import 'package:remix/remix.dart';
+{{icon:import}}
 
 import '../motion/motion.dart';
 import '../theme/theme.dart';
@@ -9,6 +10,10 @@ part 'color_picker.g.dart';
 
 const _width = 304.0;
 const _padding = 14.0;
+// The panel keeps 6px to the header; the controls sit 8px further in, so
+// every control is 14px from the panel's edge.
+const _edge = 6.0;
+const _inset = _padding - _edge;
 // The open panel's corner is rounder than the 20px panel radius.
 const _panelRadius = 26.0;
 const _areaHeight = 164.0;
@@ -72,6 +77,12 @@ const _thumbShadow = BoxShadow(
 /// and chip edges to `gray10` and adds a dark ring outside each thumb's white
 /// one, so a thumb stays visible on any color. The focus ring then sits 2px
 /// clear of the dark ring.
+///
+/// The panel pads 6px and each control sits 8px further in, 14px from the
+/// edge. The `header`, `details` and `swatchesLeading` builders take
+/// [{{typePrefix}}ColorPickerHeader], [{{typePrefix}}ColorPickerContrast] and
+/// [{{typePrefix}}ColorPickerAddSwatch]; [{{typePrefix}}ColorPickerPopover] opens the whole
+/// panel from a swatch trigger.
 @MixWidget(target: RemixColorPicker.new)
 ColorPickerStyler {{valuePrefix}}ColorPickerStyle({
   bool highContrast = false,
@@ -106,7 +117,7 @@ ColorPickerStyler {{valuePrefix}}ColorPickerStyle({
 
   return ColorPickerStyler()
       .width(_width)
-      .padding(.all(_padding))
+      .padding(.only(left: _edge, top: _edge, right: _edge, bottom: _padding))
       .border(.all(.color(frame).width(border)))
       .borderRadius(.circular(_panelRadius))
       .color({{typePrefix}}Tokens.colorPanelSolid())
@@ -115,7 +126,9 @@ ColorPickerStyler {{valuePrefix}}ColorPickerStyle({
       .area(
         BoxStyler()
             .height(_areaHeight)
-            .margin(.only(bottom: _areaGap))
+            .margin(
+              .only(left: _inset, top: _inset, right: _inset, bottom: _areaGap),
+            )
             .borderRadius(.all({{typePrefix}}Tokens.radius5()))
             .foregroundDecoration(
               BoxDecorationMix(
@@ -129,6 +142,7 @@ ColorPickerStyler {{valuePrefix}}ColorPickerStyle({
       .track(
         BoxStyler()
             .height(_trackHeight)
+            .margin(.only(left: _inset, right: _inset))
             .borderRadius(.circular(_trackHeight / 2))
             .foregroundDecoration(
               BoxDecorationMix(
@@ -143,7 +157,7 @@ ColorPickerStyler {{valuePrefix}}ColorPickerStyle({
       .input(
         BoxStyler()
             .height(_inputHeight)
-            .margin(.only(top: _inputGap))
+            .margin(.only(left: _inset, top: _inputGap, right: _inset))
             .padding(.horizontal(_inputPaddingX))
             .alignment(AlignmentDirectional.centerStart)
             .borderRadius(.all({{typePrefix}}Tokens.radius4()))
@@ -161,7 +175,7 @@ ColorPickerStyler {{valuePrefix}}ColorPickerStyle({
             .spacing(_swatchGap)
             .minHeight(_swatchRowHeight)
             .crossAxisAlignment(.center)
-            .margin(.only(top: _swatchesGap)),
+            .margin(.only(left: _inset, top: _swatchesGap, right: _inset)),
       )
       .swatch(
         BoxStyler()
@@ -369,3 +383,753 @@ final _checkerColor = ContextToken<Color>(
 final _checkerBackground = ContextToken<Color>(
   (context) => _isDark(context) ? const Color(0xFF2E2E2E) : _white,
 );
+
+/// The grade a contrast ratio earns for text, by the WCAG 2 thresholds.
+enum {{typePrefix}}ColorPickerGrade {
+  /// 7:1 or more.
+  aaa('AAA'),
+
+  /// 4.5:1 or more.
+  aa('AA'),
+
+  /// 3:1 or more: enough for large text only.
+  aaLarge('AA large'),
+
+  /// Under 3:1.
+  fails('Fails');
+
+  const {{typePrefix}}ColorPickerGrade(this.label);
+
+  /// The grade's English name.
+  final String label;
+
+  /// The grade [ratio] earns.
+  static {{typePrefix}}ColorPickerGrade of(double ratio) => ratio >= 7
+      ? aaa
+      : ratio >= 4.5
+      ? aa
+      : ratio >= 3
+      ? aaLarge
+      : fails;
+}
+
+const _chipSize = 32.0;
+const _headerHeight = 32.0;
+// With the panel's 4px row gap and the area's 8px inset, the area starts
+// 14px under the chip.
+const _headerGap = 2.0;
+const _headerSpacing = 10.0;
+const _partButtonSize = 32.0;
+const _partButtonRadius = 12.0;
+const _partIconSize = 18.0;
+const _pressedScale = 0.96;
+const _addIconSize = 16.0;
+const _dash = 3.0;
+const _sampleSize = Size(36, 28);
+const _sampleRadius = 9.0;
+const _readoutGap = 10.0;
+const _gradeHeight = 22.0;
+const _gradePaddingX = 8.0;
+const _triggerHeight = 44.0;
+const _titleLeading = 1.15;
+const _medium = FontWeight.w500;
+
+final _partMotion = AnimationConfig.curve(
+  duration: {{typePrefix}}Motion.fast,
+  curve: {{typePrefix}}Motion.easeStandard,
+);
+
+bool _contrastMode(BuildContext context, bool flag) =>
+    flag || _themeHighContrast(context);
+
+/// The name over the hex text, as the header and the trigger both show it.
+class _Title extends StatelessWidget {
+  const _Title({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: {{typePrefix}}Tokens.text1
+              .resolve(context)
+              .copyWith(
+                height: _titleLeading,
+                color: {{typePrefix}}Tokens.gray11.resolve(context),
+              ),
+        ),
+        Text(
+          RemixColorPicker.formatHex(color),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: {{typePrefix}}Tokens.text2
+              .resolve(context)
+              .copyWith(
+                height: _titleLeading,
+                fontWeight: _medium,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: {{typePrefix}}Tokens.gray12.resolve(context),
+              ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A 32px circle of [color] over the checker, inside a faint edge.
+class _Chip extends StatelessWidget {
+  const _Chip({required this.color, required this.highContrast});
+
+  final Color color;
+  final bool highContrast;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size.square(_chipSize),
+      painter: _ChipPainter(
+        color: color,
+        checker: _checkerColor.resolve(context),
+        checkerBackground: _checkerBackground.resolve(context),
+        edge: _contrastMode(context, highContrast)
+            ? {{typePrefix}}Tokens.gray10.resolve(context)
+            : _chipEdge,
+      ),
+    );
+  }
+}
+
+class _ChipPainter extends CustomPainter {
+  const _ChipPainter({
+    required this.color,
+    required this.checker,
+    required this.checkerBackground,
+    required this.edge,
+  });
+
+  final Color color;
+  final Color checker;
+  final Color checkerBackground;
+  final Color edge;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.save();
+    canvas.clipPath(Path()..addOval(rect));
+    if (color.a < 1) {
+      canvas.drawRect(rect, Paint()..color = checkerBackground);
+      final dark = Paint()..color = checker;
+      for (var y = 0; y * _checkerSize < size.height; y++) {
+        for (var x = 0; x * _checkerSize < size.width; x++) {
+          if ((x + y).isOdd) {
+            canvas.drawRect(
+              Rect.fromLTWH(
+                x * _checkerSize,
+                y * _checkerSize,
+                _checkerSize,
+                _checkerSize,
+              ),
+              dark,
+            );
+          }
+        }
+      }
+    }
+    canvas.drawRect(rect, Paint()..color = color);
+    canvas.restore();
+    canvas.drawCircle(
+      rect.center,
+      size.shortestSide / 2 - 0.5,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = edge,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ChipPainter old) =>
+      old.color != color ||
+      old.checker != checker ||
+      old.checkerBackground != checkerBackground ||
+      old.edge != edge;
+}
+
+/// The quiet square button the header uses, and the base of the add button.
+IconButtonStyler _partButtonStyle() => IconButtonStyler()
+    .animate(_partMotion)
+    .alignment(.center)
+    .scale(1)
+    .size(_partButtonSize, _partButtonSize)
+    .borderRadius(.circular(_partButtonRadius))
+    .icon(.size(_partIconSize).color({{typePrefix}}Tokens.gray11()))
+    .onHovered(
+      IconButtonStyler()
+          .color({{typePrefix}}Tokens.gray3())
+          .icon(.color({{typePrefix}}Tokens.gray12())),
+    )
+    .onPressed(.scale(_pressedScale))
+    .onFocusVisible(.containerEffects({{valuePrefix}}FocusOutline()))
+    .onDisabled(.icon(.color({{typePrefix}}Tokens.gray9())));
+
+/// The row that opens a [{{typePrefix}}ColorPicker]: a 32px chip of the color, the
+/// name over the hex text, and a Done button.
+///
+/// Pass it to the picker's `header`. The name is 12px `gray11`; the hex text
+/// is 13px medium tabular `gray12`. The Done button is a 32px square with a
+/// 12px radius and an 18px check in `gray11`; under the pointer it fills
+/// with `gray3` and turns `gray12`, and it shrinks to 0.96 while held. A
+/// null [onDone] shows no button.
+class {{typePrefix}}ColorPickerHeader extends StatelessWidget {
+  /// Creates the header for [color].
+  const {{typePrefix}}ColorPickerHeader({
+    super.key,
+    required this.color,
+    this.label = 'Color',
+    this.onDone,
+    this.doneLabel = 'Done',
+    this.highContrast = false,
+  });
+
+  /// The picker's current color.
+  final Color color;
+
+  /// The color's name, such as "Accent".
+  final String label;
+
+  /// Called when the Done button is pressed. Null shows no button.
+  final VoidCallback? onDone;
+
+  /// The Done button's accessible name.
+  final String doneLabel;
+
+  /// Moves the chip's edge to `gray10`. The theme's switch does the same.
+  final bool highContrast;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: _headerGap),
+      child: SizedBox(
+        height: _headerHeight,
+        child: Row(
+          children: [
+            _Chip(color: color, highContrast: highContrast),
+            const SizedBox(width: _headerSpacing),
+            Expanded(
+              child: MergeSemantics(
+                child: _Title(label: label, color: color),
+              ),
+            ),
+            if (onDone != null)
+              RemixIconButton(
+                icon: {{icon:check}},
+                semanticLabel: doneLabel,
+                onPressed: onDone,
+                style: _partButtonStyle(),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The contrast readout of a [{{typePrefix}}ColorPicker]: a sample of [color] on
+/// [background], their WCAG 2 contrast ratio, a caption and the grade.
+///
+/// Pass it to the picker's `details`. The sample is a 36 by 28px box with a
+/// 9px radius and a `gray7` edge. The ratio is 13px medium tabular `gray12`;
+/// the caption is 12px `gray11` and gives way first. The grade sits in a 22px
+/// pill: `success` for AAA and AA, `warning` for AA large, `error8` for
+/// Fails, each on a tint of itself. A color that is not opaque is measured
+/// as it shows over [background].
+///
+/// [highContrast], or the theme's switch, moves the sample's edge to
+/// `gray10` and the grade's text to `gray12`.
+class {{typePrefix}}ColorPickerContrast extends StatelessWidget {
+  /// Creates the readout for [color] on [background].
+  const {{typePrefix}}ColorPickerContrast({
+    super.key,
+    required this.color,
+    this.background = _white,
+    this.caption = 'against background',
+    this.gradeLabel = _gradeLabel,
+    this.semanticLabel = _contrastSemanticLabel,
+    this.highContrast = false,
+  });
+
+  /// The picker's current color.
+  final Color color;
+
+  /// The opaque surface the color is read against.
+  final Color background;
+
+  /// The words after the ratio.
+  final String caption;
+
+  /// Names a grade. Defaults to its English name.
+  final String Function({{typePrefix}}ColorPickerGrade grade) gradeLabel;
+
+  /// The sentence given to assistive technology in place of the row's parts,
+  /// such as "Contrast 4.50 to 1, passes AA".
+  final String Function(double ratio, {{typePrefix}}ColorPickerGrade grade)
+  semanticLabel;
+
+  /// Moves the sample's edge to `gray10` and the grade's text to `gray12`.
+  final bool highContrast;
+
+  /// The WCAG 2 contrast ratio of [color], as it shows over [background],
+  /// against [background].
+  static double ratioOf(Color color, Color background) =>
+      computeContrastRatio(Color.alphaBlend(color, background), background);
+
+  static String _gradeLabel({{typePrefix}}ColorPickerGrade grade) => grade.label;
+
+  static String _contrastSemanticLabel(
+    double ratio,
+    {{typePrefix}}ColorPickerGrade grade,
+  ) {
+    final verdict = grade == .fails ? 'fails' : 'passes ${grade.label}';
+
+    return 'Contrast ${ratio.toStringAsFixed(2)} to 1, $verdict';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final contrast = _contrastMode(context, highContrast);
+    final ratio = ratioOf(color, background);
+    final grade = {{typePrefix}}ColorPickerGrade.of(ratio);
+    final tone = switch (grade) {
+      .aaa || .aa => {{typePrefix}}Tokens.success.resolve(context),
+      .aaLarge => {{typePrefix}}Tokens.warning.resolve(context),
+      .fails => {{typePrefix}}Tokens.error8.resolve(context),
+    };
+    final tint = switch (grade) {
+      .aaa || .aa => 0.14,
+      .aaLarge => 0.16,
+      .fails => 0.12,
+    };
+    final ink = {{typePrefix}}Tokens.gray12.resolve(context);
+    final small = {{typePrefix}}Tokens.text1.resolve(context);
+    final body = {{typePrefix}}Tokens.text2
+        .resolve(context)
+        .copyWith(fontWeight: _medium);
+
+    return Semantics(
+      container: true,
+      label: semanticLabel(ratio, grade),
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.only(
+            left: _inset,
+            top: _swatchesGap,
+            right: _inset,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: _sampleSize.width,
+                height: _sampleSize.height,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: background,
+                  borderRadius: BorderRadius.circular(_sampleRadius),
+                  border: Border.all(
+                    color: (contrast ? {{typePrefix}}Tokens.gray10 : {{typePrefix}}Tokens.gray7)
+                        .resolve(context),
+                  ),
+                ),
+                child: Text('Aa', style: body.copyWith(color: color)),
+              ),
+              const SizedBox(width: _readoutGap),
+              Text(
+                '${ratio.toStringAsFixed(2)}:1',
+                style: body.copyWith(
+                  color: ink,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(width: _readoutGap),
+              Expanded(
+                child: Text(
+                  caption,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: small.copyWith(
+                    color: {{typePrefix}}Tokens.gray11.resolve(context),
+                  ),
+                ),
+              ),
+              const SizedBox(width: _readoutGap),
+              AnimatedContainer(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : {{typePrefix}}Motion.standard,
+                curve: {{typePrefix}}Motion.easeStandard,
+                height: _gradeHeight,
+                padding: const EdgeInsets.symmetric(horizontal: _gradePaddingX),
+                alignment: Alignment.center,
+                decoration: ShapeDecoration(
+                  color: tone.withValues(alpha: tint),
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(
+                  gradeLabel(grade),
+                  maxLines: 1,
+                  style: small.copyWith(
+                    fontWeight: _medium,
+                    color: contrast ? ink : tone,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The button that asks the app to save the current color as a swatch: a
+/// 30px circle with a dashed `gray8` edge and a 16px plus in `gray11`.
+///
+/// Pass it to the picker's `swatchesLeading`. The app owns the swatch list:
+/// [onPressed] only reports the request. Under the pointer the plus turns
+/// `gray12`; the button shrinks to 0.96 while held. [highContrast], or the
+/// theme's switch, moves the dashed edge to `gray10`.
+class {{typePrefix}}ColorPickerAddSwatch extends StatelessWidget {
+  /// Creates the add button.
+  const {{typePrefix}}ColorPickerAddSwatch({
+    super.key,
+    required this.onPressed,
+    this.semanticLabel = 'Save color',
+    this.highContrast = false,
+  });
+
+  /// Called when the button is pressed. Null disables it.
+  final VoidCallback? onPressed;
+
+  /// The button's accessible name, such as "Save #2F6BFF".
+  final String semanticLabel;
+
+  /// Moves the dashed edge to `gray10`. The theme's switch does the same.
+  final bool highContrast;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      foregroundPainter: _DashedRingPainter(
+        (_contrastMode(context, highContrast)
+                ? {{typePrefix}}Tokens.gray10
+                : {{typePrefix}}Tokens.gray8)
+            .resolve(context),
+      ),
+      child: RemixIconButton(
+        icon: {{icon:plus}},
+        semanticLabel: semanticLabel,
+        onPressed: onPressed,
+        style: _partButtonStyle()
+            .size(_swatchSize, _swatchSize)
+            .borderRadius(.circular(_swatchSize / 2))
+            .icon(.size(_addIconSize))
+            .onHovered(.color(const Color(0x00000000))),
+      ),
+    );
+  }
+}
+
+class _DashedRingPainter extends CustomPainter {
+  const _DashedRingPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ring = Path()..addOval((Offset.zero & size).deflate(0.5));
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = color;
+    for (final metric in ring.computeMetrics()) {
+      // A whole number of dashes, so the ring closes without a short one.
+      final count = (metric.length / (_dash * 2)).round();
+      final period = metric.length / count;
+      for (var i = 0; i < count; i++) {
+        canvas.drawPath(
+          metric.extractPath(i * period, i * period + period / 2),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedRingPainter old) => old.color != color;
+}
+
+/// A swatch trigger that opens the Fortal color picker in a popover.
+///
+/// The picker is the popover's panel: the popover adds no frame, padding or
+/// blur of its own.
+///
+/// The trigger is a 44px pill on the raised surface with a `gray7` edge: a
+/// 32px chip of the color, then [label] over the hex text. Its edge turns
+/// `gray8` under the pointer, and keyboard focus draws Fortal's focus ring.
+/// The popover owns the trigger's press, focus and semantics.
+///
+/// The panel opens over the trigger, corner on corner, and shows the header
+/// with a Done button that closes it, the picker's controls, the contrast
+/// readout against [contrastBackground], and the swatches. A null
+/// [contrastBackground] hides the readout. [onAddSwatch] shows the add
+/// button; the app owns [swatches] and decides what a request adds.
+class {{typePrefix}}ColorPickerPopover extends StatefulWidget {
+  /// Creates a swatch trigger for [value].
+  const {{typePrefix}}ColorPickerPopover({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.label = 'Color',
+    this.contrastBackground = _white,
+    this.swatches = const [],
+    this.onAddSwatch,
+    this.showAlpha = true,
+    this.showInput = true,
+    this.highContrast = false,
+    this.labels = const RemixColorPickerLabels(),
+    this.doneLabel = 'Done',
+    this.addSwatchLabel = 'Save color',
+    this.semanticLabel,
+    this.controller,
+    this.style = const ColorPickerStyler.create(),
+  });
+
+  /// The color the caller owns.
+  final HSVColor value;
+
+  /// Called with each requested color. Null makes the picker read-only.
+  final ValueChanged<HSVColor>? onChanged;
+
+  /// The color's name, shown on the trigger and in the header.
+  final String label;
+
+  /// The surface the contrast readout measures against. Null hides it.
+  final Color? contrastBackground;
+
+  /// Colors offered as one-press choices.
+  final List<Color> swatches;
+
+  /// Called when the add button is pressed. Null shows no add button.
+  final VoidCallback? onAddSwatch;
+
+  /// Whether to show the opacity bar.
+  final bool showAlpha;
+
+  /// Whether to show the hex input.
+  final bool showInput;
+
+  /// Raises the edges of the trigger and the panel to `gray10`.
+  final bool highContrast;
+
+  /// The picker's words for assistive technology.
+  final RemixColorPickerLabels labels;
+
+  /// The Done button's accessible name.
+  final String doneLabel;
+
+  /// The add button's accessible name.
+  final String addSwatchLabel;
+
+  /// The trigger's accessible name. Defaults to [label] and the hex text.
+  final String? semanticLabel;
+
+  /// Opens and closes the panel from code.
+  final MenuController? controller;
+
+  /// Merged onto the panel's style.
+  final ColorPickerStyler style;
+
+  @override
+  State<{{typePrefix}}ColorPickerPopover> createState() =>
+      _{{typePrefix}}ColorPickerPopoverState();
+}
+
+class _{{typePrefix}}ColorPickerPopoverState extends State<{{typePrefix}}ColorPickerPopover> {
+  final _ownController = MenuController();
+
+  MenuController get _controller => widget.controller ?? _ownController;
+
+  @override
+  Widget build(BuildContext context) {
+    final {{typePrefix}}ColorPickerPopover(
+      :value,
+      :label,
+      :contrastBackground,
+      :onAddSwatch,
+      :highContrast,
+    ) = widget;
+    final color = widget.showAlpha
+        ? value.toColor()
+        : value.withAlpha(1).toColor();
+    final border = {{typePrefix}}Tokens.borderWidth1.resolve(context);
+
+    return RemixPopover(
+      controller: _controller,
+      semanticLabel:
+          widget.semanticLabel ??
+          '$label, ${RemixColorPicker.formatHex(color)}',
+      // The panel covers the trigger, one pixel out on each side.
+      positioning: OverlayPositionConfig(
+        side: .bottom,
+        alignment: .start,
+        sideOffset: -_triggerHeight - border,
+        alignmentOffset: -border,
+      ),
+      // The picker is the panel, so the popover draws no frame of its own.
+      style: PopoverStyler().maxWidth(_width),
+      popoverChild: {{typePrefix}}ColorPicker(
+        highContrast: highContrast,
+        style: widget.style,
+        value: value,
+        onChanged: widget.onChanged,
+        showAlpha: widget.showAlpha,
+        showInput: widget.showInput,
+        swatches: widget.swatches,
+        labels: widget.labels,
+        semanticLabel: label,
+        header: (context, value) => {{typePrefix}}ColorPickerHeader(
+          color: color,
+          label: label,
+          doneLabel: widget.doneLabel,
+          highContrast: highContrast,
+          onDone: _controller.close,
+        ),
+        details: contrastBackground == null
+            ? null
+            : (context, value) => {{typePrefix}}ColorPickerContrast(
+                color: color,
+                background: contrastBackground,
+                highContrast: highContrast,
+              ),
+        swatchesLeading: onAddSwatch == null
+            ? null
+            : (context, value) => {{typePrefix}}ColorPickerAddSwatch(
+                onPressed: onAddSwatch,
+                semanticLabel: widget.addSwatchLabel,
+                highContrast: highContrast,
+              ),
+      ),
+      child: _Trigger(color: color, label: label, highContrast: highContrast),
+    );
+  }
+}
+
+/// What the trigger shows. The popover around it owns press and focus; this
+/// reads the states the popover publishes.
+class _Trigger extends StatelessWidget {
+  const _Trigger({
+    required this.color,
+    required this.label,
+    required this.highContrast,
+  });
+
+  final Color color;
+  final String label;
+  final bool highContrast;
+
+  @override
+  Widget build(BuildContext context) {
+    final states = NakedPopoverState.maybeOf(context)?.states ?? const {};
+    final ringed =
+        states.contains(WidgetState.focused) &&
+        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+    final outline = {{valuePrefix}}FocusOutline().resolve(context);
+    final edge = _contrastMode(context, highContrast)
+        ? {{typePrefix}}Tokens.gray10
+        : states.contains(WidgetState.hovered)
+        ? {{typePrefix}}Tokens.gray8
+        : {{typePrefix}}Tokens.gray7;
+
+    return CustomPaint(
+      foregroundPainter: ringed
+          ? _PillRingPainter(
+              color: outline.outline.color,
+              width: outline.outline.width,
+              offset: outline.outlineOffset,
+            )
+          : null,
+      child: AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : {{typePrefix}}Motion.fast,
+        curve: {{typePrefix}}Motion.easeStandard,
+        height: _triggerHeight,
+        // One pixel less than the header's inset above and below: with the
+        // 1px edge, the 32px chip fills the pill's 44px exactly.
+        padding: const EdgeInsets.fromLTRB(
+          _edge,
+          _edge - 1,
+          _padding + 2,
+          _edge - 1,
+        ),
+        decoration: BoxDecoration(
+          color: {{typePrefix}}Tokens.colorPanelSolid.resolve(context),
+          borderRadius: BorderRadius.circular(_triggerHeight / 2),
+          border: Border.all(
+            color: edge.resolve(context),
+            width: {{typePrefix}}Tokens.borderWidth1.resolve(context),
+          ),
+          boxShadow: {{typePrefix}}Tokens.shadow1.resolve(context),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _Chip(color: color, highContrast: highContrast),
+            const SizedBox(width: _headerSpacing),
+            Flexible(
+              child: _Title(label: label, color: color),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Fortal's focus ring around a pill, clear of its edge.
+class _PillRingPainter extends CustomPainter {
+  const _PillRingPainter({
+    required this.color,
+    required this.width,
+    required this.offset,
+  });
+
+  final Color color;
+  final double width;
+  final double offset;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).inflate(offset + width / 2);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PillRingPainter old) =>
+      old.color != color || old.width != width || old.offset != offset;
+}

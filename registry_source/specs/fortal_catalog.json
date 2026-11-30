@@ -970,6 +970,7 @@
         "rtl"
       ],
       "tests": [
+        "test/fortal/color_picker_parts_test.dart",
         "test/fortal/color_picker_test.dart"
       ]
     },

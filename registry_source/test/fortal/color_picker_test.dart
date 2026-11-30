@@ -520,12 +520,13 @@ void main() {
     final hue = tester.getRect(_bars.first);
 
     expect(tester.getCenter(_thumbOf(_area)).dx, closeTo(area.center.dx, 1e-6));
-    // Hue 210 of 360 sits 7/12 along a 252px travel that starts on the right.
+    // Hue 210 of 360 sits 7/12 along a 252px travel that starts on the right,
+    // 8px inside the bar's pointer target.
     expect(
       tester.getCenter(_thumbOf(_bars.first)).dx,
-      closeTo(hue.right - 11 - 252 * 210 / 360, 1e-6),
+      closeTo(hue.right - 8 - 11 - 252 * 210 / 360, 1e-6),
     );
-    expect(tester.getCenter(_thumbOf(_bars.at(1))).dx, hue.left + 11);
+    expect(tester.getCenter(_thumbOf(_bars.at(1))).dx, hue.left + 8 + 11);
     expect(
       tester.getRect(_swatch('#6699CC')).right,
       tester.getRect(_input).right + 11,

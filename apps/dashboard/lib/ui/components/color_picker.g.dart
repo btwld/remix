@@ -28,6 +28,12 @@ part of 'color_picker.dart';
 /// and chip edges to `gray10` and adds a dark ring outside each thumb's white
 /// one, so a thumb stays visible on any color. The focus ring then sits 2px
 /// clear of the dark ring.
+///
+/// The panel pads 6px and each control sits 8px further in, 14px from the
+/// edge. The `header`, `details` and `swatchesLeading` builders take
+/// [UiColorPickerHeader], [UiColorPickerContrast] and
+/// [UiColorPickerAddSwatch]; [UiColorPickerPopover] opens the whole
+/// panel from a swatch trigger.
 class UiColorPicker extends StatelessWidget {
   const UiColorPicker({
     super.key,
@@ -40,6 +46,9 @@ class UiColorPicker extends StatelessWidget {
     this.showAlpha = true,
     this.showInput = true,
     this.swatches = const [],
+    this.header,
+    this.details,
+    this.swatchesLeading,
     this.labels = const RemixColorPickerLabels(),
     this.semanticLabel,
   });
@@ -62,6 +71,12 @@ class UiColorPicker extends StatelessWidget {
 
   final List<Color> swatches;
 
+  final RemixColorPickerPartBuilder? header;
+
+  final RemixColorPickerPartBuilder? details;
+
+  final RemixColorPickerPartBuilder? swatchesLeading;
+
   final RemixColorPickerLabels labels;
 
   final String? semanticLabel;
@@ -77,6 +92,9 @@ class UiColorPicker extends StatelessWidget {
       showAlpha: showAlpha,
       showInput: showInput,
       swatches: swatches,
+      header: header,
+      details: details,
+      swatchesLeading: swatchesLeading,
       labels: labels,
       semanticLabel: semanticLabel,
     );

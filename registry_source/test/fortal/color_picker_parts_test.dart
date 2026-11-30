@@ -1,0 +1,686 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:naked_ui/naked_ui.dart'
+    show NakedAreaSliderTrack, NakedRadio, NakedRadioGroup;
+import 'package:registry_source/fortal.dart';
+import 'package:remix/remix.dart';
+import 'package:remix_ui_icons/remix_ui_icons.dart';
+
+import '../helpers/test_helpers.dart';
+import '../vanilla/support.dart' show contrastRatio;
+
+const _blue = Color(0xFF2F6BFF);
+const _swatches = [_blue, Color(0xFF16A34A)];
+final _boundary = GlobalKey();
+
+/// The whole panel: every optional part on, the color owned here.
+class _Full extends StatefulWidget {
+  const _Full({
+    super.key,
+    this.highContrast = false,
+    this.color = _blue,
+    this.log,
+  });
+
+  final bool highContrast;
+  final Color color;
+  final List<String>? log;
+
+  @override
+  State<_Full> createState() => _FullState();
+}
+
+class _FullState extends State<_Full> {
+  late HSVColor value = HSVColor.fromColor(widget.color);
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topLeft,
+    child: RepaintBoundary(
+      key: _boundary,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: FortalColorPicker(
+          semanticLabel: 'Accent color',
+          highContrast: widget.highContrast,
+          value: value,
+          onChanged: (next) => setState(() => value = next),
+          swatches: _swatches,
+          header: (context, value) => FortalColorPickerHeader(
+            color: value.toColor(),
+            highContrast: widget.highContrast,
+            onDone: () => widget.log?.add('done'),
+          ),
+          details: (context, value) => FortalColorPickerContrast(
+            color: value.toColor(),
+            highContrast: widget.highContrast,
+          ),
+          swatchesLeading: (context, value) => FortalColorPickerAddSwatch(
+            highContrast: widget.highContrast,
+            onPressed: () => widget.log?.add('add'),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _Popover extends StatefulWidget {
+  const _Popover({this.highContrast = false, this.log});
+
+  final bool highContrast;
+  final List<String>? log;
+
+  @override
+  State<_Popover> createState() => _PopoverState();
+}
+
+class _PopoverState extends State<_Popover> {
+  HSVColor value = HSVColor.fromColor(_blue);
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topLeft,
+    child: RepaintBoundary(
+      key: _boundary,
+      child: Container(
+        // The page under the trigger, so the ring is read against it.
+        color: FortalTokens.colorBackground.resolve(context),
+        padding: const EdgeInsets.all(20),
+        child: FortalColorPickerPopover(
+          highContrast: widget.highContrast,
+          value: value,
+          onChanged: (next) => setState(() => value = next),
+          swatches: _swatches,
+          onAddSwatch: () => widget.log?.add('add'),
+        ),
+      ),
+    ),
+  );
+}
+
+final _panel = find.byType(FortalColorPicker);
+final _header = find.byType(FortalColorPickerHeader);
+final _contrast = find.byType(FortalColorPickerContrast);
+final _add = find.byType(FortalColorPickerAddSwatch);
+final _done = find.widgetWithIcon(RemixIconButton, RemixIcons.check);
+final _trigger = find.bySemanticsLabel('Color, #2F6BFF');
+Finder _chipIn(Finder part) => find.descendant(
+  of: part,
+  matching: find.byWidgetPredicate(
+    (widget) => widget is CustomPaint && widget.size == const Size.square(32),
+  ),
+);
+
+/// [ink] as it shows over [surface], within the rounding of one 8-bit step.
+Matcher _shows(Color ink, Color surface) {
+  final expected = Color.alphaBlend(ink, surface);
+
+  return predicate<Color>(
+    (actual) =>
+        (actual.r - expected.r).abs() < 0.01 &&
+        (actual.g - expected.g).abs() < 0.01 &&
+        (actual.b - expected.b).abs() < 0.01,
+    'shows $expected',
+  );
+}
+
+/// A [Text] showing [text]. Unlike `find.text` it skips the hex input.
+Finder _text(String text) =>
+    find.byWidgetPredicate((widget) => widget is Text && widget.data == text);
+
+Color _token(WidgetTester tester, ColorToken token) =>
+    token.resolve(tester.element(find.byKey(_boundary)));
+
+Color _textColor(WidgetTester tester, String text) =>
+    tester.widget<Text>(_text(text)).style!.color!;
+
+Future<Color> _pixel(WidgetTester tester, Offset global) async {
+  final boundary =
+      _boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  final local = boundary.globalToLocal(global);
+  late Color color;
+  await tester.runAsync(() async {
+    final image = await boundary.toImage();
+    final bytes = (await image.toByteData(
+      format: ui.ImageByteFormat.rawStraightRgba,
+    ))!;
+    final offset = (local.dy.floor() * image.width + local.dx.floor()) * 4;
+    color = Color.fromARGB(
+      bytes.getUint8(offset + 3),
+      bytes.getUint8(offset),
+      bytes.getUint8(offset + 1),
+      bytes.getUint8(offset + 2),
+    );
+    image.dispose();
+  });
+
+  return color;
+}
+
+/// The pixel in the middle of Fortal's ring: 3px outside [rect]'s left edge.
+Future<Color> _ringPixel(WidgetTester tester, Rect rect) =>
+    _pixel(tester, rect.centerLeft - const Offset(3, 0));
+
+void _useKeyboardHighlight() {
+  FocusManager.instance.highlightStrategy =
+      FocusHighlightStrategy.alwaysTraditional;
+  addTearDown(
+    () => FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.automatic,
+  );
+}
+
+Future<void> _tabTo(WidgetTester tester, bool Function() reached) async {
+  for (var i = 0; i < 12 && !reached(); i++) {
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+  }
+  expect(reached(), isTrue);
+}
+
+bool _focused(WidgetTester tester, String label) =>
+    tester
+        .getSemantics(find.bySemanticsLabel(label))
+        .getSemanticsData()
+        .flagsCollection
+        .isFocused ==
+    ui.Tristate.isTrue;
+
+void main() {
+  testWidgets('the full cell: header, readout and add button sit on the '
+      "panel's 14px grid", (tester) async {
+    await tester.pumpRemixApp(const _Full(), accent: .orla);
+    await tester.pumpAndSettle();
+
+    final panel = tester.getRect(_panel);
+    Rect at(Finder finder) => tester.getRect(finder).shift(-panel.topLeft);
+    final area = at(find.byType(NakedAreaSliderTrack));
+    final input = at(
+      find
+          .ancestor(
+            of: find.byType(EditableText),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+    final sample = at(
+      find.ancestor(of: _text('Aa'), matching: find.byType(Container)).first,
+    );
+    final add = at(find.descendant(of: _add, matching: _iconButton));
+    final first = at(find.bySemanticsLabel('#2F6BFF'));
+
+    expect(panel.size, const Size(304, 432));
+    expect(at(_chipIn(_header)), const Rect.fromLTWH(7, 7, 32, 32));
+    expect(at(_done), const Rect.fromLTWH(265, 7, 32, 32));
+    expect(at(_text('Color')).left, 49);
+    expect(area, const Rect.fromLTWH(15, 53, 274, 164));
+    expect(input.left, 15);
+    expect(input.right, 289);
+    expect(sample, Rect.fromLTWH(15, input.bottom + 14, 36, 28));
+    expect(at(_text('4.50:1')).left, sample.right + 10);
+    expect(at(_text('AA large')).right, 289 - 8);
+    expect(add, Rect.fromLTWH(15, sample.bottom + 15, 30, 30));
+    expect(first.left, add.right + 6);
+    expect(first.center.dy, add.center.dy);
+    expect(panel.height - add.bottom, 16);
+  });
+
+  testWidgets('header and readout text: sizes, weights and token colors', (
+    tester,
+  ) async {
+    await tester.pumpRemixApp(const _Full(), accent: .orla);
+    await tester.pumpAndSettle();
+    TextStyle style(String text) => tester.widget<Text>(_text(text)).style!;
+    final gray11 = _token(tester, FortalTokens.gray11);
+    final gray12 = _token(tester, FortalTokens.gray12);
+
+    expect(style('Color').fontSize, 12);
+    expect(style('Color').color, gray11);
+    expect(style('#2F6BFF').fontSize, 13);
+    expect(style('#2F6BFF').fontWeight, FontWeight.w500);
+    expect(style('#2F6BFF').color, gray12);
+    expect(style('#2F6BFF').fontFeatures, const [FontFeature.tabularFigures()]);
+    expect(style('Aa').color, _blue);
+    expect(style('4.50:1').fontSize, 13);
+    expect(style('4.50:1').color, gray12);
+    expect(style('against background').fontSize, 12);
+    expect(style('against background').color, gray11);
+    expect(style('AA large').fontWeight, FontWeight.w500);
+
+    final icon = tester.widget<Icon>(
+      find.descendant(of: _done, matching: find.byType(Icon)),
+    );
+    expect(icon.size, 18);
+    expect(icon.color, gray11);
+    final plus = tester.widget<Icon>(
+      find.descendant(of: _add, matching: find.byType(Icon)),
+    );
+    expect(plus.size, 16);
+    expect(plus.color, gray11);
+    expect(_chipIn(_header), paints..circle(color: const Color(0x1A000000)));
+    expect(
+      _add,
+      paints..path(color: _token(tester, FortalTokens.gray8), strokeWidth: 1),
+    );
+  });
+
+  testWidgets('the grade follows the WCAG thresholds and takes its tone', (
+    tester,
+  ) async {
+    expect(FortalColorPickerGrade.of(7), FortalColorPickerGrade.aaa);
+    expect(FortalColorPickerGrade.of(6.99), FortalColorPickerGrade.aa);
+    expect(FortalColorPickerGrade.of(4.5), FortalColorPickerGrade.aa);
+    expect(FortalColorPickerGrade.of(4.49), FortalColorPickerGrade.aaLarge);
+    expect(FortalColorPickerGrade.of(3), FortalColorPickerGrade.aaLarge);
+    expect(FortalColorPickerGrade.of(2.99), FortalColorPickerGrade.fails);
+    const white = Color(0xFFFFFFFF);
+    const black = Color(0xFF000000);
+    expect(FortalColorPickerContrast.ratioOf(black, white), closeTo(21, 1e-9));
+    expect(FortalColorPickerContrast.ratioOf(white, white), 1);
+    // Half-opaque black over white shows as mid gray, not as black.
+    expect(
+      FortalColorPickerContrast.ratioOf(const Color(0x80000000), white),
+      closeTo(contrastRatio(const Color(0xFF7F7F7F), white), 0.05),
+    );
+
+    for (final (color, ratio, grade, token, tint) in [
+      (black, '21.00:1', 'AAA', FortalTokens.success, 0.14),
+      (const Color(0xFF767676), '4.54:1', 'AA', FortalTokens.success, 0.14),
+      (_blue, '4.50:1', 'AA large', FortalTokens.warning, 0.16),
+      (white, '1.00:1', 'Fails', FortalTokens.error8, 0.12),
+    ]) {
+      await tester.pumpRemixApp(
+        _Full(key: ValueKey(color), color: color),
+        accent: .orla,
+      );
+      await tester.pumpAndSettle();
+      final tone = _token(tester, token);
+
+      expect(_text(ratio), findsOneWidget);
+      expect(_textColor(tester, grade), tone);
+      final pill = tester.widget<AnimatedContainer>(
+        find.ancestor(
+          of: _text(grade),
+          matching: find.byType(AnimatedContainer),
+        ),
+      );
+      expect(
+        (pill.decoration! as ShapeDecoration).color,
+        tone.withValues(alpha: tint),
+      );
+      expect(tester.getSize(find.byWidget(pill)).height, 22);
+    }
+  });
+
+  testWidgets('Done and add report a press and keep no swatches', (
+    tester,
+  ) async {
+    final log = <String>[];
+    await tester.pumpRemixApp(_Full(log: log), accent: .orla);
+    await tester.pumpAndSettle();
+
+    await tester.tap(_done);
+    await tester.tap(_add);
+    await tester.pumpAndSettle();
+    expect(log, ['done', 'add']);
+    expect(
+      find.descendant(
+        of: find.byType(NakedRadioGroup<int>),
+        matching: find.byType(NakedRadio<int>),
+      ),
+      findsNWidgets(_swatches.length),
+    );
+  });
+
+  testWidgets('every part is named from the first frame, with and without '
+      'reduced motion', (tester) async {
+    for (final reduced in [false, true]) {
+      final handle = tester.ensureSemantics();
+      await tester.pumpRemixApp(
+        MediaQuery(
+          data: MediaQueryData(disableAnimations: reduced),
+          child: _Full(key: ValueKey(reduced)),
+        ),
+        accent: .orla,
+      );
+      SemanticsData data(String label) =>
+          find.semantics.byLabel(label).evaluate().single.getSemanticsData();
+
+      expect(find.semantics.byLabel('Color\n#2F6BFF'), findsOne);
+      expect(data('Done').flagsCollection.isButton, isTrue);
+      expect(data('Done').hasAction(ui.SemanticsAction.tap), isTrue);
+      expect(data('Save color').flagsCollection.isButton, isTrue);
+      expect(
+        find.semantics.byLabel('Contrast 4.50 to 1, passes AA large'),
+        findsOne,
+      );
+      // The readout is one sentence, not its four parts.
+      expect(find.semantics.byLabel('4.50:1'), findsNothing);
+      expect(find.semantics.byLabel('Aa'), findsNothing);
+      // The add button is beside the swatch group, not one of its choices.
+      expect(
+        find.semantics.descendant(
+          of: find.semantics.byLabel('Swatches'),
+          matching: find.semantics.byLabel('Save color'),
+        ),
+        findsNothing,
+      );
+      handle.dispose();
+    }
+  });
+
+  testWidgets('keyboard focus rings Done and the add button; a press does '
+      'not', (tester) async {
+    _useKeyboardHighlight();
+    final handle = tester.ensureSemantics();
+    await tester.pumpRemixApp(const _Full(), accent: .orla);
+    await tester.pumpAndSettle();
+    final focus = _token(tester, FortalTokens.focus8);
+    final panel = _token(tester, FortalTokens.colorPanelSolid);
+    final done = tester.getRect(_done);
+    final add = tester.getRect(
+      find.descendant(of: _add, matching: _iconButton),
+    );
+
+    expect(await _ringPixel(tester, done), panel);
+    await _tabTo(tester, () => _focused(tester, 'Done'));
+    expect(await _ringPixel(tester, done), _shows(focus, panel));
+    expect(await _ringPixel(tester, add), panel);
+
+    await _tabTo(tester, () => _focused(tester, 'Save color'));
+    expect(await _ringPixel(tester, add), _shows(focus, panel));
+    expect(await _ringPixel(tester, done), panel);
+
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTouch;
+    await tester.tap(_done);
+    await tester.pumpAndSettle();
+    expect(await _ringPixel(tester, done), panel);
+    handle.dispose();
+  });
+
+  testWidgets('every new control offers at least a 24px target', (
+    tester,
+  ) async {
+    await tester.pumpRemixApp(const _Full(), accent: .orla);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(_done), const Size.square(32));
+    expect(
+      tester.getSize(find.descendant(of: _add, matching: _iconButton)),
+      const Size.square(30),
+    );
+
+    await tester.pumpRemixApp(const _Popover(), accent: .orla);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(_trigger).height, 44);
+    expect(tester.getSize(_trigger).width, greaterThan(44));
+  });
+
+  group('popover', () {
+    testWidgets('the trigger is a 44px pill; the panel opens over it and '
+        'Done closes it', (tester) async {
+      final handle = tester.ensureSemantics();
+      final log = <String>[];
+      await tester.pumpRemixApp(_Popover(log: log), accent: .orla);
+      await tester.pumpAndSettle();
+
+      final trigger = tester.getRect(_trigger);
+      final pill = tester.widget<AnimatedContainer>(
+        find.descendant(
+          of: find.byType(FortalColorPickerPopover),
+          matching: find.byType(AnimatedContainer),
+        ),
+      );
+      final decoration = pill.decoration! as BoxDecoration;
+      expect(trigger.height, 44);
+      expect(decoration.borderRadius, BorderRadius.circular(22));
+      expect(decoration.color, _token(tester, FortalTokens.colorPanelSolid));
+      expect(decoration.border!.top.color, _token(tester, FortalTokens.gray7));
+      expect(
+        tester.getRect(_chipIn(find.byType(FortalColorPickerPopover))),
+        Rect.fromLTWH(trigger.left + 7, trigger.top + 6, 32, 32),
+      );
+      expect(tester.getRect(_text('Color')).left, trigger.left + 49);
+      expect(trigger.right - tester.getRect(_text('#2F6BFF')).right, 17);
+
+      final node = tester.getSemantics(_trigger).getSemanticsData();
+      expect(node.flagsCollection.isButton, isTrue);
+      expect(node.flagsCollection.isExpanded, ui.Tristate.isFalse);
+      expect(_panel, findsNothing);
+
+      await tester.tap(_trigger);
+      await tester.pump();
+      // One frame after the press the panel is there and named.
+      expect(tester.getTopLeft(_panel), trigger.topLeft - const Offset(1, 1));
+      expect(tester.getSize(_panel), const Size(304, 432));
+      expect(find.semantics.byLabel('Done'), findsOne);
+      expect(find.semantics.byLabel('Hue'), findsOne);
+      expect(
+        find.semantics.byLabel('Contrast 4.50 to 1, passes AA large'),
+        findsOne,
+      );
+      expect(
+        tester
+            .getSemantics(_trigger)
+            .getSemanticsData()
+            .flagsCollection
+            .isExpanded,
+        ui.Tristate.isTrue,
+      );
+
+      await tester.tap(find.bySemanticsLabel('Save color'));
+      expect(log, ['add']);
+      await tester.tap(find.bySemanticsLabel('#16A34A'));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Color, #16A34A'), findsOneWidget);
+
+      await tester.tap(_done);
+      await tester.pumpAndSettle();
+      expect(_panel, findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('the panel opens named at once under reduced motion, and '
+        'Escape closes it', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpRemixApp(
+        const MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: _Popover(),
+        ),
+        accent: .orla,
+      );
+      await tester.pump();
+      await tester.tap(_trigger);
+      await tester.pump();
+      expect(find.semantics.byLabel('Done'), findsOne);
+      expect(find.semantics.byLabel('Saturation and brightness'), findsOne);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(_panel, findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('a null background and no add callback drop those parts', (
+      tester,
+    ) async {
+      await tester.pumpRemixApp(
+        FortalColorPickerPopover(
+          value: HSVColor.fromColor(_blue),
+          onChanged: (_) {},
+          contrastBackground: null,
+        ),
+        accent: .orla,
+      );
+      await tester.tap(_text('Color'));
+      await tester.pumpAndSettle();
+
+      expect(_header, findsOneWidget);
+      expect(_contrast, findsNothing);
+      expect(_add, findsNothing);
+    });
+
+    testWidgets('keyboard focus rings the trigger, the pointer darkens its '
+        'edge', (tester) async {
+      _useKeyboardHighlight();
+      final handle = tester.ensureSemantics();
+      await tester.pumpRemixApp(const _Popover(), accent: .orla);
+      await tester.pumpAndSettle();
+      final rect = tester.getRect(_trigger);
+      final page = await _ringPixel(tester, rect);
+
+      await _tabTo(tester, () => _focused(tester, 'Color, #2F6BFF'));
+      expect(
+        await _ringPixel(tester, rect),
+        _shows(_token(tester, FortalTokens.focus8), page),
+      );
+      expect(page, isNot(_shows(_token(tester, FortalTokens.focus8), page)));
+
+      FocusManager.instance.primaryFocus!.unfocus();
+      final mouse = await tester.createGesture(
+        kind: ui.PointerDeviceKind.mouse,
+      );
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(rect.center);
+      await tester.pumpAndSettle();
+      final pill = tester.widget<AnimatedContainer>(
+        find.descendant(
+          of: find.byType(FortalColorPickerPopover),
+          matching: find.byType(AnimatedContainer),
+        ),
+      );
+      expect(
+        (pill.decoration! as BoxDecoration).border!.top.color,
+        _token(tester, FortalTokens.gray8),
+      );
+      handle.dispose();
+    });
+  });
+
+  for (final dark in [false, true]) {
+    for (final viaTheme in [false, true]) {
+      final name =
+          '${dark ? 'dark' : 'light'}, high contrast by '
+          '${viaTheme ? 'theme switch' : 'family flag'}';
+      testWidgets('$name: part text reaches 4.5:1, edges, icons and rings '
+          '3:1', (tester) async {
+        _useKeyboardHighlight();
+        final handle = tester.ensureSemantics();
+        Future<void> pump(Widget child) async {
+          await tester.pumpRemixApp(
+            child,
+            accent: .orla,
+            mode: dark ? .dark : .light,
+            highContrast: viaTheme ? true : null,
+          );
+          await tester.pumpAndSettle();
+        }
+
+        await pump(_Full(highContrast: !viaTheme));
+        final panel = _token(tester, FortalTokens.colorPanelSolid);
+        final gray10 = _token(tester, FortalTokens.gray10);
+        final pill = tester.widget<AnimatedContainer>(
+          find.ancestor(
+            of: _text('AA large'),
+            matching: find.byType(AnimatedContainer),
+          ),
+        );
+        final tint = Color.alphaBlend(
+          (pill.decoration! as ShapeDecoration).color!,
+          panel,
+        );
+        final text = {
+          'name': (_textColor(tester, 'Color'), panel),
+          'hex': (_textColor(tester, '#2F6BFF'), panel),
+          'ratio': (_textColor(tester, '4.50:1'), panel),
+          'caption': (_textColor(tester, 'against background'), panel),
+          'grade': (_textColor(tester, 'AA large'), tint),
+        };
+        for (final MapEntry(:key, value: (ink, surface)) in text.entries) {
+          expect(
+            contrastRatio(ink, surface),
+            greaterThanOrEqualTo(4.5),
+            reason: key,
+          );
+        }
+
+        expect(_chipIn(_header), paints..circle(color: gray10));
+        expect(_add, paints..path(color: gray10));
+        final sample = tester.widget<Container>(
+          find
+              .ancestor(of: _text('Aa'), matching: find.byType(Container))
+              .first,
+        );
+        final marks = {
+          'chip, add and sample edge': gray10,
+          'sample edge':
+              (sample.decoration! as BoxDecoration).border!.top.color,
+          'Done icon': tester
+              .widget<Icon>(
+                find.descendant(of: _done, matching: find.byType(Icon)),
+              )
+              .color!,
+          'add icon': tester
+              .widget<Icon>(
+                find.descendant(of: _add, matching: find.byType(Icon)),
+              )
+              .color!,
+        };
+        await _tabTo(tester, () => _focused(tester, 'Done'));
+        marks['Done ring'] = await _ringPixel(tester, tester.getRect(_done));
+        await _tabTo(tester, () => _focused(tester, 'Save color'));
+        marks['add ring'] = await _ringPixel(
+          tester,
+          tester.getRect(find.descendant(of: _add, matching: _iconButton)),
+        );
+        final focus = _token(tester, FortalTokens.focus8);
+        expect(marks['sample edge'], gray10);
+        expect(marks['Done ring'], _shows(focus, panel));
+        expect(marks['add ring'], _shows(focus, panel));
+
+        await pump(_Popover(highContrast: !viaTheme));
+        final trigger = tester.widget<AnimatedContainer>(
+          find.descendant(
+            of: find.byType(FortalColorPickerPopover),
+            matching: find.byType(AnimatedContainer),
+          ),
+        );
+        final decoration = trigger.decoration! as BoxDecoration;
+        marks['trigger edge'] = decoration.border!.top.color;
+        expect(marks['trigger edge'], gray10);
+        final rect = tester.getRect(_trigger);
+        final page = await _ringPixel(tester, rect);
+        await _tabTo(tester, () => _focused(tester, 'Color, #2F6BFF'));
+        final ring = await _ringPixel(tester, rect);
+        expect(ring, _shows(focus, page));
+        expect(contrastRatio(ring, page), greaterThanOrEqualTo(3));
+        expect(
+          contrastRatio(_textColor(tester, 'Color'), decoration.color!),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          contrastRatio(_textColor(tester, '#2F6BFF'), decoration.color!),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        for (final MapEntry(:key, :value) in marks.entries) {
+          expect(
+            contrastRatio(value, panel),
+            greaterThanOrEqualTo(3),
+            reason: key,
+          );
+        }
+        handle.dispose();
+      });
+    }
+  }
+}
+
+final _iconButton = find.byType(RemixIconButton);
