@@ -978,6 +978,35 @@ are gray 10, and the grab bar is opaque.
 The close button, focus trap, Escape and scrim dismissal, focus return and
 dialog semantics are `RemixDialog`'s.
 
+## Time picker
+
+`FortalTimePicker` is a facade over `RemixSelect<FortalTime>` styled with
+`fortalTimePickerStyle`, which reshapes the surface `fortalSelectStyle`. The
+listbox, keyboard, selection, focus and semantics are the select's, and the
+value is the caller's (`value`, `onChanged`).
+
+The field stacks a 13px medium gray-12 label, the trigger and an optional
+12px gray-10 description, 8px apart, and fills the width it is given. The
+trigger is 40px tall with a 12px inset inside its 1px frame, a 16px gray-10
+clock and a 9px gap before the time, which is 13px gray-12 in tabular
+figures (`9:00 AM`, or `09:00` for `FortalTimeFormat.twentyFourHour`). The
+placeholder (`Select a time`) is gray 10. Hover, press and the open menu
+strengthen the frame and take the muted fill; the chevron turns and a new
+time rolls in as in the select.
+
+Options run every `minuteStep` minutes from midnight (15 by default; 1, 5,
+10, 15 or 30). The menu opens 6px under the trigger at its width, at most
+250px tall, with 5px padding, a 20px (`radius6`) corner, a 1px gray-7
+border, the raised surface and the floating shadow. Options are 36px rows
+with a 12px inset, a 15px corner and 13px tabular text; the highlighted row
+takes gray 3 over 80ms, and the chosen time ends in a 6px gray-12 dot.
+
+The clock is painted by the recipe; Remix icons have no clock. The visible
+label is excluded from semantics because the trigger carries it as its name.
+Under the theme's high contrast, or `highContrast`, the field takes the
+select's high contrast look, the clock, placeholder and description are
+gray 11, and the dot on a highlighted row is accent step 1.
+
 ## Surface
 
 Surface promotes the dashboard's emphasis surfaces into the registry. The card

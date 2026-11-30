@@ -353,6 +353,14 @@ The title, close callback and close label are required. Sides are physical.
 There is no drag or swipe to dismiss. Restyle with `fortalDrawerStyle` or the
 `style` parameter.
 
+## Time picker
+
+`remix add time_picker` installs `<Prefix>TimePicker`, `<Prefix>Time` and
+`<Prefix>TimeFormat`. Pass `label`, `value` (a `<Prefix>Time(hour, minute)`
+or null) and `onChanged`; set `minuteStep` (1, 5, 10, 15 or 30) and
+`format`. Give it a bounded width. Restyle with `fortalTimePickerStyle` or
+the `style` parameter, a `SelectStyler`.
+
 ## Surface
 
 `remix add surface` installs `<Prefix>Surface` and `<prefix>SurfaceStyle()`,

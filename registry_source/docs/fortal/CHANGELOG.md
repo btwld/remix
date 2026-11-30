@@ -50,6 +50,10 @@
   route, anchored to the right (default), left, top or bottom edge. It
   springs in from its edge over a blurred scrim and leaves in 200ms with a
   late fade. The Fortal dialog's close button now draws the focus ring.
+- Add `FortalTimePicker`, `FortalTime`, `FortalTimeFormat` and
+  `fortalTimePickerStyle`: a labelled time field over `RemixSelect` with
+  options every 1, 5, 10, 15 or 30 minutes from midnight, written in 12 or
+  24 hour form, a clock in the trigger and a dot on the chosen time.
 - Add `FortalRating`: outlined stars that fill in the warning tone, with the
   value in words beside them, a faint mark of the committed value under a hover
   preview, and a star-by-star fill sweep. Sizes `size1` to `size3`; needs the

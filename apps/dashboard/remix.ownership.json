@@ -61,6 +61,7 @@
     "lib/ui/components/tag_input.g.dart": "btwld/remix/registry#fortal/tag_input",
     "lib/ui/components/text_field.dart": "btwld/remix/registry#fortal/text_field",
     "lib/ui/components/text_field.g.dart": "btwld/remix/registry#fortal/text_field",
+    "lib/ui/components/time_picker.dart": "btwld/remix/registry#fortal/time_picker",
     "lib/ui/components/tree_view.dart": "btwld/remix/registry#fortal/tree_view",
     "lib/ui/components/tree_view.g.dart": "btwld/remix/registry#fortal/tree_view",
     "lib/ui/components/typography.dart": "btwld/remix/registry#fortal/typography",

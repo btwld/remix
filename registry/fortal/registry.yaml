@@ -1150,6 +1150,17 @@ items:
     exports:
       - components/text_field.dart
 
+  time_picker:
+    registryDependencies:
+      - theme
+      - select
+      - typography
+    files:
+      - source: templates/time_picker/time_picker.dart.tmpl
+        target: "@ui/components/time_picker.dart"
+    exports:
+      - components/time_picker.dart
+
   toast:
     registryDependencies:
       - theme
