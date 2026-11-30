@@ -345,6 +345,17 @@ items:
     exports:
       - recipes/conversation_recipe.dart
 
+  copy_button:
+    registryDependencies:
+      - theme
+      - motion
+      - button
+    files:
+      - source: templates/copy_button/copy_button.dart.tmpl
+        target: "@ui/components/copy_button.dart"
+    exports:
+      - components/copy_button.dart
+
   dashboard_demo:
     registryDependencies:
       - theme

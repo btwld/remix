@@ -5,6 +5,11 @@
   label beside a spinner, then to a success label beside a check that draws
   itself, and resets after 2400ms; the width follows on a spring. Hover only
   lifts it; disabled shows at 70%.
+- Add `FortalCopyButton`: a 32px button that copies `value` to the
+  clipboard and confirms in place. The copy glyph gives way to a check that
+  draws itself in the success tone, or an alert mark in the danger tone, and
+  the label to "Copied" or "Failed" for 1800ms. Variants `outline` (default)
+  and `plain`; `iconOnly` makes it a 32px square.
 - Add `FortalRating`: outlined stars that fill in the warning tone, with the
   value in words beside them, a faint mark of the committed value under a hover
   preview, and a star-by-star fill sweep. Sizes `size1` to `size3`; needs the

@@ -33,8 +33,10 @@ glyph and clear button, `rating`, a star rating over a radio group,
 `multi_select`, a select that keeps several picks as chips over a checked
 list, `surface`, a `card` at four levels of emphasis, `context_menu`, the
 `menu` panel opened at the pointer, `tag_input`, a field that turns typed
-text into removable tags, and `action_button`, a solid `button` that runs an
-async action and shows its pending and done phases in place.
+text into removable tags, `action_button`, a solid `button` that runs an
+async action and shows its pending and done phases in place, and
+`copy_button`, a small `button` that copies a value and confirms it with a
+drawn check.
 Vanilla also provides `range_slider`, which installs
 `slider` and generates a two-bound `<Prefix>RangeSlider`. The `data_table` item
 uses `checkbox`, `icon_button`, and `select` for its controls; `toast` uses `button` and `icon_button` for its

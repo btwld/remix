@@ -17,6 +17,7 @@
     "lib/ui/components/combobox.g.dart": "btwld/remix/registry#fortal/combobox",
     "lib/ui/components/context_menu.dart": "btwld/remix/registry#fortal/context_menu",
     "lib/ui/components/context_menu.g.dart": "btwld/remix/registry#fortal/context_menu",
+    "lib/ui/components/copy_button.dart": "btwld/remix/registry#fortal/copy_button",
     "lib/ui/components/date_picker.dart": "btwld/remix/registry#fortal/date_picker",
     "lib/ui/components/date_range_picker.dart": "btwld/remix/registry#fortal/date_range_picker",
     "lib/ui/components/icon_button.dart": "btwld/remix/registry#fortal/icon_button",

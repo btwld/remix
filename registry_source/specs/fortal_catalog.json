@@ -2265,6 +2265,46 @@
       "tests": [
         "test/fortal/action_button_test.dart"
       ]
+    },
+    {
+      "id": "copy_button",
+      "fortalType": "FortalCopyButton",
+      "enums": {
+        "variant": {
+          "values": [
+            "outline",
+            "plain"
+          ],
+          "default": "outline"
+        }
+      },
+      "defaults": {
+        "label": "Copy",
+        "copiedLabel": "Copied",
+        "failedLabel": "Failed",
+        "iconOnly": false,
+        "enabled": true,
+        "autofocus": false
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius"
+      ],
+      "states": [
+        "idle",
+        "hovered",
+        "pressed",
+        "focused",
+        "copied",
+        "failed",
+        "disabled",
+        "iconOnly",
+        "highContrast",
+        "reducedMotion"
+      ],
+      "tests": [
+        "test/fortal/copy_button_test.dart"
+      ]
     }
   ],
   "visualGate": "apps/demo/test/polish_board_golden_test.dart"
