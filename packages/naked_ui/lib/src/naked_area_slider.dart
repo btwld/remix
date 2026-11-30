@@ -1,0 +1,526 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import 'mixins/naked_mixins.dart';
+import 'utilities/naked_state_scope.dart';
+import 'utilities/state.dart';
+
+/// Formats both axes of a [NakedAreaSlider] value for assistive technologies.
+typedef NakedAreaSliderSemanticFormatterCallback =
+    String Function(Offset value);
+
+/// Names the two custom semantic actions that move the vertical axis.
+///
+/// Flutter gives a semantics node one increase and one decrease action, which
+/// [NakedAreaSlider] spends on the horizontal axis. These labels name the
+/// extra actions that reach the vertical one.
+typedef NakedAreaSliderVerticalActionLabels = ({
+  String increase,
+  String decrease,
+});
+
+/// Immutable view passed to [NakedAreaSlider.builder].
+class NakedAreaSliderState extends NakedState {
+  /// Creates an immutable snapshot of area slider state.
+  NakedAreaSliderState({
+    required super.states,
+    required this.value,
+    required this.textDirection,
+    required this.isDragging,
+  });
+
+  /// Returns the nearest [NakedAreaSliderState] provided by [NakedStateScope].
+  static NakedAreaSliderState of(BuildContext context) =>
+      NakedState.of(context);
+
+  /// Returns the nearest [NakedAreaSliderState] if available.
+  static NakedAreaSliderState? maybeOf(BuildContext context) =>
+      NakedState.maybeOf(context);
+
+  /// The controlled value: `dx` runs from the start edge (0) to the end edge
+  /// (1), `dy` from the bottom edge (0) to the top edge (1).
+  final Offset value;
+
+  /// The direction that decides which side the horizontal axis starts on.
+  final TextDirection textDirection;
+
+  /// Whether a pointer is setting the value.
+  final bool isDragging;
+
+  /// Where [value] sits inside the area, for placing a thumb with [Align].
+  ///
+  /// Right-to-left text mirrors the horizontal axis.
+  Alignment get thumbAlignment {
+    final visualX = textDirection == TextDirection.rtl
+        ? 1 - value.dx
+        : value.dx;
+
+    return Alignment(visualX * 2 - 1, 1 - value.dy * 2);
+  }
+
+  @override
+  List<Object?> get props => [...super.props, value, textDirection, isDragging];
+}
+
+/// A headless two-axis slider: one thumb that moves across an area.
+///
+/// The caller owns [value] and applies [onChanged] requests. Both axes are
+/// fractions from 0 to 1: `dx` grows from the start edge to the end edge and
+/// `dy` grows from the bottom edge to the top edge. Map them onto a domain,
+/// such as saturation and brightness, at the call site.
+///
+/// A pointer sets the value where it lands and keeps setting it while it
+/// moves; the area claims every drag that starts inside it. The area is one
+/// focus stop. Arrow keys move one [step] per axis, Shift with an arrow key
+/// and Page Up or Page Down move one [largeStep], and Home and End move to the
+/// start and end of the horizontal axis. Right-to-left text mirrors the
+/// horizontal axis for pointer and keyboard input alike.
+///
+/// Assistive technology sees one slider whose value comes from
+/// [semanticFormatterCallback]. Its increase and decrease actions move the
+/// horizontal axis; [verticalSemanticActionLabels] adds custom actions for
+/// the vertical axis on platforms that support custom semantic actions.
+///
+/// ```dart
+/// NakedAreaSlider(
+///   value: Offset(saturation, brightness),
+///   onChanged: (next) => setState(() {
+///     saturation = next.dx;
+///     brightness = next.dy;
+///   }),
+///   semanticLabel: 'Saturation and brightness',
+///   builder: (context, state, child) => Align(
+///     alignment: state.thumbAlignment,
+///     child: const SizedBox.square(dimension: 20),
+///   ),
+/// )
+/// ```
+class NakedAreaSlider extends StatefulWidget {
+  /// Creates a headless two-axis slider.
+  const NakedAreaSlider({
+    super.key,
+    this.child,
+    this.builder,
+    required this.value,
+    this.step = 0.01,
+    this.largeStep = 0.1,
+    this.onChanged,
+    this.onChangeStart,
+    this.onChangeEnd,
+    this.onHoverChange,
+    this.onDragChange,
+    this.onFocusChange,
+    this.enabled = true,
+    this.mouseCursor = SystemMouseCursors.click,
+    this.focusNode,
+    this.autofocus = false,
+    this.semanticLabel,
+    this.semanticFormatterCallback,
+    this.verticalSemanticActionLabels,
+    this.excludeSemantics = false,
+  }) : assert(step > 0 && step <= 1, 'step must be in (0, 1]'),
+       assert(
+         largeStep >= step && largeStep <= 1,
+         'largeStep must be in [step, 1]',
+       ),
+       assert(
+         child != null || builder != null,
+         'Either child or builder must be provided',
+       );
+
+  /// The area's content when no [builder] is given.
+  final Widget? child;
+
+  /// Builds the area from the current [NakedAreaSliderState].
+  final ValueWidgetBuilder<NakedAreaSliderState>? builder;
+
+  /// The controlled value. Each axis is clamped to 0 through 1 when read.
+  final Offset value;
+
+  /// The distance one arrow key press or semantic action moves, per axis.
+  final double step;
+
+  /// The distance Shift with an arrow key, Page Up, and Page Down move.
+  final double largeStep;
+
+  /// Called with each requested value. The area is read-only when null.
+  final ValueChanged<Offset>? onChanged;
+
+  /// Called with the current value when a pointer starts setting it.
+  final ValueChanged<Offset>? onChangeStart;
+
+  /// Called once when the pointer lifts, with the last requested value, or
+  /// the starting value when nothing was requested.
+  final ValueChanged<Offset>? onChangeEnd;
+
+  /// Called when the pointer enters or leaves the area.
+  final ValueChanged<bool>? onHoverChange;
+
+  /// Called when a pointer starts or stops setting the value.
+  final ValueChanged<bool>? onDragChange;
+
+  /// Called when the area gains or loses focus.
+  final ValueChanged<bool>? onFocusChange;
+
+  /// Whether the area responds to input.
+  final bool enabled;
+
+  /// The cursor shown over an enabled area.
+  final MouseCursor mouseCursor;
+
+  /// An optional focus node the caller owns.
+  final FocusNode? focusNode;
+
+  /// Whether the area takes focus when it first builds.
+  final bool autofocus;
+
+  /// The accessible name, such as "Saturation and brightness".
+  final String? semanticLabel;
+
+  /// Formats the spoken value. Defaults to both axes as percentages.
+  final NakedAreaSliderSemanticFormatterCallback? semanticFormatterCallback;
+
+  /// Labels for the custom semantic actions that move the vertical axis.
+  ///
+  /// Null adds no custom actions.
+  final NakedAreaSliderVerticalActionLabels? verticalSemanticActionLabels;
+
+  /// Whether to remove the area from the semantics tree.
+  final bool excludeSemantics;
+
+  @override
+  State<NakedAreaSlider> createState() => _NakedAreaSliderState();
+}
+
+class _NakedAreaSliderState extends State<NakedAreaSlider>
+    with WidgetStatesMixin<NakedAreaSlider>, FocusNodeMixin<NakedAreaSlider> {
+  bool _isDragging = false;
+  late Offset _workingValue;
+  Offset? _lastRequestedValue;
+  Offset? _pointerStartValue;
+  ValueChanged<Offset>? _pointerEndCallback;
+  ValueChanged<bool>? _pointerDragCallback;
+
+  bool get _isEnabled => widget.enabled && widget.onChanged != null;
+
+  bool get _isRtl => Directionality.of(context) == TextDirection.rtl;
+
+  Offset get _value => _clamp(widget.value);
+
+  @override
+  FocusNode? get widgetProvidedNode => widget.focusNode;
+
+  @override
+  void initializeWidgetStates() {
+    updateDisabledState(!_isEnabled);
+  }
+
+  @override
+  void didUpdateWidget(covariant NakedAreaSlider oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    updateDisabledState(!_isEnabled);
+    if (!_isEnabled) {
+      updateState(WidgetState.hovered, false);
+      // The framework is mid-build here, so the end callbacks wait a frame.
+      _finishPointerInteraction(deferCallbacks: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _isDragging = false;
+    super.dispose();
+  }
+
+  static Offset _clamp(Offset value) =>
+      Offset(value.dx.clamp(0.0, 1.0), value.dy.clamp(0.0, 1.0));
+
+  void _emit(Offset value) {
+    if (value == _workingValue) return;
+    _workingValue = value;
+    _lastRequestedValue = value;
+    widget.onChanged?.call(value);
+  }
+
+  Offset? _valueForPosition(Offset localPosition) {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || box.size.isEmpty) return null;
+    final x = localPosition.dx / box.size.width;
+
+    return _clamp(
+      Offset(_isRtl ? 1 - x : x, 1 - localPosition.dy / box.size.height),
+    );
+  }
+
+  void _beginPointerInteraction(Offset localPosition) {
+    if (!_isEnabled || _isDragging) return;
+    final pointerValue = _valueForPosition(localPosition);
+    if (pointerValue == null) return;
+    _workingValue = _value;
+    _isDragging = true;
+    _lastRequestedValue = null;
+    _pointerStartValue = _value;
+    _pointerEndCallback = widget.onChangeEnd;
+    _pointerDragCallback = widget.onDragChange;
+    updateState(WidgetState.pressed, true);
+    _pointerDragCallback?.call(true);
+    widget.onChangeStart?.call(_pointerStartValue!);
+    effectiveFocusNode.requestFocus();
+    _emit(pointerValue);
+  }
+
+  void _updatePointerInteraction(Offset localPosition) {
+    if (!_isEnabled || !_isDragging) return;
+    final value = _valueForPosition(localPosition);
+    if (value != null) _emit(value);
+  }
+
+  void _finishPointerInteraction({bool deferCallbacks = false}) {
+    if (!_isDragging) return;
+    final result = _lastRequestedValue ?? _pointerStartValue!;
+    final onDragChange = _pointerDragCallback;
+    final onChangeEnd = _pointerEndCallback;
+    _isDragging = false;
+    _lastRequestedValue = null;
+    _pointerStartValue = null;
+    _pointerEndCallback = null;
+    _pointerDragCallback = null;
+    updateState(WidgetState.pressed, false);
+    void notify() {
+      onDragChange?.call(false);
+      onChangeEnd?.call(result);
+    }
+
+    if (deferCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) notify();
+      });
+    } else {
+      notify();
+    }
+  }
+
+  /// Moves [from] by whole steps and lands on the step grid, so repeated key
+  /// presses do not accumulate floating-point drift.
+  double _stepped(double from, double delta) {
+    final grid = widget.step;
+
+    return (((from + delta) / grid).roundToDouble() * grid).clamp(0.0, 1.0);
+  }
+
+  void _request(Offset value) {
+    _workingValue = _value;
+    _emit(value);
+  }
+
+  KeyEventResult _handleKey(FocusNode _, KeyEvent event) {
+    if (!_isEnabled || event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    final keyboard = HardwareKeyboard.instance;
+    if (keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isMetaPressed) {
+      return KeyEventResult.ignored;
+    }
+
+    final key = event.logicalKey;
+    final value = _value;
+    final arrow = keyboard.isShiftPressed ? widget.largeStep : widget.step;
+    final towardEnd = _isRtl ? -arrow : arrow;
+    final Offset? next = switch (key) {
+      LogicalKeyboardKey.arrowRight => Offset(
+        _stepped(value.dx, towardEnd),
+        value.dy,
+      ),
+      LogicalKeyboardKey.arrowLeft => Offset(
+        _stepped(value.dx, -towardEnd),
+        value.dy,
+      ),
+      LogicalKeyboardKey.arrowUp => Offset(value.dx, _stepped(value.dy, arrow)),
+      LogicalKeyboardKey.arrowDown => Offset(
+        value.dx,
+        _stepped(value.dy, -arrow),
+      ),
+      LogicalKeyboardKey.pageUp => Offset(
+        value.dx,
+        _stepped(value.dy, widget.largeStep),
+      ),
+      LogicalKeyboardKey.pageDown => Offset(
+        value.dx,
+        _stepped(value.dy, -widget.largeStep),
+      ),
+      LogicalKeyboardKey.home => Offset(0, value.dy),
+      LogicalKeyboardKey.end => Offset(1, value.dy),
+      _ => null,
+    };
+    if (next == null) return KeyEventResult.ignored;
+    _request(next);
+
+    return KeyEventResult.handled;
+  }
+
+  String _semanticValue(Offset value) {
+    final formatter = widget.semanticFormatterCallback;
+    if (formatter != null) return formatter(value);
+
+    return '${(value.dx * 100).round()}%, ${(value.dy * 100).round()}%';
+  }
+
+  Widget _buildSemantics(Widget child) {
+    final value = _value;
+    final right = Offset(_stepped(value.dx, widget.step), value.dy);
+    final left = Offset(_stepped(value.dx, -widget.step), value.dy);
+    final up = Offset(value.dx, _stepped(value.dy, widget.step));
+    final down = Offset(value.dx, _stepped(value.dy, -widget.step));
+    final labels = widget.verticalSemanticActionLabels;
+
+    return Semantics(
+      container: true,
+      enabled: _isEnabled,
+      slider: true,
+      focusable: _isEnabled,
+      focused: _isEnabled ? isFocused : null,
+      label: widget.semanticLabel,
+      value: _semanticValue(value),
+      increasedValue: right == value ? null : _semanticValue(right),
+      decreasedValue: left == value ? null : _semanticValue(left),
+      onIncrease: _isEnabled && right != value ? () => _request(right) : null,
+      onDecrease: _isEnabled && left != value ? () => _request(left) : null,
+      onFocus: _isEnabled ? effectiveFocusNode.requestFocus : null,
+      customSemanticsActions: labels == null || !_isEnabled
+          ? null
+          : {
+              if (up != value)
+                CustomSemanticsAction(label: labels.increase): () =>
+                    _request(up),
+              if (down != value)
+                CustomSemanticsAction(label: labels.decrease): () =>
+                    _request(down),
+            },
+      child: child,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = NakedAreaSliderState(
+      states: widgetStates,
+      value: _value,
+      textDirection: Directionality.of(context),
+      isDragging: _isDragging,
+    );
+
+    Widget result = RawGestureDetector(
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      gestures: _isEnabled
+          ? {
+              _AreaDragRecognizer:
+                  GestureRecognizerFactoryWithHandlers<_AreaDragRecognizer>(
+                    () => _AreaDragRecognizer(debugOwner: this),
+                    (recognizer) => recognizer
+                      ..onStart = _beginPointerInteraction
+                      ..onUpdate = _updatePointerInteraction
+                      ..onEnd = _finishPointerInteraction,
+                  ),
+            }
+          : const {},
+      child:
+          widget.builder?.call(context, state, widget.child) ?? widget.child!,
+    );
+
+    if (!widget.excludeSemantics) result = _buildSemantics(result);
+    result = Focus(
+      focusNode: effectiveFocusNode,
+      autofocus: widget.autofocus,
+      canRequestFocus: _isEnabled,
+      skipTraversal: !_isEnabled,
+      includeSemantics: false,
+      onFocusChange: (focused) =>
+          updateFocusState(focused, widget.onFocusChange),
+      onKeyEvent: _handleKey,
+      child: result,
+    );
+    result = NakedStateScope<NakedAreaSliderState>(value: state, child: result);
+    if (widget.excludeSemantics) result = ExcludeSemantics(child: result);
+
+    return MouseRegion(
+      cursor: _isEnabled ? widget.mouseCursor : SystemMouseCursors.basic,
+      onEnter: _isEnabled
+          ? (_) => updateHoverState(true, widget.onHoverChange)
+          : null,
+      onExit: _isEnabled
+          ? (_) => updateHoverState(false, widget.onHoverChange)
+          : null,
+      child: result,
+    );
+  }
+}
+
+/// Claims the first primary pointer that lands and follows it until it lifts.
+///
+/// A two-axis area has no free axis to give to an ancestor scrollable, so it
+/// wins the gesture arena at once instead of waiting for a drag slop.
+class _AreaDragRecognizer extends OneSequenceGestureRecognizer {
+  _AreaDragRecognizer({super.debugOwner});
+
+  ValueChanged<Offset>? onStart;
+  ValueChanged<Offset>? onUpdate;
+  VoidCallback? onEnd;
+
+  int? _pointer;
+  Offset? _downPosition;
+  bool _accepted = false;
+
+  @override
+  String get debugDescription => 'area drag';
+
+  @override
+  bool isPointerAllowed(PointerDownEvent event) =>
+      _pointer == null &&
+      (event.kind != PointerDeviceKind.mouse ||
+          event.buttons == kPrimaryButton) &&
+      super.isPointerAllowed(event);
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    _pointer = event.pointer;
+    _downPosition = event.localPosition;
+    resolve(GestureDisposition.accepted);
+  }
+
+  @override
+  void acceptGesture(int pointer) {
+    if (pointer != _pointer) return;
+    _accepted = true;
+    onStart?.call(_downPosition!);
+  }
+
+  @override
+  void rejectGesture(int pointer) {
+    if (pointer == _pointer) stopTrackingPointer(pointer);
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    if (event.pointer != _pointer) return;
+    if (event is PointerMoveEvent) {
+      if (_accepted) onUpdate?.call(event.localPosition);
+    } else if (event is PointerUpEvent || event is PointerCancelEvent) {
+      stopTrackingPointer(event.pointer);
+    }
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {
+    final wasAccepted = _accepted;
+    _pointer = null;
+    _downPosition = null;
+    _accepted = false;
+    if (wasAccepted) onEnd?.call();
+  }
+}
