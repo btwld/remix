@@ -27,6 +27,7 @@ NakedResizablePanel _panel(
 
 class _Host extends StatefulWidget {
   const _Host({
+    super.key,
     required this.panels,
     this.sizes,
     this.initialSizes,
@@ -848,6 +849,39 @@ void main() {
       await tester.pump();
 
       expect(_extents(tester), [80, 320]);
+    });
+
+    testWidgets('the hit area of a hidden pane lies over the shown side', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _Host(
+          panels: [
+            _panel(0, min: 80, collapsible: true),
+            _panel(1, min: 80, collapsible: true),
+          ],
+          initialSizes: const [0, 1],
+        ),
+      );
+      expect(
+        tester.getRect(find.byKey(_handleKey(0))),
+        const Rect.fromLTWH(199.5, 200, 24, 200),
+      );
+
+      await tester.pumpWidget(
+        _Host(
+          key: UniqueKey(),
+          panels: [
+            _panel(0, min: 80, collapsible: true),
+            _panel(1, min: 80, collapsible: true),
+          ],
+          initialSizes: const [1, 0],
+        ),
+      );
+      expect(
+        tester.getRect(find.byKey(_handleKey(0))),
+        const Rect.fromLTWH(199.5 + 401 - 24, 200, 24, 200),
+      );
     });
 
     testWidgets('a drag opens a hidden pane once it reaches the minimum', (

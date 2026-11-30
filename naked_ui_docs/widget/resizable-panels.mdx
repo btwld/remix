@@ -114,7 +114,8 @@ without the optional F6 pane cycling.
 `handleExtent` (1) is the gap the layout reserves between two panes.
 `handleHitExtent` (24) is the pointer target centred on that gap; it overlaps
 both panes, and the `handleBuilder` result fills it. Draw the line in its
-centre. `NakedResizableHandleState` reports hover, focus, press,
+centre. Next to a hidden pane the hit area starts at the gap and lies over
+the shown pane only, so a restore affordance has room there. `NakedResizableHandleState` reports hover, focus, press,
 `isDragging`, the handle's `value`, `minValue` and `maxValue` as shares of the
 group, and which neighbor is `collapsed`. Descendants read it with
 `NakedState.of<NakedResizableHandleState>(context)`.

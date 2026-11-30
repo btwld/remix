@@ -274,7 +274,8 @@ class NakedResizablePanels extends StatefulWidget {
   final double handleExtent;
 
   /// The extent of each handle's hit area, centred on its gap. It overlaps
-  /// the panes on both sides.
+  /// the panes on both sides. Next to a hidden pane the hit area starts at
+  /// the gap and lies over the shown pane only.
   final double handleHitExtent;
 
   /// How far an arrow key moves a handle, in logical pixels.
@@ -813,7 +814,14 @@ class _NakedResizablePanelsState extends State<NakedResizablePanels> {
       onDragUpdate: _updateDrag,
       onDragEnd: _endDrag,
     );
-    final start = offset + (widget.handleExtent - widget.handleHitExtent) / 2;
+    // Next to a hidden pane the whole hit area moves onto the shown pane:
+    // the hidden side has no room for it, and may be the group's clipped edge.
+    final start = switch (side) {
+      null => offset + (widget.handleExtent - widget.handleHitExtent) / 2,
+      NakedResizablePanelSide.before => offset,
+      NakedResizablePanelSide.after =>
+        offset + widget.handleExtent - widget.handleHitExtent,
+    };
 
     return horizontal
         ? PositionedDirectional(
