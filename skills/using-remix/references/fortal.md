@@ -334,6 +334,16 @@ show the result of an action: the copy swaps and the block resizes. Set
 `headingLevel` to fit the page outline and `semanticLabel` to name the
 region.
 
+## Hover card
+
+`remix add hover_card` installs `<Prefix>HoverCard` and
+`<Prefix>HoverCardProfile`. Wrap a trigger (`child`) and pass `content`; the
+card opens on a 500ms hover or keyboard focus and is read-only, so keep
+actions out of it. The trigger keeps its own tap, focus and name: use a link
+or a button when the trigger should be reachable by keyboard. For a person,
+pass `<Prefix>HoverCardProfile(name:, role:, image:, bio:, stats:, meta:)`.
+Restyle with `fortalHoverCardStyle` or the `style` parameter.
+
 ## Surface
 
 `remix add surface` installs `<Prefix>Surface` and `<prefix>SurfaceStyle()`,

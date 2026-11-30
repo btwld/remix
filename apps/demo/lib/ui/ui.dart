@@ -31,6 +31,7 @@ export 'components/disclosure.dart';
 export 'components/divider.dart';
 export 'components/empty_state.dart';
 export 'components/heading.dart';
+export 'components/hover_card.dart';
 export 'components/icon_button.dart';
 export 'components/kbd.dart';
 export 'components/link.dart';

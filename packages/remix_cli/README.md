@@ -54,6 +54,8 @@ Fortal's `stepper` is a read-only steps indicator with numbered markers,
 connectors that fill as progress moves, and an error state per step.
 Fortal's `empty_state` is a centered icon tile, title and body with an
 optional action, for a view with nothing to show.
+Fortal's `hover_card` is a read-only card that opens when the pointer rests
+on its trigger, with a person preview layout.
 Vanilla also provides `range_slider`, which installs
 `slider` and generates a two-bound `<Prefix>RangeSlider`. The `data_table` item
 uses `checkbox`, `icon_button`, and `select` for its controls; `toast` uses `button` and `icon_button` for its

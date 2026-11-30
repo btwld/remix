@@ -332,6 +332,7 @@ final _families = <_Family>[
   (id: 'skeleton', group: 'Feedback', build: _skeletonMatrix),
   (id: 'stepper', group: 'Feedback', build: _stepperMatrix),
   (id: 'empty_state', group: 'Feedback', build: _emptyStateMatrix),
+  (id: 'hover_card', group: 'Layers', build: _hoverCardMatrix),
   (id: 'app_bar', group: 'Layout', build: _appBarMatrix),
   (id: 'sidebar', group: 'Layout', build: _sidebarMatrix),
   (id: 'tree_view', group: 'Layout', build: _treeViewMatrix),
@@ -631,6 +632,25 @@ Widget _emptyStateMatrix(BuildContext context) => CatalogMatrix(
     action: row == 1
         ? FortalButton(label: 'New project', onPressed: () {})
         : null,
+  ),
+);
+
+Widget _hoverCardMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['default'],
+  rows: noRowAxis,
+  cellWidth: 320,
+  cell: (row, column) => FortalHoverCard(
+    content: const FortalHoverCardProfile(
+      name: 'Ana Souza',
+      role: 'Product designer, Payments',
+      bio: 'Leads checkout and billing design.',
+      stats: [
+        FortalHoverCardStat(value: '12', label: 'Projects'),
+        FortalHoverCardStat(value: '148', label: 'Reviews'),
+      ],
+      meta: Text('Lisbon, 10:42 local time'),
+    ),
+    child: FortalButton.outline(label: 'Hover for card', onPressed: () {}),
   ),
 );
 

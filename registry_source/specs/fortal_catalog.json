@@ -2612,6 +2612,35 @@
       "tests": [
         "test/fortal/empty_state_test.dart"
       ]
+    },
+    {
+      "id": "hover_card",
+      "fortalType": "FortalHoverCard",
+      "enums": {},
+      "defaults": {
+        "side": "bottom",
+        "alignment": "start",
+        "sideOffset": 8,
+        "waitDuration": "500ms",
+        "dismissDuration": "140ms"
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius"
+      ],
+      "states": [
+        "closed",
+        "waiting",
+        "open",
+        "focusOpened",
+        "hoveredCard",
+        "profile",
+        "highContrast",
+        "reducedMotion"
+      ],
+      "tests": [
+        "test/fortal/hover_card_test.dart"
+      ]
     }
   ],
   "visualGate": "apps/demo/test/polish_board_golden_test.dart"
