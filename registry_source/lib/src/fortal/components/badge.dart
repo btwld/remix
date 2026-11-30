@@ -230,7 +230,7 @@ _ToneColors _toneColors(FortalBadgeTone tone) {
         amount,
       );
   bool dark(BuildContext context) => FortalTheme.of(context).isDark;
-  bool strong(BuildContext context) => FortalTheme.of(context).highContrast;
+  bool strong(BuildContext context) => fortalThemeHighContrast(context);
 
   // Warm tones read lighter at the same ink, so they take more foreground in
   // light mode.

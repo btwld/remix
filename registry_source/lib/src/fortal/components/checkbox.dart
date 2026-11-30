@@ -148,17 +148,10 @@ CheckboxStyler _copy(FortalCheckboxSize size, bool highContrast) {
       .description(
         TextStyler()
             .style(description.mix())
-            .color(highContrast ? FortalTokens.gray11() : _mutedContent()),
+            .color(highContrast ? FortalTokens.gray11() : fortalMutedInk()),
       )
       .descriptionSpacing(2);
 }
-
-/// Gray 10 reads at about 4.1:1 on a light page; high contrast takes gray 11.
-final _mutedContent = ContextToken<Color>(
-  (context) => FortalTheme.maybeOf(context)?.highContrast ?? false
-      ? FortalTokens.gray11.resolve(context)
-      : FortalTokens.gray10.resolve(context),
-);
 
 /// A surface square in a strong frame that darkens on hover; selected, the
 /// frame and fill take the control ink under a glyph-coloured mark.

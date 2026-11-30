@@ -211,7 +211,7 @@ TabStyler fortalTabStyle({
       iconSize: FortalTokens.space4(),
     ),
   };
-  final restInk = highContrast ? FortalTokens.gray11() : _restInk();
+  final restInk = highContrast ? FortalTokens.gray11() : fortalMutedInk();
   final selectedInk = highContrast ? FortalTokens.accent12() : _selectedInk();
 
   return TabStyler()
@@ -256,26 +256,13 @@ TabStyler fortalTabStyle({
 
 const _disabledOpacity = 0.5;
 
-final _restInk = ContextToken<Color>(
-  (context) => FortalTheme.of(context).highContrast
-      ? FortalTokens.gray11.resolve(context)
-      : FortalTokens.gray10.resolve(context),
-);
-
-final _selectedInk = ContextToken<Color>(
-  (context) => FortalTheme.of(context).highContrast
-      ? FortalTokens.accent12.resolve(context)
-      : FortalTokens.accent11.resolve(context),
-);
-
-final _edgeInk = ContextToken<Color>(
-  (context) => FortalTheme.of(context).highContrast
-      ? FortalTokens.gray10.resolve(context)
-      : FortalTokens.gray7.resolve(context),
+final _selectedInk = fortalContrastLift(
+  FortalTokens.accent11,
+  FortalTokens.accent12,
 );
 
 BorderSideMix _edge() =>
-    BorderSideMix(color: _edgeInk(), width: FortalTokens.borderWidth1());
+    BorderSideMix(color: fortalHairline(), width: FortalTokens.borderWidth1());
 
 /// The bar's corner less the 3px between its border and the pill's.
 final _pillRadius = ContextToken<Radius>(

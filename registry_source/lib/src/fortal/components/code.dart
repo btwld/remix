@@ -43,7 +43,7 @@ BadgeStyler fortalCodeStyle(
 }) {
   final base = fortalResolveTextToken(context, size ?? FortalTextSize.size3);
   final baseFontSize = base.fontSize!;
-  highContrast = highContrast || FortalTheme.of(context).highContrast;
+  highContrast = highContrast || fortalThemeHighContrast(context);
 
   final decorated = variant != .ghost;
   final fontSize = baseFontSize * (decorated ? 0.95 * 0.95 : 0.95);

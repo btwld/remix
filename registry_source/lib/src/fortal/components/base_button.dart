@@ -37,20 +37,17 @@ const fortalSolidPressedOpacity = ContextToken<double>(_pressedOpacity);
 const fortalSolidHoveredFill = ContextToken<Color>(_hoveredFill);
 const fortalSolidPressedInk = ContextToken<Color>(_pressedInk);
 
-bool _themeHighContrast(BuildContext context) =>
-    FortalTheme.of(context).highContrast;
-
 double _hoveredOpacity(BuildContext context) =>
-    _themeHighContrast(context) ? 1 : 0.91;
+    fortalThemeHighContrast(context) ? 1 : 0.91;
 
 double _pressedOpacity(BuildContext context) =>
-    _themeHighContrast(context) ? 1 : 0.84;
+    fortalThemeHighContrast(context) ? 1 : 0.84;
 
-Color _hoveredFill(BuildContext context) => _themeHighContrast(context)
+Color _hoveredFill(BuildContext context) => fortalThemeHighContrast(context)
     ? FortalTokens.accentSolidHover.resolve(context)
     : FortalTokens.accentSolid.resolve(context);
 
-Color _pressedInk(BuildContext context) => _themeHighContrast(context)
+Color _pressedInk(BuildContext context) => fortalThemeHighContrast(context)
     ? _solidPressedFill(context)
     : FortalTokens.accentSolid.resolve(context);
 
