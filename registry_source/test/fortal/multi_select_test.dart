@@ -284,4 +284,64 @@ void main() {
       expect(tester.getSize(_triggerBox).height, height, reason: '$size');
     }
   });
+
+  group('motion', () {
+    double panelScale(WidgetTester tester) => tester
+        .widget<Transform>(
+          find
+              .ancestor(
+                of: find.byType(NakedListbox<String>),
+                matching: find.byWidgetPredicate(
+                  (w) => w is Transform && w.alignment == Alignment.topCenter,
+                ),
+              )
+              .first,
+        )
+        .transform
+        .entry(0, 0);
+
+    testWidgets('the panel grows in on the snappy spring', (tester) async {
+      await tester.pumpRemixApp(const _Host(), accent: .orla);
+      await tester.tap(_trigger);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+
+      final span = FortalSpringCurve.snappy.duration;
+      final t = 40 / span.inMilliseconds;
+      expect(
+        panelScale(tester),
+        closeTo(1 - .03 * (1 - FortalSpringCurve.snappy.transform(t)), 1e-4),
+      );
+    });
+
+    testWidgets('the panel leaves on the standard ease, fast first', (
+      tester,
+    ) async {
+      await tester.pumpRemixApp(const _Host(), accent: .orla);
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 30));
+
+      expect(
+        panelScale(tester),
+        closeTo(1 - .02 * FortalMotion.easeStandard.transform(.3), 1e-4),
+      );
+    });
+
+    testWidgets('trigger, chips and options ease on the standard curve', (
+      tester,
+    ) async {
+      await resolveInFortalTheme(tester, (context) {
+        final spec = fortalMultiSelectStyle().build(context).spec;
+        final trigger = spec.trigger.animation! as CurveAnimationConfig;
+        final item = spec.item.animation! as CurveAnimationConfig;
+        expect(trigger.duration, FortalMotion.fast);
+        expect(trigger.curve, FortalMotion.easeStandard);
+        expect(item.duration, FortalMotion.instant);
+        expect(item.curve, FortalMotion.easeStandard);
+      });
+    });
+  });
 }

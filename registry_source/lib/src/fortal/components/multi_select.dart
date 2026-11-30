@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:mix_annotations/mix_annotations.dart';
 import 'package:remix/remix.dart';
 
+import '../motion/motion.dart';
 import '../theme/theme.dart';
 
 part 'multi_select.g.dart';
@@ -117,7 +118,12 @@ SelectStyler fortalMultiSelectStyle({
             .onHovered(lifted)
             .onSelected(lifted)
             .onDisabled(SelectTriggerStyler().wrap(.opacity(.5)))
-            .animate(.easeOut(FortalMotion.fast)),
+            .animate(
+              AnimationConfig.curve(
+                duration: FortalMotion.fast,
+                curve: FortalMotion.easeStandard,
+              ),
+            ),
       )
       .content(
         SelectContentStyler()
@@ -147,7 +153,12 @@ SelectStyler fortalMultiSelectStyle({
             .onHovered(SelectMenuItemStyler().color(FortalTokens.gray3()))
             .onFocusVisible(SelectMenuItemStyler().color(FortalTokens.gray3()))
             .onDisabled(SelectMenuItemStyler().wrap(.opacity(.42)))
-            .animate(.easeOut(FortalMotion.instant)),
+            .animate(
+              AnimationConfig.curve(
+                duration: FortalMotion.instant,
+                curve: FortalMotion.easeStandard,
+              ),
+            ),
       )
       .panelTransition(_panelTransition)
       .merge(style);
@@ -171,10 +182,11 @@ _Metrics _metrics(FortalMultiSelectSize size) => switch (size) {
   .size3 => (height: 44, inset: 6, chipInset: 4, text: 13),
 };
 
-/// Drops the panel in from 6px above at 97% scale and lifts it out to 4px
-/// above at 98%, fading both ways.
-const _panelTransition = RemixPanelTransition(
-  duration: FortalMotion.standard,
+/// Drops the panel in from 6px above at 97% scale on the snappy spring while
+/// it fades in over 150ms on the enter ease, and lifts it out to 4px above at
+/// 98% over 100ms on the standard ease.
+final _panelTransition = RemixPanelTransition(
+  duration: FortalSpringCurve.snappy.duration,
   reverseDuration: FortalMotion.instant,
   builder: _panelBuilder,
 );
@@ -185,29 +197,34 @@ Widget _panelBuilder(
   Widget panel,
 ) {
   final animation = info.animation;
-  final entering =
-      animation.status == AnimationStatus.forward ||
-      animation.status == AnimationStatus.completed;
-  final opacity = CurvedAnimation(
-    parent: animation,
-    curve: const Interval(0, .75, curve: FortalMotion.easeEnter),
-    reverseCurve: FortalMotion.easeStandard,
-  );
-  final motion = CurvedAnimation(
-    parent: animation,
-    curve: FortalMotion.easeEnter,
-    reverseCurve: FortalMotion.easeStandard,
-  );
+  final span = FortalSpringCurve.snappy.duration;
   return AnimatedBuilder(
     animation: animation,
     builder: (context, child) {
-      final rest = 1 - motion.value;
+      final t = animation.value;
+      final leaving =
+          animation.status == AnimationStatus.reverse ||
+          animation.status == AnimationStatus.dismissed;
+      final double rest;
+      final double opacity;
+      if (leaving) {
+        rest = FortalMotion.easeStandard.transform(1 - t);
+        opacity = 1 - rest;
+      } else {
+        rest = 1 - FortalSpringCurve.snappy.transform(t);
+        final faded =
+            (span.inMicroseconds * t / FortalMotion.fast.inMicroseconds).clamp(
+              0.0,
+              1.0,
+            );
+        opacity = FortalMotion.easeEnter.transform(faded);
+      }
       return Opacity(
-        opacity: opacity.value,
+        opacity: opacity.clamp(0.0, 1.0),
         child: Transform.translate(
-          offset: Offset(0, (entering ? -6 : -4) * rest),
+          offset: Offset(0, (leaving ? -4 : -6) * rest),
           child: Transform.scale(
-            scale: 1 - (entering ? .03 : .02) * rest,
+            scale: 1 - (leaving ? .02 : .03) * rest,
             alignment: Alignment.topCenter,
             child: child,
           ),
