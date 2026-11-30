@@ -10,6 +10,7 @@ export 'components/badge.dart';
 export 'components/base_button.dart';
 export 'components/breadcrumbs.dart';
 export 'components/button.dart';
+export 'components/button_group.dart';
 export 'components/calendar.dart';
 export 'components/callout.dart';
 export 'components/card.dart';

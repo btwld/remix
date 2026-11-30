@@ -203,6 +203,17 @@ items:
     exports:
       - components/button.dart
 
+  button_group:
+    registryDependencies:
+      - theme
+      - motion
+      - menu
+    files:
+      - source: templates/button_group/button_group.dart.tmpl
+        target: "@ui/components/button_group.dart"
+    exports:
+      - components/button_group.dart
+
   calendar:
     registryDependencies:
       - theme

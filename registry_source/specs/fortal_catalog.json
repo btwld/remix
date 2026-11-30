@@ -2398,6 +2398,47 @@
       "tests": [
         "test/fortal/password_field_test.dart"
       ]
+    },
+    {
+      "id": "button_group",
+      "fortalType": "FortalButtonGroup",
+      "enums": {
+        "variant": {
+          "values": [
+            "outline",
+            "solid"
+          ],
+          "default": "outline"
+        },
+        "size": {
+          "values": [
+            "size1",
+            "size2"
+          ],
+          "default": "size2"
+        }
+      },
+      "defaults": {
+        "enabled": true,
+        "menuSemanticLabel": "More actions"
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius"
+      ],
+      "states": [
+        "idle",
+        "hovered",
+        "pressed",
+        "focused",
+        "open",
+        "disabled",
+        "highContrast",
+        "reducedMotion"
+      ],
+      "tests": [
+        "test/fortal/button_group_test.dart"
+      ]
     }
   ],
   "visualGate": "apps/demo/test/polish_board_golden_test.dart"

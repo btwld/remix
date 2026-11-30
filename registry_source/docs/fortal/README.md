@@ -297,7 +297,7 @@ enum. See the [Typography guide](https://fluttermix.com/remix/docs/fortal/typogr
 for controls, semantics, and composition guidance.
 
 ### Interactive Elements
-- **FortalButton**, **FortalActionButton**, **FortalCopyButton**, **FortalSplitButton**, **FortalPagination**, **FortalIconButton**, **FortalSwitch**, **FortalToggle**
+- **FortalButton**, **FortalButtonGroup**, **FortalActionButton**, **FortalCopyButton**, **FortalSplitButton**, **FortalPagination**, **FortalIconButton**, **FortalSwitch**, **FortalToggle**
 - **FortalCheckbox**, **FortalCheckboxGroupItem**, **FortalRadio**, **FortalRating**, **FortalSlider**
 
 ### Input Components

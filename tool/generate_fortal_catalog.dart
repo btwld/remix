@@ -146,6 +146,7 @@ const _unpagedFamilies = {
   'split_button': 'Actions and inputs',
   'pagination': 'Navigation',
   'password_field': 'Actions and inputs',
+  'button_group': 'Actions and inputs',
   'surface': 'Layout',
 };
 

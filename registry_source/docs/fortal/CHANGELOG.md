@@ -22,6 +22,13 @@
 - Add `FortalPasswordField`: a default `FortalTextField` that hides what
   was typed, with a 30px toggle 4px inside its end. A slash draws itself
   across the toggle's eye as the password shows and undraws as it hides.
+- Add `FortalButtonGroup`: several actions in one 40px frame, joined by
+  hairline dividers, with one soft highlight that travels to the segment
+  under the pointer and an optional chevron segment that opens a
+  `FortalMenu`. `outline` (default) is the bordered surface; `solid` is the
+  ink group. `size1` is 32px. Each segment is a button of its own.
+- `FortalIndicatorTrack` takes `jump`, which places the indicator on its
+  anchor at once instead of travelling there.
 - Add `FortalRating`: outlined stars that fill in the warning tone, with the
   value in words beside them, a faint mark of the committed value under a hover
   preview, and a star-by-star fill sweep. Sizes `size1` to `size3`; needs the

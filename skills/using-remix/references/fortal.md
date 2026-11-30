@@ -302,6 +302,17 @@ on. It takes the text field's `controller`, `focusNode`, `label`,
 `hintText`, `helperText`, `errorText` and callbacks. Localize
 `showSemanticLabel` and `hideSemanticLabel`.
 
+## Button group
+
+`remix add button_group` installs `<Prefix>ButtonGroup<T>`. Pass `items`,
+a list of `<Prefix>ButtonGroupItem` with a `label`, an `icon`, or both, and
+`onPressed`; an item without a label needs a `semanticLabel`. `variant` is
+`.outline` (default) or `.solid`; `size` is `.size2` (default, 40px) or
+`.size1` (32px). `menuItems` with `onMenuSelected` adds the chevron
+segment; localize `menuSemanticLabel`. List the labels a segment will show
+later in `reserve` so it keeps one width. Each segment is its own button
+in the tab order; the group adds no group role or arrow-key movement.
+
 ## Surface
 
 `remix add surface` installs `<Prefix>Surface` and `<prefix>SurfaceStyle()`,
