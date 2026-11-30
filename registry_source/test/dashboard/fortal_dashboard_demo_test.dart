@@ -1024,6 +1024,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       final dialog = find.byKey(const ValueKey('edition-dialog'));
       expect(dialog, findsWidgets);
+      // Fortal's scrim, not the route's default barrier.
+      expect(find.byType(BackdropFilter), findsOneWidget);
+      expect(
+        tester.widget<ModalBarrier>(find.byType(ModalBarrier).last).color?.a ??
+            0,
+        0,
+      );
       expect(
         find.descendant(
           of: dialog.first,

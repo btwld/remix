@@ -182,7 +182,7 @@ class _FortalDashboardSchedulePageState
   }
 
   Future<void> _addEvent() async {
-    final event = await showRemixDialog<FortalDashboardEvent>(
+    final event = await showFortalDialog<FortalDashboardEvent>(
       context: context,
       barrierLabel: 'Dismiss',
       builder: (context) =>

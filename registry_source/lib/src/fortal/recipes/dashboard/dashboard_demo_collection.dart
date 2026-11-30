@@ -646,7 +646,7 @@ class FortalEditionTable extends StatelessWidget {
 Future<void> showFortalEditionDialog(
   BuildContext context,
   FortalDashboardEdition edition,
-) => showRemixDialog<void>(
+) => showFortalDialog<void>(
   context: context,
   barrierLabel: 'Dismiss',
   builder: (context) => FortalDialog(
