@@ -324,6 +324,7 @@ final _families = <_Family>[
 
   (id: 'menu', group: 'Layers', build: _menuMatrix),
   (id: 'context_menu', group: 'Layers', build: _contextMenuMatrix),
+  (id: 'bottom_sheet', group: 'Layers', build: _bottomSheetMatrix),
   (id: 'popover', group: 'Layers', build: _popoverMatrix),
   (id: 'tooltip', group: 'Layers', build: _tooltipMatrix),
   (id: 'toast', group: 'Feedback', build: _toastMatrix),
@@ -606,6 +607,27 @@ Widget _menuMatrix(BuildContext context) => CatalogMatrix(
     ],
   ),
 );
+Widget _bottomSheetMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['default', 'high contrast'],
+  rows: noRowAxis,
+  cellWidth: 320,
+  cell: (row, column) => SizedBox(
+    height: 240,
+    child: Align(
+      alignment: Alignment.bottomCenter,
+      child: FortalBottomSheet(
+        highContrast: column == 1,
+        modal: false,
+        title: 'Trip details',
+        description: 'Lisbon to Porto, Friday',
+        onClose: () {},
+        closeLabel: 'Close',
+        child: const Text('Departs 09:10 from Santa Apolonia.'),
+      ),
+    ),
+  ),
+);
+
 Widget _contextMenuMatrix(BuildContext context) => CatalogMatrix(
   columns: const ['default'],
   rows: const ['rows'],

@@ -43,7 +43,9 @@ window of page numbers with a mark that travels to the current page, and
 `button_group`, several `button` actions in one frame with a highlight that
 travels under them and an optional `menu` segment, and
 `tree_view`, nested rows that expand, collapse
-and select.
+and select, and
+`bottom_sheet`, a modal sheet that rises from
+the bottom edge.
 Vanilla also provides `range_slider`, which installs
 `slider` and generates a two-bound `<Prefix>RangeSlider`. The `data_table` item
 uses `checkbox`, `icon_button`, and `select` for its controls; `toast` uses `button` and `icon_button` for its
