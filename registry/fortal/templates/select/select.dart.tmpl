@@ -339,7 +339,7 @@ Widget _valueRoll(
         travel = sign * 0.35 * em * (1 - rest);
         blur = {{typePrefix}}Motion.blurSoft * (1 - rest);
       } else {
-        rest = {{typePrefix}}Motion.easeStandard.transform(t);
+        rest = 1 - {{typePrefix}}Motion.easeStandard.transform(1 - t);
         travel = -sign * 0.3 * em * (1 - rest);
         blur = {{typePrefix}}Motion.blurSubtle * (1 - rest);
       }

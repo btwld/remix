@@ -339,7 +339,7 @@ Widget _valueRoll(
         travel = sign * 0.35 * em * (1 - rest);
         blur = FortalMotion.blurSoft * (1 - rest);
       } else {
-        rest = FortalMotion.easeStandard.transform(t);
+        rest = 1 - FortalMotion.easeStandard.transform(1 - t);
         travel = -sign * 0.3 * em * (1 - rest);
         blur = FortalMotion.blurSubtle * (1 - rest);
       }

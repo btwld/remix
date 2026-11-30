@@ -328,7 +328,7 @@ Widget _valueRoll(
         travel = sign * 0.35 * em * (1 - rest);
         blur = UiMotion.blurSoft * (1 - rest);
       } else {
-        rest = UiMotion.easeStandard.transform(t);
+        rest = 1 - UiMotion.easeStandard.transform(1 - t);
         travel = -sign * 0.3 * em * (1 - rest);
         blur = UiMotion.blurSubtle * (1 - rest);
       }
