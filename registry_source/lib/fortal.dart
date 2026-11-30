@@ -38,6 +38,7 @@ export 'src/fortal/components/avatar_group.dart';
 export 'src/fortal/components/badge.dart';
 export 'src/fortal/components/breadcrumbs.dart';
 export 'src/fortal/components/button.dart';
+export 'src/fortal/components/button_group.dart';
 export 'src/fortal/components/callout.dart';
 export 'src/fortal/components/card.dart';
 export 'src/fortal/components/chart.dart';
