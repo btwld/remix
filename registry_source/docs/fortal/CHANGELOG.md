@@ -61,6 +61,14 @@
   scrolling stops. Each edge with content past it fades over the hidden
   distance, up to 28px. Scrolling, thumb drag and track paging stay
   Flutter's own.
+- Add `FortalFileDropzone`: a file drop target and file list the app drives.
+  The zone is one button in a 24px-cornered surface with a fitted dashed edge
+  and three paper sheets over its label; under the pointer the sheets fan
+  out, and while the app reports a drag the dashes close into one line, the
+  label turns and the zone breathes. Rows show a file's size and status: an
+  upload bar and counted percentage on one spring, a drawn check, or a
+  failure that shakes and offers Retry. Flutter has no file drop or picker of
+  its own, so the app brings both.
 - Add `FortalRating`: outlined stars that fill in the warning tone, with the
   value in words beside them, a faint mark of the committed value under a hover
   preview, and a star-by-star fill sweep. Sizes `size1` to `size3`; needs the

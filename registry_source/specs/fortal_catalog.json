@@ -2733,6 +2733,43 @@
       "tests": [
         "test/fortal/scroll_area_test.dart"
       ]
+    },
+    {
+      "id": "file_dropzone",
+      "fortalType": "FortalFileDropzone",
+      "enums": {},
+      "defaults": {
+        "label": "Add files",
+        "description": "Drop files here or choose from your device",
+        "dropLabel": "Drop to add files",
+        "dragging": false,
+        "compact": false,
+        "listPlacement": "below"
+      },
+      "supportedStyleProps": [],
+      "states": [
+        "rest",
+        "hovered",
+        "pressed",
+        "focused",
+        "disabled",
+        "dragging",
+        "compact",
+        "error",
+        "listBelow",
+        "listInside",
+        "rowUploading",
+        "rowUploaded",
+        "rowFailed",
+        "rowArriving",
+        "rowLeaving",
+        "narrow",
+        "highContrast",
+        "reducedMotion"
+      ],
+      "tests": [
+        "test/fortal/file_dropzone_test.dart"
+      ]
     }
   ],
   "visualGate": "apps/demo/test/polish_board_golden_test.dart"

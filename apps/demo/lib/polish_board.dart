@@ -336,6 +336,7 @@ final _families = <_Family>[
   (id: 'drawer', group: 'Layers', build: _drawerMatrix),
   (id: 'time_picker', group: 'Inputs', build: _timePickerMatrix),
   (id: 'scroll_area', group: 'Layout', build: _scrollAreaMatrix),
+  (id: 'file_dropzone', group: 'Inputs', build: _fileDropzoneMatrix),
   (id: 'app_bar', group: 'Layout', build: _appBarMatrix),
   (id: 'sidebar', group: 'Layout', build: _sidebarMatrix),
   (id: 'tree_view', group: 'Layout', build: _treeViewMatrix),
@@ -739,6 +740,35 @@ class _ScrollAreaCellState extends State<_ScrollAreaCell> {
     ),
   );
 }
+
+Widget _fileDropzoneMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['default'],
+  rows: const ['empty', 'files'],
+  cellWidth: 420,
+  cell: (row, column) => FortalFileDropzone(
+    onPressed: () {},
+    note: 'Up to 5 files',
+    onRemove: (_) {},
+    files: row == 0
+        ? const []
+        : const [
+            FortalDropzoneFile(
+              id: 'a',
+              name: 'brief.pdf',
+              size: '2.4 MB',
+              status: FortalDropzoneFileStatus.uploading,
+              progress: 0.4,
+            ),
+            FortalDropzoneFile(
+              id: 'b',
+              name: 'video.mov',
+              size: '48 MB',
+              status: FortalDropzoneFileStatus.failed,
+              error: 'Connection lost',
+            ),
+          ],
+  ),
+);
 
 Widget _menuMatrix(BuildContext context) => CatalogMatrix(
   columns: labelsOf(FortalMenuSize.values),

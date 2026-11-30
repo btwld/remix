@@ -371,6 +371,16 @@ vertical one and pass its controller as `horizontalController`. Use
 `scrollbars: .always` where the bar is the only sign of more content, and
 `fade: 0` over content that must reach the edge.
 
+## File dropzone
+
+`remix add file_dropzone` installs `<Prefix>FileDropzone`. It draws the drop
+target and the list; bring the rest. Open your file picker in `onPressed`.
+Wire a drop plugin and set `dragging` while files hover (and `dragPosition`,
+a fraction of the zone, for the light under the pointer). Keep the files in
+your state and pass them as `files`, updating `status` and `progress` as
+uploads run; set `error` when you refuse files. Handle `onRetry` and
+`onRemove`. Set `compact` once the list needs the room.
+
 ## Surface
 
 `remix add surface` installs `<Prefix>Surface` and `<prefix>SurfaceStyle()`,
