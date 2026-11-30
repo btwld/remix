@@ -92,6 +92,7 @@ export 'src/fortal/components/calendar.dart';
 export 'src/fortal/components/date_picker.dart';
 export 'src/fortal/components/range_calendar.dart';
 export 'src/fortal/components/date_range_picker.dart';
+export 'src/fortal/components/resizable_panels.dart';
 
 /// AGENT RECIPES
 export 'src/fortal/recipes/agent_glyphs_recipe.dart';
