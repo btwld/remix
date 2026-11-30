@@ -680,6 +680,16 @@ items:
     exports:
       - components/number_field.dart
 
+  pagination:
+    registryDependencies:
+      - theme
+      - motion
+    files:
+      - source: templates/pagination/pagination.dart.tmpl
+        target: "@ui/components/pagination.dart"
+    exports:
+      - components/pagination.dart
+
   popover:
     registryDependencies:
       - theme

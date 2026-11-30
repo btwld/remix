@@ -15,6 +15,10 @@
   (default) is a 42px ink pill with a 14px corner; `surface` is a 34px
   bordered surface pill. The whole pill presses to 0.97 with the main half;
   the chevron turns over while the menu is open.
+- Add `FortalPagination`: previous and next steps around a window of up to
+  five page numbers centered on the current page, with one mark that springs
+  to the current page. Every control is a 32px square in 12px tabular
+  secondary text; the window slides like a belt when it shifts.
 - Add `FortalRating`: outlined stars that fill in the warning tone, with the
   value in words beside them, a faint mark of the committed value under a hover
   preview, and a star-by-star fill sweep. Sizes `size1` to `size3`; needs the

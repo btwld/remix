@@ -193,6 +193,7 @@ final _families = <_Family>[
   (id: 'action_button', group: 'Actions', build: _actionButtonMatrix),
   (id: 'copy_button', group: 'Actions', build: _copyButtonMatrix),
   (id: 'split_button', group: 'Actions', build: _splitButtonMatrix),
+  (id: 'pagination', group: 'Actions', build: _paginationMatrix),
   (
     id: 'breadcrumbs',
     group: 'Actions',
@@ -508,6 +509,17 @@ Widget _splitButtonMatrix(BuildContext context) => CatalogMatrix(
     enabled: row == 0,
     onPressed: () {},
     items: const [RemixMenuItem(value: 'preview', label: 'Deploy preview')],
+  ),
+);
+
+Widget _paginationMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['default'],
+  rows: const ['first', 'middle'],
+  cellWidth: 320,
+  cell: (row, column) => FortalPagination(
+    page: row == 0 ? 1 : 6,
+    pageCount: 12,
+    onPageChanged: (_) {},
   ),
 );
 
