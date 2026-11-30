@@ -43,7 +43,6 @@
     "lib/ui/components/pagination.dart": "btwld/remix/registry#fortal/pagination",
     "lib/ui/components/password_field.dart": "btwld/remix/registry#fortal/password_field",
     "lib/ui/components/popover.dart": "btwld/remix/registry#fortal/popover",
-    "lib/ui/components/popover.g.dart": "btwld/remix/registry#fortal/popover",
     "lib/ui/components/progress.dart": "btwld/remix/registry#fortal/progress",
     "lib/ui/components/progress.g.dart": "btwld/remix/registry#fortal/progress",
     "lib/ui/components/range_calendar.dart": "btwld/remix/registry#fortal/range_calendar",
