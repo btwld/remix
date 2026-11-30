@@ -169,17 +169,12 @@ void main() {
       }
     });
 
-    testWidgets('the pill glides over 200ms on the standard ease', (
-      tester,
-    ) async {
+    testWidgets('the pill glides on the morph spring', (tester) async {
       final spec = await _bar(tester);
 
       expect(
         spec.indicatorMotion,
-        AnimationConfig.curve(
-          duration: FortalMotion.standard,
-          curve: FortalMotion.easeStandard,
-        ),
+        const SpringAnimationConfig(spring: FortalMotion.springMorph),
       );
     });
 

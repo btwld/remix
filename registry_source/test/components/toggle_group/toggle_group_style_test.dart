@@ -169,10 +169,7 @@ void main() {
     expect((surfaceFill.border! as Border).top.color, const Color(0xFFE9E9E9));
     expect(
       soft.spec.indicatorMotion,
-      AnimationConfig.curve(
-        duration: const Duration(milliseconds: 200),
-        curve: FortalMotion.easeStandard,
-      ),
+      const SpringAnimationConfig(spring: FortalMotion.springMorph),
     );
 
     final on = await _resolveFortalToggleGroupStyle(
