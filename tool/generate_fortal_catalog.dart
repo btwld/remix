@@ -155,6 +155,7 @@ const _unpagedFamilies = {
   'hover_card': 'Overlays',
   'drawer': 'Overlays',
   'time_picker': 'Actions and inputs',
+  'scroll_area': 'Layout',
   'surface': 'Layout',
   'bottom_sheet': 'Overlays',
 };

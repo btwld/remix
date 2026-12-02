@@ -2706,6 +2706,33 @@
       "tests": [
         "test/fortal/time_picker_test.dart"
       ]
+    },
+    {
+      "id": "scroll_area",
+      "fortalType": "FortalScrollArea",
+      "enums": {},
+      "defaults": {
+        "orientation": "vertical",
+        "fade": 28,
+        "scrollbars": "auto",
+        "hideDelay": "900ms"
+      },
+      "supportedStyleProps": [],
+      "states": [
+        "rest",
+        "scrolling",
+        "areaHovered",
+        "trackHovered",
+        "dragging",
+        "always",
+        "both",
+        "noFade",
+        "highContrast",
+        "reducedMotion"
+      ],
+      "tests": [
+        "test/fortal/scroll_area_test.dart"
+      ]
     }
   ],
   "visualGate": "apps/demo/test/polish_board_golden_test.dart"

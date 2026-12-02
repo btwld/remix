@@ -880,6 +880,15 @@ items:
     exports:
       - components/resizable_panels.dart
 
+  scroll_area:
+    registryDependencies:
+      - theme
+    files:
+      - source: templates/scroll_area/scroll_area.dart.tmpl
+        target: "@ui/components/scroll_area.dart"
+    exports:
+      - components/scroll_area.dart
+
   search_field:
     registryDependencies:
       - theme
