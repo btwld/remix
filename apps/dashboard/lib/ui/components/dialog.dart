@@ -286,7 +286,11 @@ Future<T?> showUiDialog<T>({
   transitionDuration: _panelSpring.duration,
   reverseTransitionDuration: UiMotion.fast,
   reducedMotionDuration: UiMotion.instant,
-  transitionBuilder: _dialogTransition,
+  transitionBuilder: uiRouteTransition(
+    context,
+    useRootNavigator: useRootNavigator,
+    transition: _dialogTransition,
+  ),
 );
 
 /// Shows [builder] as an alert dialog with the motion of [showUiDialog].
@@ -315,7 +319,11 @@ Future<T?> showUiAlertDialog<T>({
   transitionDuration: _panelSpring.duration,
   reverseTransitionDuration: UiMotion.fast,
   reducedMotionDuration: UiMotion.instant,
-  transitionBuilder: _dialogTransition,
+  transitionBuilder: uiRouteTransition(
+    context,
+    useRootNavigator: useRootNavigator,
+    transition: _dialogTransition,
+  ),
 );
 
 Widget _dialogTransition(

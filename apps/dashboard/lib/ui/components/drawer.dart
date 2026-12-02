@@ -353,7 +353,11 @@ Future<T?> showUiDrawer<T>({
   transitionDuration: _panelSpring.duration,
   reverseTransitionDuration: UiMotion.standard,
   reducedMotionDuration: UiMotion.instant,
-  transitionBuilder: _scrimTransition,
+  transitionBuilder: uiRouteTransition(
+    context,
+    useRootNavigator: useRootNavigator,
+    transition: _scrimTransition,
+  ),
 );
 
 Widget _scrimTransition(

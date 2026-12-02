@@ -294,7 +294,11 @@ Future<T?> showFortalDialog<T>({
   transitionDuration: _panelSpring.duration,
   reverseTransitionDuration: FortalMotion.fast,
   reducedMotionDuration: FortalMotion.instant,
-  transitionBuilder: _dialogTransition,
+  transitionBuilder: fortalRouteTransition(
+    context,
+    useRootNavigator: useRootNavigator,
+    transition: _dialogTransition,
+  ),
 );
 
 /// Shows [builder] as an alert dialog with the motion of [showFortalDialog].
@@ -323,7 +327,11 @@ Future<T?> showFortalAlertDialog<T>({
   transitionDuration: _panelSpring.duration,
   reverseTransitionDuration: FortalMotion.fast,
   reducedMotionDuration: FortalMotion.instant,
-  transitionBuilder: _dialogTransition,
+  transitionBuilder: fortalRouteTransition(
+    context,
+    useRootNavigator: useRootNavigator,
+    transition: _dialogTransition,
+  ),
 );
 
 Widget _dialogTransition(

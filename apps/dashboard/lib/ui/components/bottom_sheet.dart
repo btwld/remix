@@ -201,7 +201,11 @@ Future<T?> showUiBottomSheet<T>({
   routeSettings: routeSettings,
   transitionDuration: _sheetSpring.duration,
   curve: _sheetSpring,
-  transitionBuilder: _scrimTransition,
+  transitionBuilder: uiRouteTransition(
+    context,
+    useRootNavigator: useRootNavigator,
+    transition: _scrimTransition,
+  ),
 );
 
 // The dim follows the sheet's position, so it rides the same spring.

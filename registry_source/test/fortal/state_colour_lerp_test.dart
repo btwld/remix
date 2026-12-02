@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -64,8 +67,13 @@ List<(String, Style<Object?>)> _recipes(BuildContext context) => [
   ('divider', fortalDividerStyle()),
   for (final v in FortalIconButtonVariant.values)
     ('icon button/$v', fortalIconButtonStyle(variant: v)),
+  ('heading', fortalHeadingStyle()),
   ('kbd', fortalKbdStyle(context)),
   ('link', fortalLinkStyle(context, actionable: true)),
+  ('text', fortalTextStyle()),
+  ('chart line', fortalLineChartStyle()),
+  ('chart bar', fortalBarChartStyle()),
+  ('chart pie', fortalPieChartStyle()),
   for (final v in FortalMenuVariant.values) ...[
     ('menu/$v', fortalMenuStyle(variant: v)),
     ('menu item/$v', fortalMenuItemStyle(variant: v)),
@@ -190,7 +198,50 @@ const _opaqueTranslucentPairs = {
   'switch/FortalSwitchVariant.soft',
 };
 
+/// Catalog families with no styler of their own to sweep, and why.
+const _composed = {
+  'avatar_group': 'composes the avatar recipe',
+  'breadcrumbs': 'a render object of its own, with no Mix state fills',
+  'date_picker': 'composes the button, popover and calendar recipes',
+  'date_range_picker': 'composes the button, popover and calendar recipes',
+  'empty_state': 'composes the text and button recipes',
+  'file_dropzone': 'paints its zone and rows itself',
+  'password_field': 'the text field recipe plus its password toggle',
+  'scroll_area': 'paints its bars and fades itself',
+  'search_field': 'composes the text field recipe',
+  'sidebar_layout': 'composes the sidebar recipe',
+  'stepper': 'paints its markers and connectors itself',
+  'tabs': 'the tab, tab bar and tab view recipes',
+};
+
 void main() {
+  testWidgets('every catalog family is swept, or says why it has no styler', (
+    tester,
+  ) async {
+    final catalog =
+        jsonDecode(File('specs/fortal_catalog.json').readAsStringSync())
+            as Map<String, dynamic>;
+    final names = await resolveInFortalTheme(
+      tester,
+      (context) => {
+        for (final (name, _) in _recipes(context))
+          name.split('/').first.replaceAll(' ', '_'),
+      },
+    );
+    final unswept = [
+      for (final family in catalog['families'] as List)
+        if ((family as Map<String, dynamic>)['id'] case final String id
+            when !_composed.containsKey(id) &&
+                !names.any((name) => name.startsWith(id)))
+          id,
+    ];
+    expect(
+      unswept,
+      isEmpty,
+      reason: 'add each family to _recipes, or to _composed with a reason',
+    );
+  });
+
   for (final mode in FortalThemeMode.values) {
     for (final accent in FortalAccentColor.values) {
       testWidgets('$mode $accent: no state colour passes through a darker or '
