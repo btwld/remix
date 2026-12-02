@@ -11,7 +11,7 @@ part 'tooltip.g.dart';
 /// trigger after a 250ms wait.
 ///
 /// It fades in over 150ms while it rises 3px from its trigger and grows from
-/// 97%, and fades out in 100ms to 98%. Under reduced motion it only fades.
+/// 97%, and fades out in 100ms to 98% from the moment the pointer leaves. Under reduced motion it only fades.
 @MixWidget(target: RemixTooltip.new)
 TooltipStyler uiTooltipStyle({
   TooltipStyler style = const TooltipStyler.create(),
@@ -19,6 +19,8 @@ TooltipStyler uiTooltipStyle({
   return TooltipStyler(
         label: .style(UiTokens.text2.mix()),
         waitDuration: const Duration(milliseconds: 250),
+        // It starts to fade the moment the pointer leaves the trigger.
+        dismissDuration: Duration.zero,
         skipDelayDuration: const Duration(milliseconds: 300),
         transitionBuilder: _tooltipMotion,
         animationStyle: const AnimationStyle(
