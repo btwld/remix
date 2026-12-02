@@ -56,6 +56,9 @@ List<(String, Style<Object?>)> _recipes(BuildContext context) => [
   for (final v in FortalDataTableVariant.values)
     ('data table/$v', fortalDataTableStyle(variant: v)),
   ('dialog', fortalDialogStyle()),
+  ('drawer', fortalDrawerStyle()),
+  ('hover card', fortalHoverCardStyle()),
+  ('time picker', fortalTimePickerStyle()),
   for (final v in FortalDisclosureVariant.values)
     ('disclosure/$v', fortalDisclosureStyle(variant: v)),
   ('divider', fortalDividerStyle()),
