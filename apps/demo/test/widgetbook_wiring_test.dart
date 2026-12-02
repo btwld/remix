@@ -1,4 +1,5 @@
 import 'package:demo/components/avatar.dart';
+import 'package:demo/components/button.dart';
 import 'package:demo/components/data_table.dart';
 import 'package:demo/components/menu.dart';
 import 'package:demo/components/segmented_control.dart';
@@ -69,6 +70,15 @@ void main() {
           .widgetList<Image>(find.byType(Image))
           .where((image) => image.image is NetworkImage),
       isEmpty,
+    );
+  });
+
+  testWidgets('the button story starts without a long-press handler, so its '
+      'press shows on pointer down', (tester) async {
+    await _pumpStory(tester, buildButtonUseCase);
+    expect(
+      tester.widget<RemixButton>(find.byType(RemixButton)).onLongPress,
+      isNull,
     );
   });
 }
