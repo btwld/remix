@@ -50,18 +50,24 @@ Color _stroke(BoxDecoration disc) => (disc.border! as Border).top.color;
 
 double _strokeWidth(BoxDecoration disc) => (disc.border! as Border).top.width;
 
-/// How far each connector's fill has scaled along its track.
+/// How far each connector's fill has scaled along its track; an empty
+/// connector paints no fill.
 List<double> _fills(WidgetTester tester, {Axis axis = Axis.horizontal}) => [
-  for (final transform in tester.widgetList<Transform>(
-    find.descendant(
-      of: find.byType(ClipRRect),
-      matching: find.byType(Transform),
-    ),
-  ))
-    transform.transform.entry(
-      axis == Axis.horizontal ? 0 : 1,
-      axis == Axis.horizontal ? 0 : 1,
-    ),
+  for (final clip in find.byType(ClipRRect).evaluate())
+    if (find
+            .descendant(
+              of: find.byWidget(clip.widget),
+              matching: find.byType(Transform),
+            )
+            .evaluate()
+            .firstOrNull
+        case final fill?)
+      (fill.widget as Transform).transform.entry(
+        axis == Axis.horizontal ? 0 : 1,
+        axis == Axis.horizontal ? 0 : 1,
+      )
+    else
+      0,
 ];
 
 Color _textColor(WidgetTester tester, String text) =>

@@ -37,15 +37,23 @@ const _stagger = Duration(milliseconds: 35);
 /// closing one shrinks them as they fade and slide 4px out over 100ms. The
 /// chevron turns on a shorter spring.
 ///
-/// [highContrast], or the theme's switch, moves the frame edge to `gray8`,
-/// the guides to `gray10`, and outlines the selection fill in `gray10`.
+/// [highContrast], or the theme's switch, moves the frame edge and the
+/// guides to `gray10`, and outlines the selection fill in `gray10`.
 @MixWidget(target: RemixTreeView.new)
 TreeViewStyler uiTreeViewStyle({
   bool highContrast = false,
   TreeViewStyler style = const TreeViewStyler.create(),
 }) {
-  final edge = highContrast ? UiTokens.gray8() : _frameEdge();
-  final outline = highContrast ? UiTokens.gray10() : _selectionOutline();
+  final edge = uiContrastLift(
+    UiTokens.gray7,
+    UiTokens.gray10,
+    force: highContrast,
+  )();
+  final outline = uiContrastLift(
+    UiTokens.gray3,
+    UiTokens.gray10,
+    force: highContrast,
+  )();
 
   return TreeViewStyler()
       .padding(
@@ -95,7 +103,11 @@ TreeViewStyler uiTreeViewStyle({
 
 /// The style every row of [uiTreeViewStyle] resolves in its own state.
 TreeViewItemStyler uiTreeViewItemStyle({bool highContrast = false}) {
-  final guide = highContrast ? UiTokens.gray10() : _guideColor();
+  final guide = uiContrastLift(
+    UiTokens.gray7,
+    UiTokens.gray10,
+    force: highContrast,
+  )();
 
   return TreeViewItemStyler()
       .container(
@@ -168,24 +180,3 @@ TreeViewItemStyler uiTreeViewItemStyle({bool highContrast = false}) {
         ),
       );
 }
-
-bool _themeHighContrast(BuildContext context) =>
-    UiTheme.maybeOf(context)?.highContrast ?? false;
-
-final _frameEdge = ContextToken<Color>(
-  (context) => _themeHighContrast(context)
-      ? UiTokens.gray8.resolve(context)
-      : UiTokens.gray7.resolve(context),
-);
-
-final _guideColor = ContextToken<Color>(
-  (context) => _themeHighContrast(context)
-      ? UiTokens.gray10.resolve(context)
-      : UiTokens.gray7.resolve(context),
-);
-
-final _selectionOutline = ContextToken<Color>(
-  (context) => _themeHighContrast(context)
-      ? UiTokens.gray10.resolve(context)
-      : UiTokens.gray3.resolve(context),
-);

@@ -277,7 +277,9 @@ IconButtonStyler uiSplitButtonTriggerStyle({
       .border(
         (ltr ? BorderMix.left : BorderMix.right)(
           BorderSideMix(
-            color: solid ? _inkDivider() : UiTokens.gray6(),
+            color: solid
+                ? uiContrastLift(_inkDivider, _inkDividerLifted)()
+                : uiContrastLift(UiTokens.gray6, UiTokens.gray10)(),
             width: UiTokens.borderWidth1(),
           ),
         ),
@@ -362,6 +364,10 @@ Color _ink(BuildContext context, double towardPage) => mixOklabPremultiplied(
 final _inkHover = ContextToken<Color>((context) => _ink(context, 0.12));
 final _inkPressed = ContextToken<Color>((context) => _ink(context, 0.2));
 final _inkDivider = ContextToken<Color>((context) => _ink(context, 0.18));
+
+/// The divider over the ink fill under high contrast: past halfway to the
+/// page, so it clears 3:1 against the fill on both sides.
+final _inkDividerLifted = ContextToken<Color>((context) => _ink(context, 0.55));
 
 /// The muted surface mixed 55% toward the border.
 final _surfacePressed = ContextToken<Color>(

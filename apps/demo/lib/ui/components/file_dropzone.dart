@@ -893,9 +893,14 @@ class _Sheets extends StatelessWidget {
     final ink = (dragging ? FortalTokens.gray11 : _muted(context)).resolve(
       context,
     );
-    final border = (dragging ? FortalTokens.gray8 : FortalTokens.gray7).resolve(
-      context,
-    );
+    final lifted = fortalThemeHighContrast(context);
+    final border =
+        (lifted
+                ? FortalTokens.gray10
+                : dragging
+                ? FortalTokens.gray8
+                : FortalTokens.gray7)
+            .resolve(context);
     final colors = Duration(
       milliseconds: reduceMotion ? 0 : FortalMotion.standard.inMilliseconds,
     );
@@ -983,19 +988,23 @@ class _Sheet extends StatelessWidget {
     ),
     child: Stack(
       children: [
-        for (final (top, width) in [(8.0, 16.0), (13.0, 11.0)])
-          Positioned(
-            top: top,
-            left: 7,
-            child: Container(
-              width: width,
-              height: 2,
-              decoration: BoxDecoration(
-                color: ink.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(2),
+        // Only the front sheet is written on; the ones behind it are blank.
+        if (showArrow)
+          for (final (top, width) in [(8.0, 16.0), (13.0, 11.0)])
+            Positioned(
+              top: top,
+              left: 7,
+              child: Container(
+                width: width,
+                height: 2,
+                decoration: BoxDecoration(
+                  color: ink.withValues(
+                    alpha: fortalThemeHighContrast(context) ? 1 : 0.3,
+                  ),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
-          ),
         if (showArrow)
           Positioned(
             left: 0,
@@ -1366,7 +1375,7 @@ class _FileRowState extends State<_FileRow>
   Widget _rowBox(BuildContext context) {
     final file = widget.file;
     final failed = file.status == .failed;
-    final border = FortalTokens.gray7.resolve(context);
+    final border = fortalHairline.resolve(context);
     final retry = failed && file.retryable && widget.onRetry != null;
 
     return AnimatedContainer(
@@ -1547,7 +1556,7 @@ class _FileRowState extends State<_FileRow>
                                     ),
                               )
                               .track(
-                                .height(_barHeight).color(FortalTokens.gray7()),
+                                .height(_barHeight).color(fortalHairline()),
                               )
                               .indicator(.height(_barHeight)),
                         ),

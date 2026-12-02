@@ -42,7 +42,7 @@ enum FortalScrollbars {
 /// [fade] of 0 turns the fades off.
 ///
 /// Under the theme's high contrast the bars are gray 10, and gray 11 under
-/// the pointer.
+/// the pointer, and the edges do not fade.
 ///
 /// ```dart
 /// FortalScrollArea(
@@ -172,7 +172,9 @@ class _FortalScrollAreaState extends State<FortalScrollArea> {
   @override
   Widget build(BuildContext context) {
     Widget content = widget.child;
-    if (widget.fade > 0) {
+    // Faded rows would read under the text floors, so high contrast keeps
+    // the edges sharp.
+    if (widget.fade > 0 && !fortalThemeHighContrast(context)) {
       content = _EdgeFade(
         edges: _edges,
         fade: widget.fade,

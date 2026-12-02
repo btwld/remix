@@ -271,7 +271,7 @@ void main() {
           reason: viaTheme ? 'theme switch' : 'family flag',
         );
         final edge = (_frame(tester).border! as Border).top.color;
-        expect(edge, _token(tester, FortalTokens.gray8));
+        expect(edge, _token(tester, FortalTokens.gray10));
         final context = tester.element(find.byType(_Host));
         final fill = fortalTreeViewStyle(
           highContrast: !viaTheme,

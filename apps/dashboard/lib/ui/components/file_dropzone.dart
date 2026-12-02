@@ -884,9 +884,14 @@ class _Sheets extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = (dragging ? UiTokens.gray11 : _muted(context)).resolve(context);
-    final border = (dragging ? UiTokens.gray8 : UiTokens.gray7).resolve(
-      context,
-    );
+    final lifted = uiThemeHighContrast(context);
+    final border =
+        (lifted
+                ? UiTokens.gray10
+                : dragging
+                ? UiTokens.gray8
+                : UiTokens.gray7)
+            .resolve(context);
     final colors = Duration(
       milliseconds: reduceMotion ? 0 : UiMotion.standard.inMilliseconds,
     );
@@ -972,19 +977,23 @@ class _Sheet extends StatelessWidget {
     ),
     child: Stack(
       children: [
-        for (final (top, width) in [(8.0, 16.0), (13.0, 11.0)])
-          Positioned(
-            top: top,
-            left: 7,
-            child: Container(
-              width: width,
-              height: 2,
-              decoration: BoxDecoration(
-                color: ink.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(2),
+        // Only the front sheet is written on; the ones behind it are blank.
+        if (showArrow)
+          for (final (top, width) in [(8.0, 16.0), (13.0, 11.0)])
+            Positioned(
+              top: top,
+              left: 7,
+              child: Container(
+                width: width,
+                height: 2,
+                decoration: BoxDecoration(
+                  color: ink.withValues(
+                    alpha: uiThemeHighContrast(context) ? 1 : 0.3,
+                  ),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
-          ),
         if (showArrow)
           Positioned(
             left: 0,
@@ -1355,7 +1364,7 @@ class _FileRowState extends State<_FileRow>
   Widget _rowBox(BuildContext context) {
     final file = widget.file;
     final failed = file.status == .failed;
-    final border = UiTokens.gray7.resolve(context);
+    final border = uiHairline.resolve(context);
     final retry = failed && file.retryable && widget.onRetry != null;
 
     return AnimatedContainer(
@@ -1535,9 +1544,7 @@ class _FileRowState extends State<_FileRow>
                                       .all(const Radius.circular(_pill)),
                                     ),
                               )
-                              .track(
-                                .height(_barHeight).color(UiTokens.gray7()),
-                              )
+                              .track(.height(_barHeight).color(uiHairline()))
                               .indicator(.height(_barHeight)),
                         ),
                       )
