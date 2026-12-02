@@ -32,9 +32,8 @@ void main() {
     tester,
   ) async {
     await _pumpStory(tester, buildSegmentedControlUseCase);
-    RemixSegmentedControl<String> control() => tester.widget(
-      find.byType(RemixSegmentedControl<String>),
-    );
+    RemixSegmentedControl<String> control() =>
+        tester.widget(find.byType(RemixSegmentedControl<String>));
     expect(control().onChanged, isNotNull);
     expect(control().selectedValue, 'week');
     await tester.tap(find.text('Month'));
@@ -66,9 +65,9 @@ void main() {
   ) async {
     await _pumpStory(tester, buildAvatarUseCase);
     expect(
-      tester.widgetList<Image>(find.byType(Image)).where(
-        (image) => image.image is NetworkImage,
-      ),
+      tester
+          .widgetList<Image>(find.byType(Image))
+          .where((image) => image.image is NetworkImage),
       isEmpty,
     );
   });
