@@ -17,7 +17,7 @@ CalendarStyler fortalRangeCalendarStyle({
       CalendarDayStyler()
           .onRangeMiddle(
             CalendarDayStyler()
-                .color(const Color(0x00000000))
+                .color(fortalClear(_middleHover))
                 .label(
                   TextStyler()
                       .color(FortalTokens.gray12())
@@ -41,13 +41,13 @@ CalendarStyler fortalRangeCalendarStyle({
 /// An end of the range: the disc underneath shows through, under a medium
 /// number in the swatch ink, whatever the pointer does.
 final _end = CalendarDayStyler()
-    .color(const Color(0x00000000))
+    .color(fortalClear(FortalTokens.gray3))
     .label(
       TextStyler()
           .color(fortalCalendarSwatchInk())
           .fontWeight(FortalTokens.fontWeightMedium()),
     )
-    .onHovered(CalendarDayStyler().color(const Color(0x00000000)));
+    .onHovered(CalendarDayStyler().color(fortalClear(FortalTokens.gray3)));
 
 /// The foreground at 7% over the range pill, under the pointer.
 final _middleHover = ContextToken<Color>(

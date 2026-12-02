@@ -246,7 +246,7 @@ ButtonStyler uiCopyButtonStyle({
       .onDisabled(
         ButtonStyler()
             ._ink(ink)
-            .color(outline ? UiTokens.gray2() : _transparent)
+            .color(outline ? UiTokens.gray2() : uiClear(UiTokens.gray3))
             .wrap(.opacity(_disabledOpacity)),
       );
   final framed = outline
@@ -269,7 +269,6 @@ extension on ButtonStyler {
 }
 
 const _disabledOpacity = 0.5;
-const _transparent = Color(0x00000000);
 
 /// The border, or gray 10 under the theme's high contrast.
 final _frame = ContextToken<Color>(

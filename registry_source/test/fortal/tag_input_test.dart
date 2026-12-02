@@ -138,7 +138,7 @@ void main() {
     expect(fill.color, const Color(0xFFF8F8F8));
     final pill = _decorationIn(tester, _tag('design'), skip: 1);
     expect(_edge(pill), const Color(0xFFE9E9E9));
-    expect(pill.color, const Color(0x00000000));
+    expect(pill.color, isClearColour);
 
     _editorFocus(tester);
     await tester.pumpAndSettle();

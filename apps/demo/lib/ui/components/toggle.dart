@@ -94,7 +94,7 @@ Color _resolveOnFill(BuildContext context) => mixOklabPremultiplied(
 ToggleStyler _base(bool highContrast) =>
     _content(highContrast ? FortalTokens.gray12() : FortalTokens.gray11())
         .container(.mainAxisSize(.min))
-        .color(_transparent)
+        .color(fortalClear(FortalTokens.gray3))
         .wrap(.opacity(1))
         .labelFontWeight(FortalTokens.fontWeightMedium());
 

@@ -103,7 +103,6 @@ const _spinnerSweep = 3 * math.pi / 2;
 const _spinnerRevolution = Duration(milliseconds: 700);
 
 /// A fill that paints nothing.
-const _transparent = Color(0x00000000);
 
 /// Every state change: colors, borders, shadow, opacity and the press scale.
 final _motion = AnimationConfig.curve(
@@ -199,7 +198,7 @@ _Look _surface(bool highContrast) =>
 
 /// Outline: a border with no fill, hovered and pressed like surface.
 _Look _outline(bool highContrast) =>
-    _framed(fill: _transparent, highContrast: highContrast);
+    _framed(fill: uiClear(UiTokens.gray3), highContrast: highContrast);
 
 _Look _framed({required Color fill, required bool highContrast}) {
   final frame = _frame(highContrast ? UiTokens.gray8() : UiTokens.gray7());
@@ -222,10 +221,10 @@ _Look _ghost(bool highContrast) {
   return (
     rest: _content(
       highContrast ? UiTokens.gray12() : UiTokens.gray11(),
-    ).color(_transparent),
+    ).color(uiClear(UiTokens.gray3)),
     hovered: hovered,
     pressed: hovered,
-    disabled: _content(UiTokens.gray10()).color(_transparent),
+    disabled: _content(UiTokens.gray10()).color(uiClear(UiTokens.gray3)),
   );
 }
 

@@ -164,7 +164,7 @@ ButtonStyler fortalPaginationPageStyle({bool current = false}) {
       .size(_control(), _control())
       .mainAxisAlignment(.center)
       .borderRadius(.all(FortalTokens.radius4OrFull()))
-      .color(_transparent)
+      .color(fortalClear(FortalTokens.gray3))
       .label(
         .style(FortalTokens.text1.mix())
             .fontFeatures(const [FontFeature.tabularFigures()])
@@ -189,7 +189,7 @@ IconButtonStyler fortalPaginationStepStyle() => IconButtonStyler()
     .animate(_fill)
     .size(_control(), _control())
     .borderRadius(.all(FortalTokens.radius4OrFull()))
-    .color(_transparent)
+    .color(fortalClear(FortalTokens.gray3))
     .icon(.size(FortalTokens.space4()).color(FortalTokens.gray11()))
     .scale(1)
     .onHovered(
@@ -201,7 +201,7 @@ IconButtonStyler fortalPaginationStepStyle() => IconButtonStyler()
     .onFocusVisible(.containerEffects(fortalFocusOutline()))
     .onDisabled(
       IconButtonStyler()
-          .color(_transparent)
+          .color(fortalClear(FortalTokens.gray3))
           .icon(.color(FortalTokens.gray11()))
           .scale(1)
           .containerEffects(.outline(.style(.none)))
@@ -316,7 +316,6 @@ const _slotWidths = 10 / 9;
 const _gap = 4.0;
 const _pressedScale = 0.96;
 const _disabledOpacity = 0.4;
-const _transparent = Color(0x00000000);
 
 const _control = FortalTokens.controlHeight1;
 

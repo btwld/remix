@@ -144,8 +144,6 @@ const _rowRise = 2.0;
 const _rowStaggerLimit = 4;
 const _rowDuration = UiMotion.standard;
 
-const _transparent = Color(0x00000000);
-
 final _fill = AnimationConfig.curve(
   duration: UiMotion.fast,
   curve: UiMotion.easeStandard,
@@ -215,10 +213,7 @@ MenuItemStyler _item(
   _Metrics metrics, {
   required bool highContrast,
 }) {
-  final highlighted = MenuItemStyler().color(switch (variant) {
-    .solid => UiTokens.gray3(),
-    .soft => UiTokens.accentA3(),
-  });
+  final highlighted = MenuItemStyler().color(_highlight(variant)());
 
   return MenuItemStyler()
       .animate(_fill)
@@ -227,7 +222,7 @@ MenuItemStyler _item(
       .height(metrics.itemHeight)
       .padding(.horizontal(_itemInset))
       .borderRadius(.all(UiTokens.radius4()))
-      .color(_transparent)
+      .color(uiClear(_highlight(variant)))
       .label(.style(UiTokens.text2.mix()).color(UiTokens.gray12()))
       .leadingIcon(.color(UiTokens.gray11()).size(_iconSize))
       .trailingIcon(.color(UiTokens.gray11()).size(_iconSize))
@@ -247,7 +242,7 @@ MenuItemStyler _item(
       )
       .onDisabled(
         MenuItemStyler()
-            .color(_transparent)
+            .color(uiClear(_highlight(variant)))
             .wrap(.opacity(_disabledOpacity))
             .container(
               FlexBoxStyler().wrap(uiFocusRingModifier(visible: false)),
@@ -255,15 +250,18 @@ MenuItemStyler _item(
       );
 }
 
+/// A highlighted row's fill.
+ColorToken _highlight(UiMenuVariant variant) => switch (variant) {
+  .solid => UiTokens.gray3,
+  .soft => UiTokens.accentA3,
+};
+
 MenuItemStyler _submenuItem(
   UiMenuVariant variant,
   _Metrics metrics, {
   required bool highContrast,
 }) {
-  final highlighted = MenuItemStyler().color(switch (variant) {
-    .solid => UiTokens.gray3(),
-    .soft => UiTokens.accentA3(),
-  });
+  final highlighted = MenuItemStyler().color(_highlight(variant)());
 
   return MenuItemStyler()
       .trailingIcon(.color(UiTokens.gray11()).size(_iconSize))

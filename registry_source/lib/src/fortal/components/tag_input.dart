@@ -21,7 +21,6 @@ const _pill = Radius.circular(9999);
 const _removeSize = 22.0;
 const _removeGlyph = 14.0;
 const _cursorWidth = 1.5;
-const _transparent = Color(0x00000000);
 
 /// The Fortal tag input recipe: a 44px shell of wrapping tags and an inline
 /// editor, with a label above and helper text below.
@@ -125,7 +124,7 @@ TagInputTagStyler fortalTagInputTagStyle({bool highContrast = false}) {
       .borderRadius(pill)
       .border(.all(.color(edge).width(FortalTokens.borderWidth1())))
       // The fill sits in a wrapper so a picked tag can lay its tint over it.
-      .color(_transparent)
+      .color(fortalClear(FortalTokens.accentA3))
       .wrap(.box(BoxStyler().color(FortalTokens.gray3()).borderRadius(pill)))
       .label(
         TextStyler()
@@ -150,7 +149,7 @@ IconButtonStyler _removeButton(Color glyph) => IconButtonStyler()
     .size(_removeSize, _removeSize)
     .alignment(.center)
     .borderRadius(.all(const Radius.circular(_removeSize / 2)))
-    .color(_transparent)
+    .color(fortalClear(FortalTokens.gray2))
     .iconColor(glyph)
     .iconSize(_removeGlyph)
     .onHovered(

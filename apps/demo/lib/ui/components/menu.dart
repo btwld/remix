@@ -146,8 +146,6 @@ const _rowRise = 2.0;
 const _rowStaggerLimit = 4;
 const _rowDuration = FortalMotion.standard;
 
-const _transparent = Color(0x00000000);
-
 final _fill = AnimationConfig.curve(
   duration: FortalMotion.fast,
   curve: FortalMotion.easeStandard,
@@ -218,10 +216,7 @@ MenuItemStyler _item(
   _Metrics metrics, {
   required bool highContrast,
 }) {
-  final highlighted = MenuItemStyler().color(switch (variant) {
-    .solid => FortalTokens.gray3(),
-    .soft => FortalTokens.accentA3(),
-  });
+  final highlighted = MenuItemStyler().color(_highlight(variant)());
 
   return MenuItemStyler()
       .animate(_fill)
@@ -230,7 +225,7 @@ MenuItemStyler _item(
       .height(metrics.itemHeight)
       .padding(.horizontal(_itemInset))
       .borderRadius(.all(FortalTokens.radius4()))
-      .color(_transparent)
+      .color(fortalClear(_highlight(variant)))
       .label(.style(FortalTokens.text2.mix()).color(FortalTokens.gray12()))
       .leadingIcon(.color(FortalTokens.gray11()).size(_iconSize))
       .trailingIcon(.color(FortalTokens.gray11()).size(_iconSize))
@@ -250,7 +245,7 @@ MenuItemStyler _item(
       )
       .onDisabled(
         MenuItemStyler()
-            .color(_transparent)
+            .color(fortalClear(_highlight(variant)))
             .wrap(.opacity(_disabledOpacity))
             .container(
               FlexBoxStyler().wrap(fortalFocusRingModifier(visible: false)),
@@ -258,15 +253,18 @@ MenuItemStyler _item(
       );
 }
 
+/// A highlighted row's fill.
+ColorToken _highlight(FortalMenuVariant variant) => switch (variant) {
+  .solid => FortalTokens.gray3,
+  .soft => FortalTokens.accentA3,
+};
+
 MenuItemStyler _submenuItem(
   FortalMenuVariant variant,
   _Metrics metrics, {
   required bool highContrast,
 }) {
-  final highlighted = MenuItemStyler().color(switch (variant) {
-    .solid => FortalTokens.gray3(),
-    .soft => FortalTokens.accentA3(),
-  });
+  final highlighted = MenuItemStyler().color(_highlight(variant)());
 
   return MenuItemStyler()
       .trailingIcon(.color(FortalTokens.gray11()).size(_iconSize))

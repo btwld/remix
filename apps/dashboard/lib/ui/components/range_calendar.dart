@@ -17,7 +17,7 @@ CalendarStyler uiRangeCalendarStyle({
       CalendarDayStyler()
           .onRangeMiddle(
             CalendarDayStyler()
-                .color(const Color(0x00000000))
+                .color(uiClear(_middleHover))
                 .label(
                   TextStyler()
                       .color(UiTokens.gray12())
@@ -41,13 +41,13 @@ CalendarStyler uiRangeCalendarStyle({
 /// An end of the range: the disc underneath shows through, under a medium
 /// number in the swatch ink, whatever the pointer does.
 final _end = CalendarDayStyler()
-    .color(const Color(0x00000000))
+    .color(uiClear(UiTokens.gray3))
     .label(
       TextStyler()
           .color(uiCalendarSwatchInk())
           .fontWeight(UiTokens.fontWeightMedium()),
     )
-    .onHovered(CalendarDayStyler().color(const Color(0x00000000)));
+    .onHovered(CalendarDayStyler().color(uiClear(UiTokens.gray3)));
 
 /// The foreground at 7% over the range pill, under the pointer.
 final _middleHover = ContextToken<Color>(

@@ -81,10 +81,10 @@ void main() {
           await tester.pump(const Duration(milliseconds: 200));
         }
 
-        expect(_menuRowColor(tester, 'Checked'), Colors.transparent);
-        expect(_menuRowColor(tester, 'Compact'), Colors.transparent);
-        expect(_menuRowColor(tester, 'Comfortable'), Colors.transparent);
-        expect(_menuRowColor(tester, 'More'), Colors.transparent);
+        expect(_menuRowColor(tester, 'Checked'), isClearColour);
+        expect(_menuRowColor(tester, 'Compact'), isClearColour);
+        expect(_menuRowColor(tester, 'Comfortable'), isClearColour);
+        expect(_menuRowColor(tester, 'More'), isClearColour);
 
         submenuController.open();
         await tester.pump();
@@ -121,7 +121,7 @@ void main() {
         await settle();
         await mouse.moveTo(tester.getCenter(find.text('Locked')));
         await settle();
-        expect(_menuRowColor(tester, 'Locked'), Colors.transparent);
+        expect(_menuRowColor(tester, 'Locked'), isClearColour);
       },
     );
   }
@@ -326,7 +326,7 @@ void main() {
         (overlay.styleSpec?.spec.decoration as BoxDecoration?)?.color,
         FortalTokens.colorPanelSolid.resolve(context),
       );
-      expect(_menuRowColor(tester, 'View profile'), Colors.transparent);
+      expect(_menuRowColor(tester, 'View profile'), isClearColour);
 
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await mouse.addPointer(location: Offset.zero);
