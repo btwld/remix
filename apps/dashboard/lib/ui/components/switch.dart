@@ -55,9 +55,11 @@ SwitchStyler uiSwitchStyle({
         curve: UiSpringCurve.smooth,
       ),
     )
-    .wrap(uiTouchTarget())
     // A square ring around the 40px-tall touch target, as the switch's
-    // button root draws it.
+    // button root draws it. Declared before the touch target, transparent,
+    // so it wraps that target instead of the track inside it.
+    .wrap(uiFocusRingModifier(radius: .zero, visible: false))
+    .wrap(uiTouchTarget())
     .onFocusVisible(SwitchStyler().wrap(uiFocusRingModifier(radius: .zero)))
     .onDisabled(SwitchStyler().wrap(.opacity(0.5)))
     .merge(style);

@@ -55,9 +55,11 @@ SwitchStyler fortalSwitchStyle({
         curve: FortalSpringCurve.smooth,
       ),
     )
-    .wrap(fortalTouchTarget())
     // A square ring around the 40px-tall touch target, as the switch's
-    // button root draws it.
+    // button root draws it. Declared before the touch target, transparent,
+    // so it wraps that target instead of the track inside it.
+    .wrap(fortalFocusRingModifier(radius: .zero, visible: false))
+    .wrap(fortalTouchTarget())
     .onFocusVisible(SwitchStyler().wrap(fortalFocusRingModifier(radius: .zero)))
     .onDisabled(SwitchStyler().wrap(.opacity(0.5)))
     .merge(style);
