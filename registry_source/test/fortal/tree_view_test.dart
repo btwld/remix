@@ -309,12 +309,25 @@ void main() {
           find.ancestor(of: find.text('app.dart'), matching: _growing).first,
         )
         .height;
-    // 38px slot; the spring covers about 90 percent by 100ms.
-    expect(grown, inInclusiveRange(32, 37));
+    // 38px slot; the smooth spring covers 0.521 of the way by 100ms.
+    expect(grown, closeTo(38 * 0.521, 2));
     await tester.pumpAndSettle();
     expect(_growing, findsNothing);
 
-    final motion = _treeSpec(tester).rowMotion!;
+    final spec = _treeSpec(tester);
+    expect(
+      spec.selectionMotion,
+      const SpringAnimationConfig(spring: FortalMotion.springMorph),
+    );
+    expect(
+      spec.disclosureMotion,
+      const SpringAnimationConfig(spring: FortalMotion.springSnappy),
+    );
+    final motion = spec.rowMotion!;
+    expect(
+      motion.size,
+      const SpringAnimationConfig(spring: FortalMotion.springSmooth),
+    );
     expect(motion.enterOffset, -6);
     expect(motion.exitOffset, -4);
     expect(motion.stagger, const Duration(milliseconds: 35));

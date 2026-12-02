@@ -168,8 +168,8 @@ class _FortalActionButtonState extends State<FortalActionButton> {
           ? SystemMouseCursors.progress
           : SystemMouseCursors.click,
       textBuilder: (context, spec, text) => FortalSizeMorph(
-        widthTiming: FortalTiming.snappy,
-        heightTiming: FortalTiming.snappy,
+        widthTiming: FortalTiming.morph,
+        heightTiming: FortalTiming.morph,
         alignment: AlignmentDirectional.centerStart,
         child: FortalSwap(
           motion: _labelSwap,

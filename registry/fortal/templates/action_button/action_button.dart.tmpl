@@ -168,8 +168,8 @@ class _{{typePrefix}}ActionButtonState extends State<{{typePrefix}}ActionButton>
           ? SystemMouseCursors.progress
           : SystemMouseCursors.click,
       textBuilder: (context, spec, text) => {{typePrefix}}SizeMorph(
-        widthTiming: {{typePrefix}}Timing.snappy,
-        heightTiming: {{typePrefix}}Timing.snappy,
+        widthTiming: {{typePrefix}}Timing.morph,
+        heightTiming: {{typePrefix}}Timing.morph,
         alignment: AlignmentDirectional.centerStart,
         child: {{typePrefix}}Swap(
           motion: _labelSwap,

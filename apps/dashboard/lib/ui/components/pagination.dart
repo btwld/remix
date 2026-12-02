@@ -106,7 +106,7 @@ class _UiPaginationState extends State<UiPagination> {
 
     return UiIndicatorTrack(
       selected: page,
-      timing: UiTiming.snappy,
+      timing: UiTiming.morph,
       indicator: const _Mark(),
       child: RemixReducedMotionBuilder(
         builder: (context, reduceMotion) => Wrap(
