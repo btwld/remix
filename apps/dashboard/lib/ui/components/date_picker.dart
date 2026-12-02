@@ -121,8 +121,12 @@ class UiDatePicker extends StatelessWidget {
   /// Month/year selector styling, resolved in each selector’s state.
   final SelectStyler selectorStyle;
 
+  // The trigger hugs its content, at least 200px, under loose constraints,
+  // so the chevron sits at the end of that width and not of the parent's.
   @override
-  Widget build(BuildContext context) => RemixDatePicker(
+  Widget build(BuildContext context) => IntrinsicWidth(child: _picker(context));
+
+  Widget _picker(BuildContext context) => RemixDatePicker(
     value: value,
     firstDate: firstDate,
     lastDate: lastDate,
