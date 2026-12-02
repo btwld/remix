@@ -641,6 +641,17 @@ items:
     exports:
       - components/heading.dart
 
+  hover_card:
+    registryDependencies:
+      - theme
+      - motion
+      - typography
+    files:
+      - source: templates/hover_card/hover_card.dart.tmpl
+        target: "@ui/components/hover_card.dart"
+    exports:
+      - components/hover_card.dart
+
   icon_button:
     registryDependencies:
       - theme

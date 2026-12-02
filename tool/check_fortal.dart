@@ -212,6 +212,7 @@ const _familyParts = {
   'FortalColorPickerContrast',
   'FortalColorPickerHeader',
   'FortalColorPickerPopover',
+  'FortalHoverCardProfile',
   'FortalPieChart',
   'FortalTab',
   'FortalTabView',

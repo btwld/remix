@@ -152,6 +152,7 @@ const _unpagedFamilies = {
   'tree_view': 'Navigation',
   'stepper': 'Navigation',
   'empty_state': 'Data display',
+  'hover_card': 'Overlays',
   'surface': 'Layout',
   'bottom_sheet': 'Overlays',
 };

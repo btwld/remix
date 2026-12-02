@@ -41,6 +41,11 @@
   demo's empty views now use it, so they change from a 48px soft accent
   avatar and 340px copy to the tile and 288px copy. `icon` now defaults to
   the folder.
+- Add `FortalHoverCard`: a read-only panel on `RemixTooltip` that opens 8px
+  under its trigger's start edge after a 500ms hover or on keyboard focus,
+  and stays open while the pointer is over it. `FortalHoverCardProfile` lays
+  out a portrait, name, role, bio, numbers and a footer line that settle in
+  one after another.
 - Add `FortalRating`: outlined stars that fill in the warning tone, with the
   value in words beside them, a faint mark of the committed value under a hover
   preview, and a star-by-star fill sweep. Sizes `size1` to `size3`; needs the

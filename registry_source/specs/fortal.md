@@ -913,6 +913,37 @@ The title is a heading at `headingLevel` (3 by default); the tile is
 decorative; `semanticLabel` names the state as a region. The arriving copy
 is in the semantics tree from its first frame and the leaving copy is not.
 
+## Hover card
+
+`FortalHoverCard` is a second recipe on `RemixTooltip`
+(`fortalHoverCardStyle`): a read-only panel at most 296px wide with 16px
+padding, a 20px (`radius6`) corner, a 1px gray-7 border, the raised surface
+(`colorPanelSolid`), the floating shadow (`shadow5`) and 15px (`text3`)
+gray-12 text. It opens 8px under the trigger's start edge, 12px inside the
+window, after the pointer rests on the trigger for 500ms, at once on
+keyboard focus, and inside the 300ms skip window of another tooltip. It
+closes 140ms after the pointer leaves both the trigger and the card.
+
+The card grows from 96% and travels 4px away from its trigger on the smooth
+spring, pivoting on the corner nearest the trigger, while it fades in over
+160ms (ease-enter). It leaves in 120ms, moving back over the first 100ms.
+Under reduced motion it only fades.
+
+`FortalHoverCardProfile` is a person preview: a 48px round portrait (the
+image, or the name's initials in 13px medium on gray 3, in a 1px gray-7
+border) 12px beside a 15px medium name and a 13px gray-11 role, each on one
+line; a 13px gray-11 bio; numbers in 15px medium tabular figures over 12px
+gray-10 labels, 20px apart, 12px under a 1px gray-6 rule; and a 12px gray-10
+footer line. Rows sit 12px apart and settle in from 4px below over 200ms,
+40ms after the card opens and 35ms apart.
+
+Under the theme's high contrast the frame, the portrait border and the rule
+are gray 10 and muted text is gray 11.
+
+The trigger child is visual content: the hover card takes no tap, focus or
+name from it. The card is not focusable and is read with the trigger as its
+tooltip; `semanticLabel` replaces that text.
+
 ## Surface
 
 Surface promotes the dashboard's emphasis surfaces into the registry. The card
