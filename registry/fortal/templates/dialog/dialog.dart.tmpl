@@ -294,7 +294,11 @@ Future<T?> show{{typePrefix}}Dialog<T>({
   transitionDuration: _panelSpring.duration,
   reverseTransitionDuration: {{typePrefix}}Motion.fast,
   reducedMotionDuration: {{typePrefix}}Motion.instant,
-  transitionBuilder: _dialogTransition,
+  transitionBuilder: {{valuePrefix}}RouteTransition(
+    context,
+    useRootNavigator: useRootNavigator,
+    transition: _dialogTransition,
+  ),
 );
 
 /// Shows [builder] as an alert dialog with the motion of [show{{typePrefix}}Dialog].
@@ -323,7 +327,11 @@ Future<T?> show{{typePrefix}}AlertDialog<T>({
   transitionDuration: _panelSpring.duration,
   reverseTransitionDuration: {{typePrefix}}Motion.fast,
   reducedMotionDuration: {{typePrefix}}Motion.instant,
-  transitionBuilder: _dialogTransition,
+  transitionBuilder: {{valuePrefix}}RouteTransition(
+    context,
+    useRootNavigator: useRootNavigator,
+    transition: _dialogTransition,
+  ),
 );
 
 Widget _dialogTransition(

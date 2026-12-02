@@ -363,7 +363,11 @@ Future<T?> show{{typePrefix}}Drawer<T>({
   transitionDuration: _panelSpring.duration,
   reverseTransitionDuration: {{typePrefix}}Motion.standard,
   reducedMotionDuration: {{typePrefix}}Motion.instant,
-  transitionBuilder: _scrimTransition,
+  transitionBuilder: {{valuePrefix}}RouteTransition(
+    context,
+    useRootNavigator: useRootNavigator,
+    transition: _scrimTransition,
+  ),
 );
 
 Widget _scrimTransition(
