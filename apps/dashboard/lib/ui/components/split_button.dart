@@ -146,8 +146,8 @@ class _UiSplitButtonState<T> extends State<UiSplitButton<T>> {
                 ),
               ),
         textBuilder: (context, spec, text) => UiSizeMorph(
-          widthTiming: UiTiming.snappy,
-          heightTiming: UiTiming.snappy,
+          widthTiming: UiTiming.morph,
+          heightTiming: UiTiming.morph,
           alignment: AlignmentDirectional.centerStart,
           child: UiTextSwap(text, style: spec.style),
         ),

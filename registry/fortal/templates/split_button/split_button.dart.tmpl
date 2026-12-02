@@ -146,8 +146,8 @@ class _{{typePrefix}}SplitButtonState<T> extends State<{{typePrefix}}SplitButton
                 ),
               ),
         textBuilder: (context, spec, text) => {{typePrefix}}SizeMorph(
-          widthTiming: {{typePrefix}}Timing.snappy,
-          heightTiming: {{typePrefix}}Timing.snappy,
+          widthTiming: {{typePrefix}}Timing.morph,
+          heightTiming: {{typePrefix}}Timing.morph,
           alignment: AlignmentDirectional.centerStart,
           child: {{typePrefix}}TextSwap(text, style: spec.style),
         ),

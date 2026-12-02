@@ -23,17 +23,6 @@ const _framePaddingBottom = 8.0;
 const _enterOffset = -6.0;
 const _exitOffset = -4.0;
 const _stagger = Duration(milliseconds: 35);
-// Rows and the selection fill settle on a critically damped spring fitted
-// to the design's row height frames: 90 percent of the travel in about
-// 100ms, done in about 200ms.
-final _rowSpring = SpringDescription.withDurationAndBounce(
-  duration: const Duration(milliseconds: 165),
-);
-
-// The chevron's spring is two thirds as long, as its design token is.
-final _turnSpring = SpringDescription.withDurationAndBounce(
-  duration: const Duration(milliseconds: 110),
-);
 
 /// The Fortal tree view recipe: 36px rows in a `gray2` frame with a 1px
 /// `gray7` edge and a 16px radius.
@@ -79,16 +68,20 @@ TreeViewStyler {{valuePrefix}}TreeViewStyle({
             .color({{typePrefix}}Tokens.gray3())
             .border(.all(.color(outline).width({{typePrefix}}Tokens.borderWidth1()))),
       )
-      .selectionMotion(SpringAnimationConfig(spring: _rowSpring))
-      .disclosureMotion(SpringAnimationConfig(spring: _turnSpring))
+      .selectionMotion(
+        const SpringAnimationConfig(spring: {{typePrefix}}Motion.springMorph),
+      )
+      .disclosureMotion(
+        const SpringAnimationConfig(spring: {{typePrefix}}Motion.springSnappy),
+      )
       .rowMotion(
-        TreeViewRowMotion(
-          size: SpringAnimationConfig(spring: _rowSpring),
-          enter: const CurveAnimationConfig(
+        const TreeViewRowMotion(
+          size: SpringAnimationConfig(spring: {{typePrefix}}Motion.springSmooth),
+          enter: CurveAnimationConfig(
             duration: {{typePrefix}}Motion.fast,
             curve: {{typePrefix}}Motion.easeEnter,
           ),
-          exit: const CurveAnimationConfig(
+          exit: CurveAnimationConfig(
             duration: {{typePrefix}}Motion.instant,
             curve: {{typePrefix}}Motion.easeStandard,
           ),

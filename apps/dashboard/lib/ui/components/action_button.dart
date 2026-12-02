@@ -168,8 +168,8 @@ class _UiActionButtonState extends State<UiActionButton> {
           ? SystemMouseCursors.progress
           : SystemMouseCursors.click,
       textBuilder: (context, spec, text) => UiSizeMorph(
-        widthTiming: UiTiming.snappy,
-        heightTiming: UiTiming.snappy,
+        widthTiming: UiTiming.morph,
+        heightTiming: UiTiming.morph,
         alignment: AlignmentDirectional.centerStart,
         child: UiSwap(
           motion: _labelSwap,
