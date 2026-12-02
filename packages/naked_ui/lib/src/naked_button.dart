@@ -172,6 +172,8 @@ class _NakedButtonState extends State<NakedButton>
     widget.onPressed!();
   }
 
+  bool get _handlesLongPress => _isInteractive && widget.onLongPress != null;
+
   void _handleLongPress() {
     if (!widget.enabled) return;
 
@@ -234,11 +236,13 @@ class _NakedButtonState extends State<NakedButton>
       onTapUp: _isInteractive ? (_) => _onPressEnd() : null,
       onTap: _isInteractive ? _handleTap : null,
       onTapCancel: _isInteractive ? _onPressEnd : null,
-      onLongPress: _isInteractive ? _handleLongPress : null,
-      onLongPressStart: _isInteractive
+      // A long-press recognizer makes the tap wait out kPressTimeout before
+      // it reports the press, so register one only for a long-press handler.
+      onLongPress: _handlesLongPress ? _handleLongPress : null,
+      onLongPressStart: _handlesLongPress
           ? (details) => updatePressState(true, widget.onPressChange)
           : null,
-      onLongPressEnd: _isInteractive ? (_) => _onPressEnd() : null,
+      onLongPressEnd: _handlesLongPress ? (_) => _onPressEnd() : null,
       behavior: HitTestBehavior.opaque,
       excludeFromSemantics: true,
       child: NakedStateScopeBuilder(
