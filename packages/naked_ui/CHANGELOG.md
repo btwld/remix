@@ -19,6 +19,13 @@
 
 ### Fixes
 
+- `NakedButton` registers a long-press recognizer only when it has an
+  `onLongPress`, matching `InkWell`. Without one, the press (`pressed` and
+  `onPressChange(true)`) is reported on pointer down instead of 100ms later,
+  a long hold activates `onPressed` on release (it used to do nothing), and
+  dragging off shows the press, then cancels it without activating. With an
+  `onLongPress` nothing changes.
+
 - Keep the child of `NakedFocusableDetector` mounted when `enabled` changes.
   Controls built on it, such as `NakedButton`, no longer rebuild their
   subtree from scratch when they become disabled, so child state survives
