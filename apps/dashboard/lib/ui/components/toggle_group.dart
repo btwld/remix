@@ -64,7 +64,7 @@ ToggleGroupStyler uiToggleGroupStyle({
         item: ToggleGroupItemStyler()
             .animate(_motion)
             .alignment(.center)
-            .color(_transparent)
+            .color(uiClear(UiTokens.gray3))
             .labelColor(rest)
             .iconColor(rest)
             .labelFontWeight(UiTokens.fontWeightMedium())
@@ -86,7 +86,7 @@ ToggleGroupStyler uiToggleGroupStyle({
             // hovered on item.
             .onSelected(
               ToggleGroupItemStyler()
-                  .color(_transparent)
+                  .color(uiClear(UiTokens.gray3))
                   .labelColor(ink)
                   .iconColor(ink),
             )
@@ -162,8 +162,6 @@ class _FadingToggleGroup<T> extends StatelessWidget {
 
 /// How far an item's label and icon sink while held.
 const _pressedScale = 0.96;
-
-const _transparent = Color(0x00000000);
 
 final _motion = AnimationConfig.curve(
   duration: UiMotion.fast,

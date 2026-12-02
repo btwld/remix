@@ -146,8 +146,6 @@ const _rowRise = 2.0;
 const _rowStaggerLimit = 4;
 const _rowDuration = {{typePrefix}}Motion.standard;
 
-const _transparent = Color(0x00000000);
-
 final _fill = AnimationConfig.curve(
   duration: {{typePrefix}}Motion.fast,
   curve: {{typePrefix}}Motion.easeStandard,
@@ -218,10 +216,7 @@ MenuItemStyler _item(
   _Metrics metrics, {
   required bool highContrast,
 }) {
-  final highlighted = MenuItemStyler().color(switch (variant) {
-    .solid => {{typePrefix}}Tokens.gray3(),
-    .soft => {{typePrefix}}Tokens.accentA3(),
-  });
+  final highlighted = MenuItemStyler().color(_highlight(variant)());
 
   return MenuItemStyler()
       .animate(_fill)
@@ -230,7 +225,7 @@ MenuItemStyler _item(
       .height(metrics.itemHeight)
       .padding(.horizontal(_itemInset))
       .borderRadius(.all({{typePrefix}}Tokens.radius4()))
-      .color(_transparent)
+      .color({{valuePrefix}}Clear(_highlight(variant)))
       .label(.style({{typePrefix}}Tokens.text2.mix()).color({{typePrefix}}Tokens.gray12()))
       .leadingIcon(.color({{typePrefix}}Tokens.gray11()).size(_iconSize))
       .trailingIcon(.color({{typePrefix}}Tokens.gray11()).size(_iconSize))
@@ -250,7 +245,7 @@ MenuItemStyler _item(
       )
       .onDisabled(
         MenuItemStyler()
-            .color(_transparent)
+            .color({{valuePrefix}}Clear(_highlight(variant)))
             .wrap(.opacity(_disabledOpacity))
             .container(
               FlexBoxStyler().wrap({{valuePrefix}}FocusRingModifier(visible: false)),
@@ -258,15 +253,18 @@ MenuItemStyler _item(
       );
 }
 
+/// A highlighted row's fill.
+ColorToken _highlight({{typePrefix}}MenuVariant variant) => switch (variant) {
+  .solid => {{typePrefix}}Tokens.gray3,
+  .soft => {{typePrefix}}Tokens.accentA3,
+};
+
 MenuItemStyler _submenuItem(
   {{typePrefix}}MenuVariant variant,
   _Metrics metrics, {
   required bool highContrast,
 }) {
-  final highlighted = MenuItemStyler().color(switch (variant) {
-    .solid => {{typePrefix}}Tokens.gray3(),
-    .soft => {{typePrefix}}Tokens.accentA3(),
-  });
+  final highlighted = MenuItemStyler().color(_highlight(variant)());
 
   return MenuItemStyler()
       .trailingIcon(.color({{typePrefix}}Tokens.gray11()).size(_iconSize))

@@ -109,9 +109,8 @@ MenuItemStyler {{valuePrefix}}ContextMenuItemStyle({
   final text = destructive ? {{typePrefix}}Tokens.error11() : {{typePrefix}}Tokens.gray12();
   final icon = destructive ? {{typePrefix}}Tokens.error11() : {{typePrefix}}Tokens.gray11();
   final radius = {{typePrefix}}Tokens.radius4();
-  final highlighted = MenuItemStyler().color(
-    destructive ? {{typePrefix}}Tokens.error3() : {{typePrefix}}Tokens.gray3(),
-  );
+  final fill = destructive ? {{typePrefix}}Tokens.error3 : {{typePrefix}}Tokens.gray3;
+  final highlighted = MenuItemStyler().color(fill());
   final pressed = MenuItemStyler().container(
     FlexBoxStyler().foregroundDecoration(
       BoxDecorationMix(
@@ -127,7 +126,7 @@ MenuItemStyler {{valuePrefix}}ContextMenuItemStyle({
       .height(_rowHeight)
       .padding(.horizontal(_rowInset))
       .borderRadius(.all(radius))
-      .color(const Color(0x00000000))
+      .color({{valuePrefix}}Clear(fill))
       .label(.style({{typePrefix}}Tokens.text2.mix()).color(text))
       .leadingIcon(.color(icon).size(_iconSize))
       .trailingIcon(.color(icon).size(_iconSize))
@@ -145,7 +144,7 @@ MenuItemStyler {{valuePrefix}}ContextMenuItemStyle({
       )
       .onDisabled(
         MenuItemStyler()
-            .color(const Color(0x00000000))
+            .color({{valuePrefix}}Clear(fill))
             .wrap(.opacity(_disabledOpacity)),
       )
       .animate(

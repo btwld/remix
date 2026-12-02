@@ -94,7 +94,7 @@ Color _resolveOnFill(BuildContext context) => mixOklabPremultiplied(
 ToggleStyler _base(bool highContrast) =>
     _content(highContrast ? {{typePrefix}}Tokens.gray12() : {{typePrefix}}Tokens.gray11())
         .container(.mainAxisSize(.min))
-        .color(_transparent)
+        .color({{valuePrefix}}Clear({{typePrefix}}Tokens.gray3))
         .wrap(.opacity(1))
         .labelFontWeight({{typePrefix}}Tokens.fontWeightMedium());
 

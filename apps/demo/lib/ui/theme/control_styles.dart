@@ -209,3 +209,19 @@ RemixBoxEffectLayerMix fortalInsetSurface({required List<Color> strokes}) =>
           ),
       ],
     );
+
+/// [fill] with no alpha: the rest colour of a control whose states fill with
+/// [fill].
+///
+/// Colours interpolate without premultiplying, so a fill animating in from
+/// transparent black passes through a gray darker (or, in dark mode, lighter)
+/// than both of its ends. From this colour only the alpha changes.
+Color fortalClear(MixToken<Color> fill) => _clears.putIfAbsent(
+  fill,
+  () => ContextToken<Color>(
+    (context) => fill.resolve(context).withValues(alpha: 0),
+  ),
+)();
+
+// One token per fill, so a style rebuilt with the same clear stays equal.
+final _clears = <MixToken<Color>, ContextToken<Color>>{};

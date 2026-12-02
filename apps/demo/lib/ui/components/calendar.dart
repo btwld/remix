@@ -48,7 +48,7 @@ IconButtonStyler fortalCalendarNavigationStyle(BuildContext context) {
       .size(button, button)
       .alignment(.center)
       .borderRadius(.all(FortalTokens.radiusFull()))
-      .color(const Color(0x00000000))
+      .color(fortalClear(FortalTokens.gray3))
       .icon(.size(scaler.scale(16)).color(FortalTokens.gray11()))
       .onHovered(
         IconButtonStyler()
@@ -113,7 +113,7 @@ CalendarDayStyler fortalCalendarDayStyle() => CalendarDayStyler()
     )
     .onSelected(
       CalendarDayStyler()
-          .color(const Color(0x00000000))
+          .color(fortalClear(FortalTokens.gray3))
           .label(
             TextStyler()
                 .color(fortalCalendarSwatchInk())

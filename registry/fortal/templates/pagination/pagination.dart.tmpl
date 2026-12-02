@@ -164,7 +164,7 @@ ButtonStyler {{valuePrefix}}PaginationPageStyle({bool current = false}) {
       .size(_control(), _control())
       .mainAxisAlignment(.center)
       .borderRadius(.all({{typePrefix}}Tokens.radius4OrFull()))
-      .color(_transparent)
+      .color({{valuePrefix}}Clear({{typePrefix}}Tokens.gray3))
       .label(
         .style({{typePrefix}}Tokens.text1.mix())
             .fontFeatures(const [FontFeature.tabularFigures()])
@@ -189,7 +189,7 @@ IconButtonStyler {{valuePrefix}}PaginationStepStyle() => IconButtonStyler()
     .animate(_fill)
     .size(_control(), _control())
     .borderRadius(.all({{typePrefix}}Tokens.radius4OrFull()))
-    .color(_transparent)
+    .color({{valuePrefix}}Clear({{typePrefix}}Tokens.gray3))
     .icon(.size({{typePrefix}}Tokens.space4()).color({{typePrefix}}Tokens.gray11()))
     .scale(1)
     .onHovered(
@@ -201,7 +201,7 @@ IconButtonStyler {{valuePrefix}}PaginationStepStyle() => IconButtonStyler()
     .onFocusVisible(.containerEffects({{valuePrefix}}FocusOutline()))
     .onDisabled(
       IconButtonStyler()
-          .color(_transparent)
+          .color({{valuePrefix}}Clear({{typePrefix}}Tokens.gray3))
           .icon(.color({{typePrefix}}Tokens.gray11()))
           .scale(1)
           .containerEffects(.outline(.style(.none)))
@@ -316,7 +316,6 @@ const _slotWidths = 10 / 9;
 const _gap = 4.0;
 const _pressedScale = 0.96;
 const _disabledOpacity = 0.4;
-const _transparent = Color(0x00000000);
 
 const _control = {{typePrefix}}Tokens.controlHeight1;
 

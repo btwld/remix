@@ -146,7 +146,7 @@ SelectStyler {{valuePrefix}}MultiSelectStyle({
             .constraints(.minHeight(38))
             .padding(.horizontal(11))
             .borderRadius(.circular(15))
-            .color(const Color(0x00000000))
+            .color({{valuePrefix}}Clear({{typePrefix}}Tokens.gray3))
             .text(text(13, {{typePrefix}}Tokens.gray12()))
             .indicator(BoxStyler(alignment: .center).size(16, 16))
             .icon(IconStyler(color: {{typePrefix}}Tokens.gray12(), size: _check))

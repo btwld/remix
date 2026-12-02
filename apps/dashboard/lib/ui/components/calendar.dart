@@ -48,7 +48,7 @@ IconButtonStyler uiCalendarNavigationStyle(BuildContext context) {
       .size(button, button)
       .alignment(.center)
       .borderRadius(.all(UiTokens.radiusFull()))
-      .color(const Color(0x00000000))
+      .color(uiClear(UiTokens.gray3))
       .icon(.size(scaler.scale(16)).color(UiTokens.gray11()))
       .onHovered(
         IconButtonStyler()
@@ -113,7 +113,7 @@ CalendarDayStyler uiCalendarDayStyle() => CalendarDayStyler()
     )
     .onSelected(
       CalendarDayStyler()
-          .color(const Color(0x00000000))
+          .color(uiClear(UiTokens.gray3))
           .label(
             TextStyler()
                 .color(uiCalendarSwatchInk())

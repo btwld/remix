@@ -60,7 +60,7 @@ NumberFieldStyler uiNumberFieldStyle({
   NumberFieldStepStyler step(IconData icon) => NumberFieldStepStyler()
       .size(metrics.step, metrics.step)
       .borderRadius(.circular(metrics.stepRadius))
-      .color(const Color(0x00000000))
+      .color(uiClear(UiTokens.gray3))
       .icon(IconStyler(icon: icon, size: _glyph, color: UiTokens.gray11()))
       .iconScale(1)
       .onHovered(

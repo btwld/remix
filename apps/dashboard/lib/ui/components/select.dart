@@ -208,11 +208,11 @@ SelectTriggerStyler _ghostTrigger() {
   final engaged = SelectTriggerStyler().color(UiTokens.gray3());
 
   return SelectTriggerStyler()
-      .color(const Color(0x00000000))
+      .color(uiClear(UiTokens.gray3))
       .onHovered(engaged)
       .onPressed(engaged)
       .onSelected(engaged)
-      .onDisabled(SelectTriggerStyler().color(const Color(0x00000000)));
+      .onDisabled(SelectTriggerStyler().color(uiClear(UiTokens.gray3)));
 }
 
 SelectTriggerStyler _frame(Color color) => SelectTriggerStyler()
@@ -281,7 +281,7 @@ SelectMenuItemStyler _item(
             .container(
               FlexBoxStyler().wrap(uiFocusRingModifier(visible: false)),
             )
-            .color(const Color(0x00000000))
+            .color(uiClear(UiTokens.gray3))
             .wrap(.opacity(0.45)),
       )
       .animate(

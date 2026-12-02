@@ -133,7 +133,7 @@ SelectStyler uiMultiSelectStyle({
             .constraints(.minHeight(38))
             .padding(.horizontal(11))
             .borderRadius(.circular(15))
-            .color(const Color(0x00000000))
+            .color(uiClear(UiTokens.gray3))
             .text(text(13, UiTokens.gray12()))
             .indicator(BoxStyler(alignment: .center).size(16, 16))
             .icon(IconStyler(color: UiTokens.gray12(), size: _check))
