@@ -127,10 +127,10 @@ void main() {
       final target = tester.getRect(_page(3));
       await tester.pump(const Duration(milliseconds: 100));
       final mid = _mark(tester);
-      // The snappy spring covers 0.736 of the way in 100ms.
+      // The morph spring covers 0.521 of the way in 100ms.
       expect(
         (mid.left - from.left) / (target.left - from.left),
-        closeTo(0.736, 0.08),
+        closeTo(0.521, 0.08),
       );
       await tester.pumpAndSettle();
       expect(_mark(tester), tester.getRect(_page(3)));

@@ -99,6 +99,18 @@ void main() {
   });
 
   group('FortalSplitButton behavior', () {
+    testWidgets('the label resizes on the morph spring', (tester) async {
+      await tester.pumpRemixApp(_split());
+      final morph = tester.widget<FortalSizeMorph>(
+        find.descendant(
+          of: find.byType(FortalSplitButton<String>),
+          matching: find.byType(FortalSizeMorph),
+        ),
+      );
+      expect(morph.widthTiming, FortalTiming.morph);
+      expect(morph.heightTiming, FortalTiming.morph);
+    });
+
     testWidgets('the whole pill presses with the main half only', (
       tester,
     ) async {

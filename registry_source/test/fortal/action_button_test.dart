@@ -212,8 +212,8 @@ void main() {
       expect(settled, lessThan(idle));
       expect(mid, lessThan(idle));
       expect(mid, greaterThan(settled));
-      // The snappy spring has covered 0.736 of the way at 100 ms.
-      expect((idle - mid) / (idle - settled), closeTo(0.736, 0.08));
+      // The morph spring has covered 0.521 of the way at 100 ms.
+      expect((idle - mid) / (idle - settled), closeTo(0.521, 0.08));
     });
 
     testWidgets('the check draws from nothing, or at once under reduced '

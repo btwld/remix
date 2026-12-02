@@ -106,7 +106,7 @@ class _FortalPaginationState extends State<FortalPagination> {
 
     return FortalIndicatorTrack(
       selected: page,
-      timing: FortalTiming.snappy,
+      timing: FortalTiming.morph,
       indicator: const _Mark(),
       child: RemixReducedMotionBuilder(
         builder: (context, reduceMotion) => Wrap(

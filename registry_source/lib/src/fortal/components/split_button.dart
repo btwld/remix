@@ -146,8 +146,8 @@ class _FortalSplitButtonState<T> extends State<FortalSplitButton<T>> {
                 ),
               ),
         textBuilder: (context, spec, text) => FortalSizeMorph(
-          widthTiming: FortalTiming.snappy,
-          heightTiming: FortalTiming.snappy,
+          widthTiming: FortalTiming.morph,
+          heightTiming: FortalTiming.morph,
           alignment: AlignmentDirectional.centerStart,
           child: FortalTextSwap(text, style: spec.style),
         ),
