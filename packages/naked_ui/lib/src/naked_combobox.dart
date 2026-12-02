@@ -8,6 +8,7 @@ import 'base/overlay_base.dart';
 import 'utilities/focus_in_view.dart';
 import 'utilities/naked_state_scope.dart';
 import 'utilities/state.dart';
+import 'utilities/web_semantics.dart';
 
 /// Immutable view passed to [NakedCombobox.fieldBuilder].
 class NakedComboboxState<T extends Object> extends NakedState {
@@ -529,6 +530,14 @@ class NakedCombobox<T extends Object> extends StatefulWidget {
   /// the options view is not carried over.
   ///
   /// Adding or removing this builder preserves the editor's state.
+  ///
+  /// On the web with semantics enabled the combobox does not hold the view,
+  /// and it closes without an exit. There the hold's overlay is a third
+  /// semantics sibling the size of the page, beside the page and the options
+  /// view. The framework's geometric traversal sort reorders three such
+  /// siblings when either overlay is shown again, and the engine moves the
+  /// page's element to match, which takes DOM focus from the editor and drops
+  /// keystrokes.
   final NakedComboboxExitBuilder? exitBuilder;
 
   /// Accessible name for the field container.
@@ -629,17 +638,42 @@ class _NakedComboboxState<T extends Object> extends State<NakedCombobox<T>> {
   _ComboboxPanel<T>? _lastPanel;
   _ComboboxExit<T>? _exit;
   bool _active = true;
+  bool _semanticsEnabled = SemanticsBinding.instance.semanticsEnabled;
+
+  /// The exit hold in effect; see [NakedCombobox.exitBuilder] for why web
+  /// semantics turn it off.
+  bool get _holdsExit => !(_semanticsEnabled && debugNakedIsWeb);
+  NakedComboboxExitBuilder? get _exitBuilder =>
+      _holdsExit ? widget.exitBuilder : null;
+
+  @override
+  void initState() {
+    super.initState();
+    SemanticsBinding.instance.addSemanticsEnabledListener(_syncSemantics);
+  }
+
+  void _syncSemantics() {
+    final enabled = SemanticsBinding.instance.semanticsEnabled;
+    if (!mounted || enabled == _semanticsEnabled) return;
+    final previous = _exitBuilder;
+    setState(() => _semanticsEnabled = enabled);
+    _syncExitHold(previous);
+  }
+
+  void _syncExitHold(NakedComboboxExitBuilder? previous) {
+    if (_exitBuilder == null) {
+      _lastPanel = null;
+      final exit = _exit;
+      if (exit != null) _dismissExit(exit);
+    } else if (previous == null && _isOpen) {
+      _exitController.show();
+    }
+  }
 
   @override
   void didUpdateWidget(covariant NakedCombobox<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.exitBuilder == null) {
-      _lastPanel = null;
-      final exit = _exit;
-      if (exit != null) _dismissExit(exit);
-    } else if (oldWidget.exitBuilder == null && _isOpen) {
-      _exitController.show();
-    }
+    _syncExitHold(_holdsExit ? oldWidget.exitBuilder : null);
     if (oldWidget.enabled != widget.enabled ||
         oldWidget.controller != widget.controller ||
         oldWidget.focusNode != widget.focusNode) {
@@ -681,6 +715,7 @@ class _NakedComboboxState<T extends Object> extends State<NakedCombobox<T>> {
 
   @override
   void dispose() {
+    SemanticsBinding.instance.removeSemanticsEnabledListener(_syncSemantics);
     _listenedController?.removeListener(_syncValueToText);
     _listenedFocusNode?.removeListener(_syncFocus);
     _exit?.highlight.dispose();
@@ -802,7 +837,7 @@ class _NakedComboboxState<T extends Object> extends State<NakedCombobox<T>> {
     if (!mounted || !widget.enabled || _suppressCachedOptions || _isOpen) {
       return;
     }
-    if (widget.exitBuilder != null) _exitController.show();
+    if (_exitBuilder != null) _exitController.show();
     setState(() => _isOpen = true);
     widget.onOpen?.call();
   }
@@ -825,7 +860,7 @@ class _NakedComboboxState<T extends Object> extends State<NakedCombobox<T>> {
     if (!_active) return;
     final panel = _lastPanel;
     _lastPanel = null;
-    if (widget.exitBuilder == null || panel == null || _exit != null) return;
+    if (_exitBuilder == null || panel == null || _exit != null) return;
     _exit = _ComboboxExit(panel);
   }
 
@@ -933,7 +968,7 @@ class _NakedComboboxState<T extends Object> extends State<NakedCombobox<T>> {
       clipBehavior: Clip.none,
       children: [
         editor,
-        if (widget.exitBuilder != null)
+        if (_exitBuilder != null)
           Positioned(
             left: 0,
             top: 0,
@@ -959,7 +994,7 @@ class _NakedComboboxState<T extends Object> extends State<NakedCombobox<T>> {
       return const SizedBox.shrink();
     }
     final exit = _exit;
-    if (exit != null && widget.exitBuilder != null) {
+    if (exit != null && _exitBuilder != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _dismissExit(exit));
       return const SizedBox.shrink();
     }
@@ -1002,7 +1037,7 @@ class _NakedComboboxState<T extends Object> extends State<NakedCombobox<T>> {
   Widget _buildLivePanel(BuildContext context, _RawComboboxResults<T> results) {
     final builder = widget.overlayBuilder;
     final view = builder(context, results.options);
-    if (widget.exitBuilder == null) return view;
+    if (_exitBuilder == null) return view;
     final highlight = AutocompleteHighlightedOption.of(context);
     final value = _value;
     return _TrackPanel(
@@ -1018,7 +1053,7 @@ class _NakedComboboxState<T extends Object> extends State<NakedCombobox<T>> {
   }
 
   Widget _buildExitView(BuildContext context, _ComboboxExit<T>? exit) {
-    final exitBuilder = widget.exitBuilder;
+    final exitBuilder = _exitBuilder;
     if (exit == null || exit.dismissRequested || exitBuilder == null) {
       return const SizedBox.shrink();
     }
