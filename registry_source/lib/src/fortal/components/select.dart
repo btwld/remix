@@ -213,11 +213,11 @@ SelectTriggerStyler _ghostTrigger() {
   final engaged = SelectTriggerStyler().color(FortalTokens.gray3());
 
   return SelectTriggerStyler()
-      .color(const Color(0x00000000))
+      .color(fortalClear(FortalTokens.gray3))
       .onHovered(engaged)
       .onPressed(engaged)
       .onSelected(engaged)
-      .onDisabled(SelectTriggerStyler().color(const Color(0x00000000)));
+      .onDisabled(SelectTriggerStyler().color(fortalClear(FortalTokens.gray3)));
 }
 
 SelectTriggerStyler _frame(Color color) => SelectTriggerStyler()
@@ -292,7 +292,7 @@ SelectMenuItemStyler _item(
             .container(
               FlexBoxStyler().wrap(fortalFocusRingModifier(visible: false)),
             )
-            .color(const Color(0x00000000))
+            .color(fortalClear(FortalTokens.gray3))
             .wrap(.opacity(0.45)),
       )
       .animate(

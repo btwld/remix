@@ -109,9 +109,8 @@ MenuItemStyler fortalContextMenuItemStyle({
   final text = destructive ? FortalTokens.error11() : FortalTokens.gray12();
   final icon = destructive ? FortalTokens.error11() : FortalTokens.gray11();
   final radius = FortalTokens.radius4();
-  final highlighted = MenuItemStyler().color(
-    destructive ? FortalTokens.error3() : FortalTokens.gray3(),
-  );
+  final fill = destructive ? FortalTokens.error3 : FortalTokens.gray3;
+  final highlighted = MenuItemStyler().color(fill());
   final pressed = MenuItemStyler().container(
     FlexBoxStyler().foregroundDecoration(
       BoxDecorationMix(
@@ -127,7 +126,7 @@ MenuItemStyler fortalContextMenuItemStyle({
       .height(_rowHeight)
       .padding(.horizontal(_rowInset))
       .borderRadius(.all(radius))
-      .color(const Color(0x00000000))
+      .color(fortalClear(fill))
       .label(.style(FortalTokens.text2.mix()).color(text))
       .leadingIcon(.color(icon).size(_iconSize))
       .trailingIcon(.color(icon).size(_iconSize))
@@ -145,7 +144,7 @@ MenuItemStyler fortalContextMenuItemStyle({
       )
       .onDisabled(
         MenuItemStyler()
-            .color(const Color(0x00000000))
+            .color(fortalClear(fill))
             .wrap(.opacity(_disabledOpacity)),
       )
       .animate(

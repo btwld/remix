@@ -135,7 +135,7 @@ IconButtonStyler fortalPasswordToggleStyle({bool shown = false}) {
       .animate(_fill)
       .size(_toggleSize, _toggleSize)
       .borderRadius(.all(FortalTokens.radius4OrFull()))
-      .color(_transparent)
+      .color(fortalClear(FortalTokens.gray3))
       .icon(.size(_eyeSize).color(shown ? ink : FortalTokens.gray10()))
       .scale(1)
       .onHovered(
@@ -145,7 +145,7 @@ IconButtonStyler fortalPasswordToggleStyle({bool shown = false}) {
       .onFocusVisible(.containerEffects(fortalFocusOutline()))
       .onDisabled(
         IconButtonStyler()
-            .color(_transparent)
+            .color(fortalClear(FortalTokens.gray3))
             .scale(1)
             .containerEffects(.outline(.style(.none))),
       );
@@ -156,7 +156,6 @@ const _eyeGlyph = IconData(0x20);
 const _toggleSize = 30.0;
 const _eyeSize = 18.0;
 const _pressedScale = 0.96;
-const _transparent = Color(0x00000000);
 
 final _fill = AnimationConfig.curve(
   duration: FortalMotion.fast,

@@ -146,7 +146,7 @@ SelectStyler fortalMultiSelectStyle({
             .constraints(.minHeight(38))
             .padding(.horizontal(11))
             .borderRadius(.circular(15))
-            .color(const Color(0x00000000))
+            .color(fortalClear(FortalTokens.gray3))
             .text(text(13, FortalTokens.gray12()))
             .indicator(BoxStyler(alignment: .center).size(16, 16))
             .icon(IconStyler(color: FortalTokens.gray12(), size: _check))

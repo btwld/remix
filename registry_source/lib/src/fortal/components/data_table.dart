@@ -109,7 +109,7 @@ DataTableStyler _base(_Scale metrics) => DataTableStyler()
     .sortIconSpacing(_pixels(6)())
     .sortIconPlacement(.inward)
     .sortIcon(
-      IconStyler(color: const Color(0x00000000), size: metrics.sortIconSize)
+      IconStyler(color: fortalClear(_hintInk), size: metrics.sortIconSize)
           // ...and shows a faint arrow.
           .onHovered(IconStyler(color: _hintInk()))
           .onFocused(IconStyler(color: _hintInk()))
@@ -121,7 +121,7 @@ DataTableStyler _base(_Scale metrics) => DataTableStyler()
     )
     .bodyRow(
       _rule(_bodyRule())
-          .color(const Color(0x00000000))
+          .color(fortalClear(_hoverFill))
           // Hover and selection are pure color layers, so a row never changes
           // geometry when either applies.
           .onHovered(.color(_hoverFill()))
@@ -549,7 +549,7 @@ class FortalDataTableSelectionFooter extends StatelessWidget {
                   .constraints(.minHeight(_pixels(30)()))
                   .padding(.horizontal(FortalTokens.space3()))
                   .borderRadius(.all(FortalTokens.radius4()))
-                  .color(const Color(0x00000000))
+                  .color(fortalClear(FortalTokens.gray3))
                   .label(
                     TextStyler(style: FortalTokens.text2.mix())
                         .fontWeight(FortalTokens.fontWeightMedium())
