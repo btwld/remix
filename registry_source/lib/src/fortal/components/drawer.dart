@@ -363,7 +363,11 @@ Future<T?> showFortalDrawer<T>({
   transitionDuration: _panelSpring.duration,
   reverseTransitionDuration: FortalMotion.standard,
   reducedMotionDuration: FortalMotion.instant,
-  transitionBuilder: _scrimTransition,
+  transitionBuilder: fortalRouteTransition(
+    context,
+    useRootNavigator: useRootNavigator,
+    transition: _scrimTransition,
+  ),
 );
 
 Widget _scrimTransition(
