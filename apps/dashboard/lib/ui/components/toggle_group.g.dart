@@ -14,6 +14,9 @@ part of 'toggle_group.dart';
 ///
 /// [highContrast] draws resting item text in ink and the frame in the strong
 /// border.
+///
+/// A disabled [UiToggleGroup] also fades as a whole, frame and fill
+/// included, on top of each item's own fade.
 class UiToggleGroup<T> extends StatelessWidget {
   const UiToggleGroup({
     super.key,
@@ -89,7 +92,7 @@ class UiToggleGroup<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext _) {
-    return RemixToggleGroup<T>(
+    return _FadingToggleGroup<T>(
       style: uiToggleGroupStyle(
         variant: variant,
         size: size,

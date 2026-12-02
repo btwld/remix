@@ -36,7 +36,10 @@ enum {{typePrefix}}ToggleGroupVariant {
 ///
 /// [highContrast] draws resting item text in ink and the frame in the strong
 /// border.
-@MixWidget(target: RemixToggleGroup.new)
+///
+/// A disabled [{{typePrefix}}ToggleGroup] also fades as a whole, frame and fill
+/// included, on top of each item's own fade.
+@MixWidget(target: _FadingToggleGroup.new)
 ToggleGroupStyler {{valuePrefix}}ToggleGroupStyle({
   {{typePrefix}}ToggleGroupVariant variant = .soft,
   {{typePrefix}}ToggleGroupSize size = .size2,
@@ -112,6 +115,52 @@ const _itemGap = 2.0;
 
 /// How much of a disabled item shows.
 const _disabledItemOpacity = 0.45;
+
+/// How much of a disabled group shows.
+const _disabledGroupOpacity = 0.52;
+
+/// Draws [RemixToggleGroup] and fades it while the group is disabled: the
+/// group's style resolves without a disabled state, so the fade lives here.
+class _FadingToggleGroup<T> extends StatelessWidget {
+  const _FadingToggleGroup({
+    super.key,
+    required this.style,
+    required this.items,
+    required this.selectedValue,
+    this.onChanged,
+    this.enabled = true,
+    this.orientation = .horizontal,
+    this.loop = true,
+    this.semanticLabel,
+    this.excludeSemantics = false,
+  });
+
+  final ToggleGroupStyler style;
+  final List<RemixToggleGroupItem<T>> items;
+  final T? selectedValue;
+  final ValueChanged<T?>? onChanged;
+  final bool enabled;
+  final Axis orientation;
+  final bool loop;
+  final String? semanticLabel;
+  final bool excludeSemantics;
+
+  @override
+  Widget build(BuildContext context) => Opacity(
+    opacity: enabled && onChanged != null ? 1 : _disabledGroupOpacity,
+    child: RemixToggleGroup<T>(
+      style: style,
+      items: items,
+      selectedValue: selectedValue,
+      onChanged: onChanged,
+      enabled: enabled,
+      orientation: orientation,
+      loop: loop,
+      semanticLabel: semanticLabel,
+      excludeSemantics: excludeSemantics,
+    ),
+  );
+}
 
 /// How far an item's label and icon sink while held.
 const _pressedScale = 0.96;

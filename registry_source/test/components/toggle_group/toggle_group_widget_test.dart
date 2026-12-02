@@ -42,6 +42,37 @@ void main() {
     expect(_shownOpacity(tester, find.text('Grid')), closeTo(0.45, 1e-9));
   });
 
+  for (final (name, enabled, onChanged)
+      in <(String, bool, ValueChanged<String?>?)>[
+        ('enabled: false', false, (_) {}),
+        ('no onChanged', true, null),
+      ]) {
+    testWidgets('a disabled group ($name) shows at 52%, its items at 45% of '
+        'that', (tester) async {
+      await tester.pumpRemixApp(
+        FortalToggleGroup<String>(
+          items: const [
+            RemixToggleGroupItem(value: 'list', label: 'List'),
+            RemixToggleGroupItem(value: 'grid', label: 'Grid'),
+          ],
+          selectedValue: 'list',
+          enabled: enabled,
+          onChanged: onChanged,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        _shownOpacity(tester, find.byType(RemixToggleGroup<String>)),
+        closeTo(0.52, 1e-9),
+      );
+      expect(
+        _shownOpacity(tester, find.text('Grid')),
+        closeTo(0.52 * 0.45, 1e-9),
+      );
+    });
+  }
+
   testWidgets('resting item text keeps 4.5:1 on the group in light and dark', (
     tester,
   ) async {
