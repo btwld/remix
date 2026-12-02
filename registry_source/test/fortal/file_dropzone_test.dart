@@ -986,6 +986,33 @@ void main() {
       );
     });
 
+    testWidgets('two failures arriving with an error that repeats the second '
+        'one are each announced once, by their files', (tester) async {
+      const lost = FortalDropzoneFile(
+        id: 'b',
+        name: 'photo.png',
+        size: '820 KB',
+        status: .failed,
+        error: 'Connection lost',
+      );
+      const refused = FortalDropzoneFile(
+        id: 'c',
+        name: 'scan.tiff',
+        size: '48 MB',
+        status: .failed,
+        error: 'Too big',
+      );
+      expect(
+        await change(
+          tester,
+          from: const [_brief],
+          to: const [_brief, lost, refused],
+          error: 'too big',
+        ),
+        ['photo.png failed. Connection lost', 'scan.tiff failed. Too big'],
+      );
+    });
+
     testWidgets('a list edited in place is still announced', (tester) async {
       final files = [_brief];
       await tester.pumpRemixApp(_zone(files: files));
