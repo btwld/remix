@@ -62,9 +62,16 @@ RatingStyler fortalRatingStyle({
       .controlRow(FlexBoxStyler().spacing(8 - inset))
       .stars(FlexBoxStyler().spacing(2))
       .valueText(
-        TextStyler().style(FortalTokens.text2.mix()).color(muted).fontFeatures([
-          const FontFeature.tabularFigures(),
-        ]),
+        TextStyler()
+            .style(FortalTokens.text2.mix())
+            .color(muted)
+            .fontFeatures([const FontFeature.tabularFigures()])
+            .animate(
+              const CurveAnimationConfig(
+                duration: FortalMotion.fast,
+                curve: FortalMotion.easeStandard,
+              ),
+            ),
       )
       .description(
         TextStyler()

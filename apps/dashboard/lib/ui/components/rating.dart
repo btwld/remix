@@ -60,9 +60,16 @@ RatingStyler uiRatingStyle({
       .controlRow(FlexBoxStyler().spacing(8 - inset))
       .stars(FlexBoxStyler().spacing(2))
       .valueText(
-        TextStyler().style(UiTokens.text2.mix()).color(muted).fontFeatures([
-          const FontFeature.tabularFigures(),
-        ]),
+        TextStyler()
+            .style(UiTokens.text2.mix())
+            .color(muted)
+            .fontFeatures([const FontFeature.tabularFigures()])
+            .animate(
+              const CurveAnimationConfig(
+                duration: UiMotion.fast,
+                curve: UiMotion.easeStandard,
+              ),
+            ),
       )
       .description(
         TextStyler()

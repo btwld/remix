@@ -187,7 +187,9 @@ final fortalCalendarMonthTransition = RemixMonthTransition(
 
 /// The selection painted under the days: a disc in the accent on each end,
 /// and for ranges a pill of the accent's subtle tint across each week. Discs
-/// glide on the morph spring and grow from 70% when the selection arrives.
+/// glide on the morph spring. When the selection arrives a lone or start
+/// disc grows from 70% on the snappy spring and a range's end disc grows
+/// from 80% on the morph spring.
 ///
 /// [inset] narrows each slot to the drawn disc and bar.
 RemixCalendarSelectionLayerBuilder fortalCalendarSelectionLayer({
@@ -235,31 +237,51 @@ class _FortalSelectionLayer extends StatelessWidget {
               key: ValueKey(('band', segment.row)),
               rect: _narrow(selection.segmentRect(segment), inset),
               color: band,
+              from: 0.7,
+              grow: FortalMotion.easeEnter,
+              growFor: FortalMotion.fast,
             ),
         if (start != null)
           _Glide(
             key: const ValueKey('start'),
             rect: _narrow(selection.cellRect(start), inset),
             color: disc,
+            from: 0.7,
+            grow: FortalSpringCurve.snappy,
+            growFor: FortalSpringCurve.snappy.duration,
           ),
         if (range)
           _Glide(
             key: const ValueKey('end'),
             rect: _narrow(selection.cellRect(end), inset),
             color: disc,
+            from: 0.8,
+            grow: FortalSpringCurve.smooth,
+            growFor: FortalSpringCurve.smooth.duration,
           ),
       ],
     );
   }
 }
 
-/// A pill that glides to [rect] on the morph spring, and grows from 70% and
-/// fades in when it first appears. Reduced motion places it at once.
+/// A pill that glides to [rect] on the morph spring and, when it first
+/// appears, fades in over 150ms on the enter ease while it grows from [from]
+/// along [grow] over [growFor]. Reduced motion places it at once.
 class _Glide extends StatelessWidget {
-  const _Glide({super.key, required this.rect, required this.color});
+  const _Glide({
+    super.key,
+    required this.rect,
+    required this.color,
+    required this.from,
+    required this.grow,
+    required this.growFor,
+  });
 
   final Rect rect;
   final Color color;
+  final double from;
+  final Curve grow;
+  final Duration growFor;
 
   @override
   Widget build(BuildContext context) {
@@ -274,14 +296,18 @@ class _Glide extends StatelessWidget {
         tween: Tween(begin: still ? 1 : 0, end: 1),
         duration: still ? Duration.zero : FortalMotion.fast,
         curve: FortalMotion.easeEnter,
-        builder: (context, t, child) => Opacity(
-          opacity: t,
-          child: Transform.scale(scale: 0.7 + 0.3 * t, child: child),
-        ),
-        child: DecoratedBox(
-          decoration: ShapeDecoration(
-            color: color,
-            shape: const StadiumBorder(),
+        builder: (context, t, child) => Opacity(opacity: t, child: child),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: still ? 1 : from, end: 1),
+          duration: still ? Duration.zero : growFor,
+          curve: grow,
+          builder: (context, scale, child) =>
+              Transform.scale(scale: scale, child: child),
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: color,
+              shape: const StadiumBorder(),
+            ),
           ),
         ),
       ),
@@ -290,8 +316,8 @@ class _Glide extends StatelessWidget {
 }
 
 /// The pickers' popover: it drops 8px and grows from 95% on the snappy
-/// spring while fading in on the enter ease, and leaves over 150ms, rising
-/// 6px and shrinking to 97%.
+/// spring while fading in over 150ms on the enter ease, and leaves over
+/// 150ms, rising 6px and shrinking to 97%.
 final fortalCalendarPanelTransition = RemixPanelTransition(
   duration: FortalSpringCurve.snappy.duration,
   reverseDuration: FortalMotion.fast,
@@ -306,7 +332,9 @@ final fortalCalendarPanelTransition = RemixPanelTransition(
           ? FortalSpringCurve.snappy.transform(v)
           : FortalMotion.easeStandard.transform(v);
       final fade = opening
-          ? FortalMotion.easeEnter.transform((v * 1.33).clamp(0, 1).toDouble())
+          ? FortalMotion.easeEnter.transform(
+              (v * _fadeStretch).clamp(0, 1).toDouble(),
+            )
           : t;
 
       return Opacity(
@@ -325,6 +353,12 @@ final fortalCalendarPanelTransition = RemixPanelTransition(
     },
   ),
 );
+
+// The open runs for the snappy spring's settle time; the fade fills only
+// its first 150ms.
+final _fadeStretch =
+    FortalSpringCurve.snappy.duration.inMicroseconds /
+    FortalMotion.fast.inMicroseconds;
 
 /// A picker footer: a 1px gray 6 rule 14px under the calendar and, 11px
 /// below it, [status] in muted 12px text at the end of the row.

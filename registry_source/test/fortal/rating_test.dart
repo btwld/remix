@@ -187,6 +187,23 @@ void main() {
     }
   });
 
+  testWidgets('the value turns secondary over 150ms on the standard ease', (
+    tester,
+  ) async {
+    final motion = await resolveInFortalTheme(
+      tester,
+      (context) => fortalRatingStyle().build(context).spec.valueText.animation,
+    );
+
+    expect(
+      motion,
+      const CurveAnimationConfig(
+        duration: FortalMotion.fast,
+        curve: FortalMotion.easeStandard,
+      ),
+    );
+  });
+
   testWidgets('pressing a star lifts it to 86%', (tester) async {
     await tester.pumpRemixApp(const _Host());
     await tester.pumpAndSettle();
