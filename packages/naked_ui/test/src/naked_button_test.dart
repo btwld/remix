@@ -9,6 +9,50 @@ import '../test_helpers.dart';
 import 'helpers/builder_state_scope.dart';
 
 void main() {
+  group('Press timing', () {
+    testWidgets('a button with no long-press handler reports the press on '
+        'pointer down', (tester) async {
+      final presses = <bool>[];
+      await tester.pumpMaterialWidget(
+        NakedButton(
+          onPressed: () {},
+          onPressChange: presses.add,
+          child: const SizedBox(width: 80, height: 40),
+        ),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(NakedButton)),
+      );
+      await tester.pump();
+      expect(presses, [true]);
+      await gesture.up();
+    });
+
+    testWidgets('a long-press handler still fires and keeps the press', (
+      tester,
+    ) async {
+      final presses = <bool>[];
+      var longPresses = 0;
+      await tester.pumpMaterialWidget(
+        NakedButton(
+          onPressed: () {},
+          onLongPress: () => longPresses++,
+          onPressChange: presses.add,
+          child: const SizedBox(width: 80, height: 40),
+        ),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(NakedButton)),
+      );
+      await tester.pump(kLongPressTimeout + kPressTimeout);
+      expect(longPresses, 1);
+      expect(presses.last, isTrue);
+      await gesture.up();
+      await tester.pump();
+      expect(presses.last, isFalse);
+    });
+  });
+
   group('Basic Functionality', () {
     testWidgets('renders child widget', (WidgetTester tester) async {
       await tester.pumpMaterialWidget(
