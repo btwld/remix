@@ -298,13 +298,14 @@ List<String> _statusChanges(
   final before = {for (final file in files) file.id: file};
   final kept = {for (final file in now.files) file.id};
   final lines = <String>[];
-  var failed = false;
+  final failedReasons = <String>{};
   for (final file in now.files) {
     final was = before[file.id];
     if (was?.status == file.status) continue;
     if (file.status == .failed) {
-      failed = true;
-      lines.add(messages.announceFailed(file.name, _reason(file, messages)));
+      final reason = _reason(file, messages);
+      failedReasons.add(reason.toLowerCase());
+      lines.add(messages.announceFailed(file.name, reason));
     } else if (was == null) {
       lines.add(messages.announceAdded(file.name));
     } else if (file.status == .uploaded) {
@@ -317,7 +318,11 @@ List<String> _statusChanges(
     }
   }
   final shown = now.error;
-  if (!failed && shown != null && shown.isNotEmpty && shown != error) {
+  // A zone error that repeats a failed file's reason was just said with it.
+  if (shown != null &&
+      shown.isNotEmpty &&
+      shown != error &&
+      !failedReasons.contains(shown.toLowerCase())) {
     lines.add(shown);
   }
 

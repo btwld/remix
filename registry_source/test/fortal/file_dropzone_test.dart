@@ -973,6 +973,19 @@ void main() {
       expect(find.text('Too big'), findsOneWidget);
     });
 
+    testWidgets('a failure and a different new error are each announced '
+        'once', (tester) async {
+      expect(
+        await change(
+          tester,
+          from: const [_brief],
+          to: const [_brief, _video],
+          error: 'Only 5 files allowed',
+        ),
+        ['video.mov failed. Connection lost', 'Only 5 files allowed'],
+      );
+    });
+
     testWidgets('a list edited in place is still announced', (tester) async {
       final files = [_brief];
       await tester.pumpRemixApp(_zone(files: files));
