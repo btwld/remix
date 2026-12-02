@@ -24,20 +24,20 @@ List<(String, Style<Object?>)> _recipes(BuildContext context) => [
   for (final v in FortalButtonVariant.values)
     ('button/$v', fortalButtonStyle(variant: v)),
   for (final v in FortalButtonGroupVariant.values) ...[
-    ('button group segment/$v', fortalButtonGroupSegmentStyle(variant: v)),
-    ('button group icon/$v', fortalButtonGroupIconStyle(variant: v)),
+    ('button group/segment/$v', fortalButtonGroupSegmentStyle(variant: v)),
+    ('button group/icon/$v', fortalButtonGroupIconStyle(variant: v)),
   ],
   ('calendar', fortalCalendarStyle()),
-  ('calendar day', fortalCalendarDayStyle()),
-  ('calendar navigation', fortalCalendarNavigationStyle(context)),
-  ('calendar selector', fortalCalendarSelectorStyle(context)),
+  ('calendar/day', fortalCalendarDayStyle()),
+  ('calendar/navigation', fortalCalendarNavigationStyle(context)),
+  ('calendar/selector', fortalCalendarSelectorStyle(context)),
   for (final v in FortalCalloutVariant.values)
     ('callout/$v', fortalCalloutStyle(variant: v)),
   for (final v in FortalCardVariant.values)
     ('card/$v', fortalCardStyle(variant: v)),
   for (final v in FortalCheckboxVariant.values) ...[
     ('checkbox/$v', fortalCheckboxStyle(variant: v)),
-    ('checkbox group item/$v', fortalCheckboxGroupItemStyle(variant: v)),
+    ('checkbox/group item/$v', fortalCheckboxGroupItemStyle(variant: v)),
   ],
   for (final v in FortalCodeVariant.values)
     ('code/$v', fortalCodeStyle(context, variant: v)),
@@ -50,7 +50,7 @@ List<(String, Style<Object?>)> _recipes(BuildContext context) => [
   ('context menu', fortalContextMenuStyle()),
   for (final destructive in [false, true])
     (
-      'context menu item/$destructive',
+      'context menu/item/$destructive',
       fortalContextMenuItemStyle(destructive: destructive),
     ),
   for (final v in FortalCopyButtonVariant.values)
@@ -71,20 +71,20 @@ List<(String, Style<Object?>)> _recipes(BuildContext context) => [
   ('kbd', fortalKbdStyle(context)),
   ('link', fortalLinkStyle(context, actionable: true)),
   ('text', fortalTextStyle()),
-  ('chart line', fortalLineChartStyle()),
-  ('chart bar', fortalBarChartStyle()),
-  ('chart pie', fortalPieChartStyle()),
+  ('chart/line', fortalLineChartStyle()),
+  ('chart/bar', fortalBarChartStyle()),
+  ('chart/pie', fortalPieChartStyle()),
   for (final v in FortalMenuVariant.values) ...[
     ('menu/$v', fortalMenuStyle(variant: v)),
-    ('menu item/$v', fortalMenuItemStyle(variant: v)),
+    ('menu/item/$v', fortalMenuItemStyle(variant: v)),
   ],
   ('multi select', fortalMultiSelectStyle()),
   ('number field', fortalNumberFieldStyle()),
   for (final current in [false, true])
-    ('pagination page/$current', fortalPaginationPageStyle(current: current)),
-  ('pagination step', fortalPaginationStepStyle()),
+    ('pagination/page/$current', fortalPaginationPageStyle(current: current)),
+  ('pagination/step', fortalPaginationStepStyle()),
   for (final shown in [false, true])
-    ('password toggle/$shown', fortalPasswordToggleStyle(shown: shown)),
+    ('password field/toggle/$shown', fortalPasswordToggleStyle(shown: shown)),
   ('popover', fortalPopoverStyle()),
   for (final v in FortalProgressVariant.values)
     ('progress/$v', fortalProgressStyle(variant: v)),
@@ -93,11 +93,11 @@ List<(String, Style<Object?>)> _recipes(BuildContext context) => [
   ('range calendar', fortalRangeCalendarStyle()),
   ('rating', fortalRatingStyle()),
   ('resizable panels', fortalResizablePanelsStyle()),
-  ('resizable handle', fortalResizableHandleStyle()),
+  ('resizable panels/handle', fortalResizableHandleStyle()),
   ('segmented control', fortalSegmentedControlStyle()),
   for (final v in FortalSelectVariant.values) ...[
     ('select/$v', fortalSelectStyle(variant: v)),
-    ('select menu item/$v', fortalSelectMenuItemStyle(variant: v)),
+    ('select/menu item/$v', fortalSelectMenuItemStyle(variant: v)),
   ],
   ('sidebar', fortalSidebarStyle()),
   ('skeleton', fortalSkeletonStyle()),
@@ -107,18 +107,18 @@ List<(String, Style<Object?>)> _recipes(BuildContext context) => [
   ],
   ('spinner', fortalSpinnerStyle()),
   for (final v in FortalSplitButtonVariant.values) ...[
-    ('split button main/$v', fortalSplitButtonMainStyle(variant: v)),
-    ('split button trigger/$v', fortalSplitButtonTriggerStyle(variant: v)),
+    ('split button/main/$v', fortalSplitButtonMainStyle(variant: v)),
+    ('split button/trigger/$v', fortalSplitButtonTriggerStyle(variant: v)),
   ],
   for (final v in FortalSurfaceVariant.values)
     ('surface/$v', fortalSurfaceStyle(variant: v)),
   for (final v in FortalSwitchVariant.values)
     ('switch/$v', fortalSwitchStyle(variant: v)),
-  ('tab bar', fortalTabBarStyle()),
-  ('tab', fortalTabStyle()),
-  ('tab view', fortalTabViewStyle()),
+  ('tabs/bar', fortalTabBarStyle()),
+  ('tabs/tab', fortalTabStyle()),
+  ('tabs/view', fortalTabViewStyle()),
   ('tag input', fortalTagInputStyle()),
-  ('tag input tag', fortalTagInputTagStyle()),
+  ('tag input/tag', fortalTagInputTagStyle()),
   for (final v in FortalToastVariant.values)
     ('toast/$v', fortalToastStyle(variant: v)),
   for (final v in FortalToggleVariant.values)
@@ -127,7 +127,7 @@ List<(String, Style<Object?>)> _recipes(BuildContext context) => [
     ('toggle group/$v', fortalToggleGroupStyle(variant: v)),
   ('tooltip', fortalTooltipStyle()),
   ('tree view', fortalTreeViewStyle()),
-  ('tree view item', fortalTreeViewItemStyle()),
+  ('tree view/item', fortalTreeViewItemStyle()),
 ];
 
 /// The states a control animates between: rest to each state, the selected
@@ -191,7 +191,7 @@ const _tolerance = 4.0;
 /// changes its look on other backgrounds. Logged, not fixed here.
 const _opaqueTranslucentPairs = {
   'checkbox/FortalCheckboxVariant.soft',
-  'checkbox group item/FortalCheckboxVariant.soft',
+  'checkbox/group item/FortalCheckboxVariant.soft',
   'radio/FortalRadioVariant.card',
   'surface/FortalSurfaceVariant.quiet',
   'surface/FortalSurfaceVariant.soft',
@@ -206,12 +206,10 @@ const _composed = {
   'date_range_picker': 'composes the button, popover and calendar recipes',
   'empty_state': 'composes the text and button recipes',
   'file_dropzone': 'paints its zone and rows itself',
-  'password_field': 'the text field recipe plus its password toggle',
   'scroll_area': 'paints its bars and fades itself',
   'search_field': 'composes the text field recipe',
   'sidebar_layout': 'composes the sidebar recipe',
   'stepper': 'paints its markers and connectors itself',
-  'tabs': 'the tab, tab bar and tab view recipes',
 };
 
 void main() {
@@ -228,15 +226,14 @@ void main() {
           name.split('/').first.replaceAll(' ', '_'),
       },
     );
-    final unswept = [
+    final ids = {
       for (final family in catalog['families'] as List)
-        if ((family as Map<String, dynamic>)['id'] case final String id
-            when !_composed.containsKey(id) &&
-                !names.any((name) => name.startsWith(id)))
-          id,
-    ];
+        (family as Map<String, dynamic>)['id'] as String,
+    };
+    // Each recipe's first path segment names its catalog family exactly.
+    expect(names.difference(ids), isEmpty, reason: 'unknown family names');
     expect(
-      unswept,
+      ids.difference({...names, ..._composed.keys}),
       isEmpty,
       reason: 'add each family to _recipes, or to _composed with a reason',
     );
