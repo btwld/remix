@@ -61,15 +61,15 @@ void main() {
         final failures = {
           for (final finding in findings)
             if (finding.ratio < finding.floor &&
-                !allowed.keys.any(finding.label.startsWith))
+                !allowed.containsKey(finding.label))
               '$finding',
         };
         expect(failures, isEmpty, reason: failures.join('\n'));
         _used.addAll([
           for (final finding in findings)
-            if (finding.ratio < finding.floor)
-              for (final prefix in allowed.keys)
-                if (finding.label.startsWith(prefix)) (family, prefix),
+            if (finding.ratio < finding.floor &&
+                allowed.containsKey(finding.label))
+              (family, finding.label),
         ]);
       });
     }
@@ -77,8 +77,8 @@ void main() {
 
   test('every allowlist entry still hides a finding', () {
     for (final MapEntry(key: family, value: entries) in _allowed.entries) {
-      for (final prefix in entries.keys) {
-        expect(_used, contains((family, prefix)), reason: '$family: $prefix');
+      for (final label in entries.keys) {
+        expect(_used, contains((family, label)), reason: '$family: $label');
       }
     }
   });
@@ -86,12 +86,17 @@ void main() {
 
 final _used = <(String, String)>{};
 
-/// Findings a family may keep, by label prefix, each with its reason.
+const _avatarRing =
+    'the 2px surface ring is the gap between overlapping faces; '
+    'each face keeps its own fill and initials';
+
+/// Findings a family may keep, by their exact label, each with its reason.
 const _allowed = <String, Map<String, String>>{
   'avatar_group': {
-    'edge':
-        'the 2px surface ring is the gap between overlapping faces; '
-        'each face keeps its own fill and initials',
+    'edge top 36x36': _avatarRing,
+    'edge bottom 36x36': _avatarRing,
+    'edge left 36x36': _avatarRing,
+    'edge right 36x36': _avatarRing,
   },
 };
 
