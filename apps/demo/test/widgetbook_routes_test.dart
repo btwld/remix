@@ -32,7 +32,7 @@ void main() {
             queryParameters: {'path': path, 'preview': ''},
           ).toString(),
           addons: [FortalThemeAddon()],
-          appBuilder: (context, child) => child,
+          appBuilder: storyHost,
           directories: directories,
         ),
       );
