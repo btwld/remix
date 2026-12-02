@@ -12,6 +12,8 @@ part of 'progress.dart';
 ///
 /// [highContrast], or the theme's high contrast, darkens the fill to accent
 /// step 12 and the border to gray 10, so both hold 3:1.
+///
+/// A [FortalProgress] at a value of 1 fills in the success color instead.
 class FortalProgress extends StatelessWidget {
   const FortalProgress({
     super.key,
@@ -62,7 +64,7 @@ class FortalProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext _) {
-    return RemixProgress(
+    return _CompletionAwareProgress(
       style: fortalProgressStyle(
         variant: variant,
         size: size,

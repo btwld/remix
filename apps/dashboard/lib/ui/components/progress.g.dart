@@ -12,6 +12,8 @@ part of 'progress.dart';
 ///
 /// [highContrast], or the theme's high contrast, darkens the fill to accent
 /// step 12 and the border to gray 10, so both hold 3:1.
+///
+/// A [UiProgress] at a value of 1 fills in the success color instead.
 class UiProgress extends StatelessWidget {
   const UiProgress({
     super.key,
@@ -62,7 +64,7 @@ class UiProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext _) {
-    return RemixProgress(
+    return _CompletionAwareProgress(
       style: uiProgressStyle(
         variant: variant,
         size: size,

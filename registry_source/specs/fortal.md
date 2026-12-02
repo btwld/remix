@@ -365,7 +365,8 @@ accent step 9 (step 8 for soft) at the track's full width, slid in from the
 start, so its rounded end keeps its shape at every value. The default look
 follows the foundation's literals; under the theme's high contrast, or the
 `highContrast` flag, the fill is step 12 and the border gray 10, which hold
-3:1 under every accent. Value and semantics are unchanged.
+3:1 under every accent. A full `FortalProgress` fills in the success color in
+both looks; a caller's fill still wins. Value and semantics are unchanged.
 
 Buttons and icon buttons are 32, 40, 44 and 48px tall at sizes 1 to 4 (the
 `controlHeight` steps), with 12, 14, 16 and 16px corners, 12, 16, 18 and 20px

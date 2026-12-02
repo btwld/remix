@@ -34,7 +34,9 @@ enum UiProgressVariant {
 ///
 /// [highContrast], or the theme's high contrast, darkens the fill to accent
 /// step 12 and the border to gray 10, so both hold 3:1.
-@MixWidget(target: RemixProgress.new)
+///
+/// A [UiProgress] at a value of 1 fills in the success color instead.
+@MixWidget(target: _CompletionAwareProgress.new)
 ProgressStyler uiProgressStyle({
   UiProgressVariant variant = .surface,
   UiProgressSize size = .size2,
@@ -42,16 +44,71 @@ ProgressStyler uiProgressStyle({
   ProgressStyler style = const ProgressStyler.create(),
 }) => _bar(size, highContrast)
     .indicatorColor(
-      uiContrastLift(
-        switch (variant) {
-          .surface => UiTokens.accent9,
-          .soft => UiTokens.accent8,
-        },
-        UiTokens.accent12,
-        force: highContrast,
+      _whenComplete(
+        UiTokens.success,
+        otherwise: uiContrastLift(
+          switch (variant) {
+            .surface => UiTokens.accent9,
+            .soft => UiTokens.accent8,
+          },
+          UiTokens.accent12,
+          force: highContrast,
+        ),
       )(),
     )
     .merge(style);
+
+/// Picks [complete] inside a full [UiProgress].
+ContextToken<Color> _whenComplete(
+  MixToken<Color> complete, {
+  required MixToken<Color> otherwise,
+}) => ContextToken<Color>(
+  (context) =>
+      (_ProgressCompletion.of(context) ? complete : otherwise).resolve(context),
+);
+
+/// Draws [RemixProgress] and tells the recipe when the bar is full: the
+/// recipe is built without the value, so it reads completion from here.
+class _CompletionAwareProgress extends StatelessWidget {
+  const _CompletionAwareProgress({
+    super.key,
+    required this.style,
+    required this.value,
+    this.semanticsLabel,
+    this.semanticsValue,
+  });
+
+  final ProgressStyler style;
+  final double value;
+  final String? semanticsLabel;
+  final String? semanticsValue;
+
+  @override
+  Widget build(BuildContext context) => _ProgressCompletion(
+    complete: value >= 1,
+    child: RemixProgress(
+      style: style,
+      value: value,
+      semanticsLabel: semanticsLabel,
+      semanticsValue: semanticsValue,
+    ),
+  );
+}
+
+class _ProgressCompletion extends InheritedWidget {
+  const _ProgressCompletion({required this.complete, required super.child});
+
+  final bool complete;
+
+  static bool of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<_ProgressCompletion>()
+          ?.complete ??
+      false;
+
+  @override
+  bool updateShouldNotify(_ProgressCompletion old) => complete != old.complete;
+}
 
 ProgressStyler _bar(UiProgressSize size, bool highContrast) {
   final (:height, :radius) = switch (size) {
