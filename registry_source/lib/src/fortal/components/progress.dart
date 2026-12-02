@@ -28,20 +28,6 @@ enum FortalProgressVariant {
   soft,
 }
 
-bool _themeHighContrast(BuildContext context) =>
-    FortalTheme.maybeOf(context)?.highContrast ?? false;
-
-/// Picks [contrast] when the recipe flag or the theme asks for high contrast.
-ContextToken<Color> _lift(
-  bool highContrast,
-  MixToken<Color> rest,
-  MixToken<Color> contrast,
-) => ContextToken<Color>(
-  (context) => highContrast || _themeHighContrast(context)
-      ? contrast.resolve(context)
-      : rest.resolve(context),
-);
-
 /// The Fortal Progress recipe: a pill track in a 1px border, with a fill that
 /// slides in from the start at full width, so its rounded end keeps its shape
 /// at every value.
@@ -56,10 +42,14 @@ ProgressStyler fortalProgressStyle({
   ProgressStyler style = const ProgressStyler.create(),
 }) => _bar(size, highContrast)
     .indicatorColor(
-      _lift(highContrast, switch (variant) {
-        .surface => FortalTokens.accent9,
-        .soft => FortalTokens.accent8,
-      }, FortalTokens.accent12)(),
+      fortalContrastLift(
+        switch (variant) {
+          .surface => FortalTokens.accent9,
+          .soft => FortalTokens.accent8,
+        },
+        FortalTokens.accent12,
+        force: highContrast,
+      )(),
     )
     .merge(style);
 
@@ -82,7 +72,11 @@ ProgressStyler _bar(FortalProgressSize size, bool highContrast) {
         .border(
           .all(
             .color(
-              _lift(highContrast, FortalTokens.gray7, FortalTokens.gray10)(),
+              fortalContrastLift(
+                FortalTokens.gray7,
+                FortalTokens.gray10,
+                force: highContrast,
+              )(),
             ).width(border),
           ),
         )

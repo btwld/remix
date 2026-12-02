@@ -130,13 +130,13 @@ TextFieldStyler _base() =>
               .color(UiTokens.gray12())
               .fontWeight(UiTokens.fontWeightMedium())
               .wrap(.padding(.only(bottom: UiTokens.space2()))),
-          helperText: _message(_mutedContent()),
+          helperText: _message(uiMutedInk()),
           errorText: _message(UiTokens.error11()),
           text: TextStyler(
             style: UiTokens.textField.mix(),
           ).color(UiTokens.gray12()).selectionColor(UiTokens.focusA5()),
           hintText: TextStyler(style: UiTokens.textField.mix())
-              .color(_mutedContent())
+              .color(uiMutedInk())
               .textHeightBehavior(
                 TextHeightBehaviorMix()
                     .applyHeightToFirstAscent(false)
@@ -154,7 +154,7 @@ TextFieldStyler _base() =>
           ),
         )
         .layout(FlexBoxStyler().spacing(0))
-        .wrap(.iconTheme(color: _mutedContent(), size: UiTokens.space4()))
+        .wrap(.iconTheme(color: uiMutedInk(), size: UiTokens.space4()))
         .onFocused(.containerEffects(_highContrastFocusOutline()));
 
 /// A helper or error row: 12px text with the row's gap above it.
@@ -263,23 +263,12 @@ TextFieldStyler _frame(Color color) => TextFieldStyler()
       RemixBoxEffectsMix.overContent(uiInsetSurface(strokes: [color])),
     );
 
-bool _themeHighContrast(BuildContext context) =>
-    UiTheme.maybeOf(context)?.highContrast ?? false;
-
 /// A soft field shows no frame at rest, or the control border once the theme
 /// asks for high contrast so an unlabelled field can still be found.
 final _softFrame = ContextToken<Color>(
-  (context) => _themeHighContrast(context)
+  (context) => uiThemeHighContrast(context)
       ? UiTokens.controlBorder.resolve(context)
       : UiTokens.gray3.resolve(context).withValues(alpha: 0),
-);
-
-/// Hint, helper and icon content: gray 10, or gray 11 once the theme asks for
-/// high contrast so it reads at 4.5:1.
-final _mutedContent = ContextToken<Color>(
-  (context) => _themeHighContrast(context)
-      ? UiTokens.gray11.resolve(context)
-      : UiTokens.gray10.resolve(context),
 );
 
 /// The focus ring, drawn only under the theme's high contrast switch.
@@ -288,7 +277,7 @@ RemixBoxEffectsMix _highContrastFocusOutline() => uiFocusOutline().merge(
 );
 
 final _focusRingColor = ContextToken<Color>(
-  (context) => _themeHighContrast(context)
+  (context) => uiThemeHighContrast(context)
       ? UiTokens.focus8.resolve(context)
       : UiTokens.focus8.resolve(context).withValues(alpha: 0),
 );

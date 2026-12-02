@@ -83,7 +83,7 @@ class UiBreadcrumbs extends StatelessWidget {
     };
     // The chevron and gap keep their 16px and 6px to 13px text at every size.
     final fontSize = uiResolveTextToken(context, text).fontSize!;
-    final highContrast = UiTheme.of(context).highContrast;
+    final highContrast = uiThemeHighContrast(context);
 
     final trail = _Trail(
       gap: fontSize * 6 / 13,
@@ -176,11 +176,7 @@ final _corner = ContextToken<Radius>(
   (context) => Radius.circular(UiTokens.radius1.resolve(context).x + 1),
 );
 
-final _accentInk = ContextToken<Color>(
-  (context) => UiTheme.of(context).highContrast
-      ? UiTokens.accent12.resolve(context)
-      : UiTokens.accent11.resolve(context),
-);
+final _accentInk = uiContrastLift(UiTokens.accent11, UiTokens.accent12);
 
 /// The hovered step's own colour at 45%.
 final _hoverUnderline = ContextToken<Color>(

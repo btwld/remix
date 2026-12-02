@@ -27,8 +27,10 @@ DividerStyler fortalDividerStyle({
   FortalDividerSize size = .size1,
   Axis orientation = Axis.horizontal,
   DividerStyler style = const DividerStyler.create(),
-}) =>
-    DividerStyler().color(_rule()).merge(_line(size, orientation)).merge(style);
+}) => DividerStyler()
+    .color(fortalHairline())
+    .merge(_line(size, orientation))
+    .merge(style);
 
 /// A line [orientation] wide or tall by one border width, and as long as
 /// [size].
@@ -58,10 +60,3 @@ DividerStyler _line(FortalDividerSize size, Axis orientation) {
         )
       : line.height(length);
 }
-
-/// The page hairline, gray 7, or gray 10 under the theme's high contrast.
-final _rule = ContextToken<Color>(
-  (context) => FortalTheme.of(context).highContrast
-      ? FortalTokens.gray10.resolve(context)
-      : FortalTokens.gray7.resolve(context),
-);

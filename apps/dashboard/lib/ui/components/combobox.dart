@@ -47,9 +47,7 @@ ComboboxStyler uiComboboxStyle({
             .borderRadius(.all(UiTokens.radius6()))
             .color(UiTokens.colorPanelSolid())
             .padding(.all(_panelInset()))
-            .border(
-              .all(.color(UiTokens.gray7()).width(UiTokens.borderWidth1())),
-            )
+            .border(.all(.color(uiHairline()).width(UiTokens.borderWidth1())))
             .decoration(
               BoxDecorationMix.create(boxShadow: UiTokens.shadow5.mix()),
             )

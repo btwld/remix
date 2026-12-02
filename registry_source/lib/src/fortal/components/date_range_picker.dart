@@ -250,17 +250,12 @@ final _triggerHover = ButtonStyler()
     .color(_hoverFill())
     .border(.all(.color(_hoverFrame()).width(FortalTokens.borderWidth1())));
 
-/// [rest] by default; [lifted] under the theme's high contrast.
-ContextToken<Color> _orHighContrast(ColorToken rest, ColorToken lifted) =>
-    ContextToken<Color>(
-      (context) =>
-          (FortalTheme.maybeOf(context)?.highContrast ?? false ? lifted : rest)
-              .resolve(context),
-    );
-
 /// Gray 7 and 8 frames sit under 1.5:1 on the field.
-final _frame = _orHighContrast(FortalTokens.gray7, FortalTokens.controlBorder);
-final _hoverFrame = _orHighContrast(
+final _frame = fortalContrastLift(
+  FortalTokens.gray7,
+  FortalTokens.controlBorder,
+);
+final _hoverFrame = fortalContrastLift(
   FortalTokens.gray8,
   FortalTokens.controlBorder,
 );

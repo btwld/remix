@@ -162,7 +162,7 @@ RadioStyler _copy(FortalRadioSize size, bool highContrast) {
       .description(
         TextStyler()
             .style(description.mix())
-            .color(highContrast ? FortalTokens.gray11() : _mutedContent()),
+            .color(highContrast ? FortalTokens.gray11() : fortalMutedInk()),
       )
       .descriptionSpacing(2)
       .onSelected(
@@ -201,17 +201,6 @@ RadioStyler _card(bool highContrast) {
       )
       .onFocusVisible(RadioStyler().wrap(fortalFocusRingModifier()));
 }
-
-/// The control ink at [alpha], one token per pair so equal arguments build
-/// equal styles.
-/// 12px inside the card's 1px frame, which is drawn inset and takes no
-/// layout space.
-/// Gray 10 reads at about 4.1:1 on a light page; high contrast takes gray 11.
-final _mutedContent = ContextToken<Color>(
-  (context) => FortalTheme.maybeOf(context)?.highContrast ?? false
-      ? FortalTokens.gray11.resolve(context)
-      : FortalTokens.gray10.resolve(context),
-);
 
 final _cardInset = ContextToken<double>(
   (c) => FortalTokens.space3.resolve(c) + FortalTokens.borderWidth1.resolve(c),

@@ -21,15 +21,11 @@ enum FortalNumberFieldSize {
   size3,
 }
 
-bool _themeHighContrast(BuildContext context) =>
-    FortalTheme.maybeOf(context)?.highContrast ?? false;
-
 /// The shell's resting frame: the quiet border, or the control border once the
 /// theme asks for high contrast.
-final _restBorder = ContextToken<Color>(
-  (context) => _themeHighContrast(context)
-      ? FortalTokens.controlBorder.resolve(context)
-      : FortalTokens.gray7.resolve(context),
+final _restBorder = fortalContrastLift(
+  FortalTokens.gray7,
+  FortalTokens.controlBorder,
 );
 
 final _pressFill = ContextToken<Color>(
@@ -116,7 +112,16 @@ NumberFieldStyler fortalNumberFieldStyle({
       .spacing(2)
       .onHovered(
         NumberFieldStyler().container(
-          BoxStyler().border(.all(.color(FortalTokens.gray8()))),
+          BoxStyler().border(
+            .all(
+              .color(
+                fortalContrastLift(
+                  FortalTokens.gray8,
+                  FortalTokens.controlBorder,
+                )(),
+              ),
+            ),
+          ),
         ),
       )
       .onFocused(

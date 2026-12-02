@@ -51,7 +51,7 @@ SidebarStyler fortalSidebarStyle({
         FlexBoxStyler(padding: EdgeInsetsGeometryMix.maybeValue(panelPadding))
             .color(FortalTokens.colorPanelSolid())
             .border(
-              .end(.color(_edgeInk()).width(FortalTokens.borderWidth1())),
+              .end(.color(fortalHairline()).width(FortalTokens.borderWidth1())),
             ),
     content: FlexBoxStyler()
         .spacing(FortalTokens.space2())
@@ -64,7 +64,7 @@ SidebarStyler fortalSidebarStyle({
           ),
         ),
     footer: BoxStyler().border(
-      .top(.color(_edgeInk()).width(FortalTokens.borderWidth1())),
+      .top(.color(fortalHairline()).width(FortalTokens.borderWidth1())),
     ),
     sectionLabel: fortalTextStyle(size: .size1, weight: .medium)
         .color(highContrast ? FortalTokens.gray12() : FortalTokens.gray11())
@@ -176,10 +176,4 @@ final _destinationRightPaddingExpanded = ContextToken<double>(
 
 final _destinationRightPaddingCollapsed = ContextToken<double>(
   (context) => _destinationInset(context, collapsed: true, left: false),
-);
-
-final _edgeInk = ContextToken<Color>(
-  (context) => FortalTheme.of(context).highContrast
-      ? FortalTokens.gray10.resolve(context)
-      : FortalTokens.gray7.resolve(context),
 );

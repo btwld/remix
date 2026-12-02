@@ -43,7 +43,10 @@ ToggleGroupStyler fortalToggleGroupStyle({
   bool highContrast = false,
   ToggleGroupStyler style = const ToggleGroupStyler.create(),
 }) {
-  final frame = highContrast ? FortalTokens.gray8() : FortalTokens.gray7();
+  final frame = fortalContrastLift(
+    highContrast ? FortalTokens.gray8 : FortalTokens.gray7,
+    FortalTokens.gray10,
+  )();
   final rest = highContrast ? FortalTokens.gray12() : FortalTokens.gray11();
   final ink = FortalTokens.gray12();
 
@@ -135,7 +138,7 @@ BoxStyler _indicator(FortalToggleGroupVariant variant) => switch (variant) {
   .surface =>
     BoxStyler()
         .color(FortalTokens.gray3())
-        .border(BoxBorderMix.all(_side(FortalTokens.gray7())))
+        .border(BoxBorderMix.all(_side(fortalHairline())))
         .borderRadius(.all(_itemRadius())),
 };
 

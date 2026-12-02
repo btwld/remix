@@ -18,16 +18,9 @@ enum UiMultiSelectSize {
   size3,
 }
 
-bool _themeHighContrast(BuildContext context) =>
-    UiTheme.maybeOf(context)?.highContrast ?? false;
-
 /// The trigger's resting frame: the quiet border, or the control border once
 /// the theme asks for high contrast.
-final _restBorder = ContextToken<Color>(
-  (context) => _themeHighContrast(context)
-      ? UiTokens.controlBorder.resolve(context)
-      : UiTokens.gray7.resolve(context),
-);
+final _restBorder = uiContrastLift(UiTokens.gray7, UiTokens.controlBorder);
 
 /// The Fortal Multi Select recipe: a rounded field showing the picks as pill
 /// chips, over a floating list whose options draw a check when picked.
@@ -63,7 +56,9 @@ SelectStyler uiMultiSelectStyle({
 
   final lifted = SelectTriggerStyler()
       .color(UiTokens.gray3())
-      .border(.all(.color(UiTokens.gray8())))
+      .border(
+        .all(.color(uiContrastLift(UiTokens.gray8, UiTokens.controlBorder)())),
+      )
       .chip(BoxStyler().color(UiTokens.gray2()));
 
   return SelectStyler()
@@ -89,7 +84,13 @@ SelectStyler uiMultiSelectStyle({
                   // short of the chip's 4px by 8px inset.
                   .padding(.symmetric(horizontal: 7, vertical: m.chipInset))
                   .borderRadius(.circular(999))
-                  .border(.all(.color(UiTokens.gray6()).width(1)))
+                  .border(
+                    .all(
+                      .color(
+                        uiContrastLift(UiTokens.gray6, UiTokens.gray10)(),
+                      ).width(1),
+                    ),
+                  )
                   .color(UiTokens.gray3()),
             )
             .chipLabel(text(12, UiTokens.gray12()))
@@ -111,7 +112,7 @@ SelectStyler uiMultiSelectStyle({
             .minWidth(remixAnchorWidth())
             .padding(.all(5))
             .borderRadius(.circular(20))
-            .border(.all(.color(UiTokens.gray7()).width(1)))
+            .border(.all(.color(uiHairline()).width(1)))
             .color(UiTokens.colorPanelSolid())
             .decoration(
               BoxDecorationMix.create(boxShadow: UiTokens.shadow5.mix()),

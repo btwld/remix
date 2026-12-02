@@ -148,17 +148,10 @@ CheckboxStyler _copy(UiCheckboxSize size, bool highContrast) {
       .description(
         TextStyler()
             .style(description.mix())
-            .color(highContrast ? UiTokens.gray11() : _mutedContent()),
+            .color(highContrast ? UiTokens.gray11() : uiMutedInk()),
       )
       .descriptionSpacing(2);
 }
-
-/// Gray 10 reads at about 4.1:1 on a light page; high contrast takes gray 11.
-final _mutedContent = ContextToken<Color>(
-  (context) => UiTheme.maybeOf(context)?.highContrast ?? false
-      ? UiTokens.gray11.resolve(context)
-      : UiTokens.gray10.resolve(context),
-);
 
 /// A surface square in a strong frame that darkens on hover; selected, the
 /// frame and fill take the control ink under a glyph-coloured mark.

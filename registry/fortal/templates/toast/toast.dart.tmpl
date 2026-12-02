@@ -111,7 +111,7 @@ ToastStyler {{valuePrefix}}ToastStyle({
       .borderRadius(.all(metrics.radius))
       .maxWidth({{typePrefix}}Tokens.toastMaxWidth())
       .color(_fill())
-      .border(.all(.color(_frame()).width({{typePrefix}}Tokens.borderWidth1())))
+      .border(.all(.color({{valuePrefix}}Hairline()).width({{typePrefix}}Tokens.borderWidth1())))
       .decoration(
         BoxDecorationMix.create(
           boxShadow:
@@ -182,14 +182,6 @@ _metrics({{typePrefix}}ToastSize size) => switch (size) {
   ),
 };
 
-/// The quiet border, or gray 10 (3:1 on the card) under the theme's high
-/// contrast.
-final _frame = ContextToken<Color>(
-  (context) => ({{typePrefix}}Theme.maybeOf(context)?.highContrast ?? false)
-      ? {{typePrefix}}Tokens.gray10.resolve(context)
-      : {{typePrefix}}Tokens.gray7.resolve(context),
-);
-
 /// The surface mixed 6% toward the page background.
 final _fill = ContextToken<Color>(
   (context) => mixOklabPremultiplied(
@@ -208,11 +200,13 @@ ContextToken<Color> _chipFill(ColorToken tone) => ContextToken<Color>(
 );
 
 ContextToken<Color> _chipBorder(ColorToken tone) => ContextToken<Color>(
-  (context) => mixOklabPremultiplied(
-    {{typePrefix}}Tokens.gray7.resolve(context),
-    tone.resolve(context),
-    .24,
-  ),
+  (context) => {{valuePrefix}}ThemeHighContrast(context)
+      ? tone.resolve(context)
+      : mixOklabPremultiplied(
+          {{typePrefix}}Tokens.gray7.resolve(context),
+          tone.resolve(context),
+          .24,
+        ),
 );
 
 /// A round ghost button nudged 2px out and 1px up, so it hugs the corner.

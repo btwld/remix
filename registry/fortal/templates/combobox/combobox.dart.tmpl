@@ -51,9 +51,7 @@ ComboboxStyler {{valuePrefix}}ComboboxStyle({
             .color({{typePrefix}}Tokens.colorPanelSolid())
             .padding(.all(_panelInset()))
             .border(
-              .all(
-                .color({{typePrefix}}Tokens.gray7()).width({{typePrefix}}Tokens.borderWidth1()),
-              ),
+              .all(.color({{valuePrefix}}Hairline()).width({{typePrefix}}Tokens.borderWidth1())),
             )
             .decoration(
               BoxDecorationMix.create(boxShadow: {{typePrefix}}Tokens.shadow5.mix()),

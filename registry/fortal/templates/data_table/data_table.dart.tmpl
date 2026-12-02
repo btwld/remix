@@ -75,7 +75,7 @@ DataTableStyler _base(_Scale metrics) => DataTableStyler()
     .headerLabel(
       TextStyler(style: metrics.text.mix())
           .fontWeight({{typePrefix}}Tokens.fontWeightMedium())
-          .color(_mutedInk())
+          .color({{valuePrefix}}MutedInk())
           // A sortable header under the pointer or keyboard focus darkens.
           .onHovered(TextStyler().color({{typePrefix}}Tokens.gray12()))
           .onFocused(TextStyler().color({{typePrefix}}Tokens.gray12()))
@@ -84,7 +84,7 @@ DataTableStyler _base(_Scale metrics) => DataTableStyler()
     .footerLabel(
       TextStyler(
         style: {{typePrefix}}Tokens.text2.mix(),
-      ).fontWeight({{typePrefix}}Tokens.fontWeightRegular()).color(_mutedInk()),
+      ).fontWeight({{typePrefix}}Tokens.fontWeightRegular()).color({{valuePrefix}}MutedInk()),
     )
     .headerCell(
       _cell(metrics)
@@ -117,7 +117,7 @@ DataTableStyler _base(_Scale metrics) => DataTableStyler()
     )
     // The rule takes its own pixel below the label row instead of covering it.
     .headerRow(
-      _rule(_headerRule()).padding(.bottom({{typePrefix}}Tokens.borderWidth1())),
+      _rule({{valuePrefix}}Hairline()).padding(.bottom({{typePrefix}}Tokens.borderWidth1())),
     )
     .bodyRow(
       _rule(_bodyRule())
@@ -196,7 +196,7 @@ FlexBoxStyler _footer() => FlexBoxStyler()
       BoxDecorationMix(
         border: BoxBorderMix.top(
           BorderSideMix(
-            color: _headerRule(),
+            color: {{valuePrefix}}Hairline(),
             width: {{typePrefix}}Tokens.borderWidth1(),
           ),
         ),
@@ -207,7 +207,7 @@ DataTableStyler _surface() => DataTableStyler()
     .container(
       {{valuePrefix}}SurfaceFrame(
         fillColor: {{typePrefix}}Tokens.colorSurface(),
-        borderColor: _headerRule(),
+        borderColor: {{valuePrefix}}Hairline(),
         borderWidth: {{typePrefix}}Tokens.borderWidth1(),
         radius: {{typePrefix}}Tokens.radius4(),
       ),
@@ -230,33 +230,16 @@ const _standard = CurveAnimationConfig(
 
 const _turn = SpringAnimationConfig(spring: {{typePrefix}}Motion.springSnappy);
 
-bool _strong(BuildContext context) => {{typePrefix}}Theme.of(context).highContrast;
-
-/// Header labels and the footer: gray 10, or gray 11 under high contrast.
-final _mutedInk = ContextToken<Color>(
-  (context) => (_strong(context) ? {{typePrefix}}Tokens.gray11 : {{typePrefix}}Tokens.gray10)
-      .resolve(context),
-);
-
 /// The faint arrow of a hovered header: gray 10 at 60%, or gray 11 under high
 /// contrast.
 final _hintInk = ContextToken<Color>(
-  (context) => _strong(context)
+  (context) => {{valuePrefix}}ThemeHighContrast(context)
       ? {{typePrefix}}Tokens.gray11.resolve(context)
       : {{typePrefix}}Tokens.gray10.resolve(context).withValues(alpha: 0.6),
 );
 
-/// The frame and header rule: gray 7, or gray 10 under high contrast.
-final _headerRule = ContextToken<Color>(
-  (context) => (_strong(context) ? {{typePrefix}}Tokens.gray10 : {{typePrefix}}Tokens.gray7)
-      .resolve(context),
-);
-
 /// The rule between rows: gray 6, or gray 10 under high contrast.
-final _bodyRule = ContextToken<Color>(
-  (context) => (_strong(context) ? {{typePrefix}}Tokens.gray10 : {{typePrefix}}Tokens.gray6)
-      .resolve(context),
-);
+final _bodyRule = {{valuePrefix}}ContrastLift({{typePrefix}}Tokens.gray6, {{typePrefix}}Tokens.gray10);
 
 /// The sorted column's tint: the foreground at the alpha that lays gray 3
 /// over the surface, so row hover and selection still show through it.
@@ -543,7 +526,7 @@ class {{typePrefix}}DataTableSelectionFooter extends StatelessWidget {
             BoxDecorationMix(
               border: BoxBorderMix.top(
                 BorderSideMix(
-                  color: _headerRule(),
+                  color: {{valuePrefix}}Hairline(),
                   width: {{typePrefix}}Tokens.borderWidth1(),
                 ),
               ),

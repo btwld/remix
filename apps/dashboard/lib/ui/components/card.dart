@@ -78,7 +78,7 @@ CardStyler _base(UiCardSize size) {
 
 CardStyler _surface() => CardStyler()
     .color(UiTokens.colorSurface())
-    .border(.all(.color(_frame()).width(UiTokens.borderWidth1())))
+    .border(.all(.color(uiHairline()).width(UiTokens.borderWidth1())))
     .onHovered(
       CardStyler()
           .border(.all(.color(_strongFrame())))
@@ -102,19 +102,8 @@ CardStyler _ghost(UiCardSize size) => CardStyler()
 
 const _lift = SpringAnimationConfig(spring: UiMotion.springSnappy);
 
-/// Gray 7, or gray 10 under the theme's high contrast.
-final _frame = ContextToken<Color>(
-  (context) => UiTheme.of(context).highContrast
-      ? UiTokens.gray10.resolve(context)
-      : UiTokens.gray7.resolve(context),
-);
-
 /// Gray 8, or gray 11 under the theme's high contrast.
-final _strongFrame = ContextToken<Color>(
-  (context) => UiTheme.of(context).highContrast
-      ? UiTokens.gray11.resolve(context)
-      : UiTokens.gray8.resolve(context),
-);
+final _strongFrame = uiContrastLift(UiTokens.gray8, UiTokens.gray11);
 
 /// The negative margin that cancels a ghost card's padding.
 double _ghostMargin(UiCardSize size) => switch (size) {

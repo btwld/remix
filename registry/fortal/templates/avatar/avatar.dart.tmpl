@@ -139,7 +139,7 @@ AvatarStyler _soft(bool highContrast) => AvatarStyler()
     .border(
       .all(
         BorderSideMix(
-          color: highContrast ? {{typePrefix}}Tokens.gray10() : _hairline(),
+          color: highContrast ? {{typePrefix}}Tokens.gray10() : {{valuePrefix}}Hairline(),
           width: {{typePrefix}}Tokens.borderWidth1(),
         ),
       ),
@@ -159,13 +159,6 @@ AvatarStyler _solid(bool highContrast) {
       .labelColor(content)
       .iconColor(content);
 }
-
-/// Gray 7, or gray 10 under the theme's high contrast.
-final _hairline = ContextToken<Color>(
-  (context) => {{typePrefix}}Theme.of(context).highContrast
-      ? {{typePrefix}}Tokens.gray10.resolve(context)
-      : {{typePrefix}}Tokens.gray7.resolve(context),
-);
 
 /// [value] pixels at the theme's scaling. One token per value, so equal
 /// recipes stay equal.
@@ -256,7 +249,7 @@ double _endSign(BuildContext context) =>
 
 /// The status hairline: gray 7 at 70%, or gray 10 under high contrast.
 final _dotHairline = ContextToken<Color>(
-  (context) => {{typePrefix}}Theme.of(context).highContrast
+  (context) => {{valuePrefix}}ThemeHighContrast(context)
       ? {{typePrefix}}Tokens.gray10.resolve(context)
       : {{typePrefix}}Tokens.gray7.resolve(context).withValues(alpha: 0.7),
 );

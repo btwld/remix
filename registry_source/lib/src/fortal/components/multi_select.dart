@@ -18,15 +18,11 @@ enum FortalMultiSelectSize {
   size3,
 }
 
-bool _themeHighContrast(BuildContext context) =>
-    FortalTheme.maybeOf(context)?.highContrast ?? false;
-
 /// The trigger's resting frame: the quiet border, or the control border once
 /// the theme asks for high contrast.
-final _restBorder = ContextToken<Color>(
-  (context) => _themeHighContrast(context)
-      ? FortalTokens.controlBorder.resolve(context)
-      : FortalTokens.gray7.resolve(context),
+final _restBorder = fortalContrastLift(
+  FortalTokens.gray7,
+  FortalTokens.controlBorder,
 );
 
 /// The Fortal Multi Select recipe: a rounded field showing the picks as pill
@@ -63,7 +59,16 @@ SelectStyler fortalMultiSelectStyle({
 
   final lifted = SelectTriggerStyler()
       .color(FortalTokens.gray3())
-      .border(.all(.color(FortalTokens.gray8())))
+      .border(
+        .all(
+          .color(
+            fortalContrastLift(
+              FortalTokens.gray8,
+              FortalTokens.controlBorder,
+            )(),
+          ),
+        ),
+      )
       .chip(BoxStyler().color(FortalTokens.gray2()));
 
   return SelectStyler()
@@ -89,7 +94,16 @@ SelectStyler fortalMultiSelectStyle({
                   // short of the chip's 4px by 8px inset.
                   .padding(.symmetric(horizontal: 7, vertical: m.chipInset))
                   .borderRadius(.circular(999))
-                  .border(.all(.color(FortalTokens.gray6()).width(1)))
+                  .border(
+                    .all(
+                      .color(
+                        fortalContrastLift(
+                          FortalTokens.gray6,
+                          FortalTokens.gray10,
+                        )(),
+                      ).width(1),
+                    ),
+                  )
                   .color(FortalTokens.gray3()),
             )
             .chipLabel(text(12, FortalTokens.gray12()))
@@ -111,7 +125,7 @@ SelectStyler fortalMultiSelectStyle({
             .minWidth(remixAnchorWidth())
             .padding(.all(5))
             .borderRadius(.circular(20))
-            .border(.all(.color(FortalTokens.gray7()).width(1)))
+            .border(.all(.color(fortalHairline()).width(1)))
             .color(FortalTokens.colorPanelSolid())
             .decoration(
               BoxDecorationMix.create(boxShadow: FortalTokens.shadow5.mix()),

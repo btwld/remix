@@ -21,15 +21,11 @@ enum {{typePrefix}}NumberFieldSize {
   size3,
 }
 
-bool _themeHighContrast(BuildContext context) =>
-    {{typePrefix}}Theme.maybeOf(context)?.highContrast ?? false;
-
 /// The shell's resting frame: the quiet border, or the control border once the
 /// theme asks for high contrast.
-final _restBorder = ContextToken<Color>(
-  (context) => _themeHighContrast(context)
-      ? {{typePrefix}}Tokens.controlBorder.resolve(context)
-      : {{typePrefix}}Tokens.gray7.resolve(context),
+final _restBorder = {{valuePrefix}}ContrastLift(
+  {{typePrefix}}Tokens.gray7,
+  {{typePrefix}}Tokens.controlBorder,
 );
 
 final _pressFill = ContextToken<Color>(
@@ -116,7 +112,16 @@ NumberFieldStyler {{valuePrefix}}NumberFieldStyle({
       .spacing(2)
       .onHovered(
         NumberFieldStyler().container(
-          BoxStyler().border(.all(.color({{typePrefix}}Tokens.gray8()))),
+          BoxStyler().border(
+            .all(
+              .color(
+                {{valuePrefix}}ContrastLift(
+                  {{typePrefix}}Tokens.gray8,
+                  {{typePrefix}}Tokens.controlBorder,
+                )(),
+              ),
+            ),
+          ),
         ),
       )
       .onFocused(

@@ -187,17 +187,10 @@ final _height3 = ContextToken<double>(
       {{typePrefix}}Tokens.space6.resolve(context),
 );
 
-final _accentInk = ContextToken<Color>(
-  (context) => {{typePrefix}}Theme.of(context).highContrast
-      ? {{typePrefix}}Tokens.accent12.resolve(context)
-      : {{typePrefix}}Tokens.accent11.resolve(context),
-);
-
-final _ruleInk = ContextToken<Color>(
-  (context) => {{typePrefix}}Theme.of(context).highContrast
-      ? {{typePrefix}}Tokens.gray10.resolve(context)
-      : {{typePrefix}}Tokens.gray7.resolve(context),
+final _accentInk = {{valuePrefix}}ContrastLift(
+  {{typePrefix}}Tokens.accent11,
+  {{typePrefix}}Tokens.accent12,
 );
 
 BorderSideMix _rule() =>
-    BorderSideMix(color: _ruleInk(), width: {{typePrefix}}Tokens.borderWidth1());
+    BorderSideMix(color: {{valuePrefix}}Hairline(), width: {{typePrefix}}Tokens.borderWidth1());

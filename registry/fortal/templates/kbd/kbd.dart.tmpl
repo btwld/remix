@@ -16,7 +16,7 @@ BadgeStyler {{valuePrefix}}KbdStyle(
 }) {
   final base = {{valuePrefix}}ResolveTextToken(context, size ?? {{typePrefix}}TextSize.size3);
   final fontSize = base.fontSize! * (size == null ? 0.75 : 0.8);
-  final high = {{typePrefix}}Theme.of(context).highContrast;
+  final high = {{valuePrefix}}ThemeHighContrast(context);
   final letterSpacing = (base.letterSpacing ?? 0) * (size == null ? 1 : 0.8);
 
   // Kbd pins its own weight and line box regardless of the surrounding style,

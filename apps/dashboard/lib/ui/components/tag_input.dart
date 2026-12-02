@@ -39,7 +39,10 @@ TagInputStyler uiTagInputStyle({
   bool highContrast = false,
   TagInputStyler style = const TagInputStyler.create(),
 }) {
-  final edge = highContrast ? UiTokens.gray8() : UiTokens.gray7();
+  final edge = uiContrastLift(
+    highContrast ? UiTokens.gray8 : UiTokens.gray7,
+    UiTokens.controlBorder,
+  )();
   final text = UiTokens.text2.mix();
 
   return TagInputStyler()
@@ -50,9 +53,7 @@ TagInputStyler uiTagInputStyle({
             .fontWeight(UiTokens.fontWeightMedium())
             .color(UiTokens.gray12()),
       )
-      .helperText(
-        TextStyler().style(UiTokens.text1.mix()).color(UiTokens.gray10()),
-      )
+      .helperText(TextStyler().style(UiTokens.text1.mix()).color(uiMutedInk()))
       .padding(.all(_shellPadding))
       .borderRadius(.all(UiTokens.radius4()))
       .border(.all(.color(edge).width(UiTokens.borderWidth1())))
@@ -67,11 +68,17 @@ TagInputStyler uiTagInputStyle({
             .alignment(.centerLeft),
       )
       .text(TextStyler().style(text).color(UiTokens.gray12()))
-      .hintText(TextStyler().style(text).color(UiTokens.gray10()))
+      .hintText(TextStyler().style(text).color(uiMutedInk()))
       .cursorColor(UiTokens.gray12())
       .cursorWidth(_cursorWidth)
       .tag(uiTagInputTagStyle(highContrast: highContrast))
-      .onHovered(TagInputStyler().border(.all(.color(UiTokens.gray8()))))
+      .onHovered(
+        TagInputStyler().border(
+          .all(
+            .color(uiContrastLift(UiTokens.gray8, UiTokens.controlBorder)()),
+          ),
+        ),
+      )
       .onFocused(TagInputStyler().border(.all(.color(UiTokens.gray12()))))
       .variant(
         ContextVariant.widgetState(.error),
@@ -98,7 +105,10 @@ TagInputStyler uiTagInputStyle({
 
 /// The style every tag of [uiTagInputStyle] resolves in its own state.
 TagInputTagStyler uiTagInputTagStyle({bool highContrast = false}) {
-  final edge = highContrast ? UiTokens.gray8() : UiTokens.gray7();
+  final edge = uiContrastLift(
+    highContrast ? UiTokens.gray8 : UiTokens.gray7,
+    UiTokens.gray10,
+  )();
   final pill = BorderRadiusMix.all(_pill);
 
   return TagInputTagStyler()

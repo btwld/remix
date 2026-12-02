@@ -78,7 +78,7 @@ CardStyler _base(FortalCardSize size) {
 
 CardStyler _surface() => CardStyler()
     .color(FortalTokens.colorSurface())
-    .border(.all(.color(_frame()).width(FortalTokens.borderWidth1())))
+    .border(.all(.color(fortalHairline()).width(FortalTokens.borderWidth1())))
     .onHovered(
       CardStyler()
           .border(.all(.color(_strongFrame())))
@@ -102,18 +102,10 @@ CardStyler _ghost(FortalCardSize size) => CardStyler()
 
 const _lift = SpringAnimationConfig(spring: FortalMotion.springSnappy);
 
-/// Gray 7, or gray 10 under the theme's high contrast.
-final _frame = ContextToken<Color>(
-  (context) => FortalTheme.of(context).highContrast
-      ? FortalTokens.gray10.resolve(context)
-      : FortalTokens.gray7.resolve(context),
-);
-
 /// Gray 8, or gray 11 under the theme's high contrast.
-final _strongFrame = ContextToken<Color>(
-  (context) => FortalTheme.of(context).highContrast
-      ? FortalTokens.gray11.resolve(context)
-      : FortalTokens.gray8.resolve(context),
+final _strongFrame = fortalContrastLift(
+  FortalTokens.gray8,
+  FortalTokens.gray11,
 );
 
 /// The negative margin that cancels a ghost card's padding.

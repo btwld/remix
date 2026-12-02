@@ -16,7 +16,7 @@ BadgeStyler uiKbdStyle(
 }) {
   final base = uiResolveTextToken(context, size ?? UiTextSize.size3);
   final fontSize = base.fontSize! * (size == null ? 0.75 : 0.8);
-  final high = UiTheme.of(context).highContrast;
+  final high = uiThemeHighContrast(context);
   final letterSpacing = (base.letterSpacing ?? 0) * (size == null ? 1 : 0.8);
 
   // Kbd pins its own weight and line box regardless of the surrounding style,

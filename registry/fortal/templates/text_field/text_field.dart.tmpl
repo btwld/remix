@@ -133,13 +133,13 @@ TextFieldStyler _base() =>
               .color({{typePrefix}}Tokens.gray12())
               .fontWeight({{typePrefix}}Tokens.fontWeightMedium())
               .wrap(.padding(.only(bottom: {{typePrefix}}Tokens.space2()))),
-          helperText: _message(_mutedContent()),
+          helperText: _message({{valuePrefix}}MutedInk()),
           errorText: _message({{typePrefix}}Tokens.error11()),
           text: TextStyler(
             style: {{typePrefix}}Tokens.textField.mix(),
           ).color({{typePrefix}}Tokens.gray12()).selectionColor({{typePrefix}}Tokens.focusA5()),
           hintText: TextStyler(style: {{typePrefix}}Tokens.textField.mix())
-              .color(_mutedContent())
+              .color({{valuePrefix}}MutedInk())
               .textHeightBehavior(
                 TextHeightBehaviorMix()
                     .applyHeightToFirstAscent(false)
@@ -157,7 +157,7 @@ TextFieldStyler _base() =>
           ),
         )
         .layout(FlexBoxStyler().spacing(0))
-        .wrap(.iconTheme(color: _mutedContent(), size: {{typePrefix}}Tokens.space4()))
+        .wrap(.iconTheme(color: {{valuePrefix}}MutedInk(), size: {{typePrefix}}Tokens.space4()))
         .onFocused(.containerEffects(_highContrastFocusOutline()));
 
 /// A helper or error row: 12px text with the row's gap above it.
@@ -268,23 +268,12 @@ TextFieldStyler _frame(Color color) => TextFieldStyler()
       RemixBoxEffectsMix.overContent({{valuePrefix}}InsetSurface(strokes: [color])),
     );
 
-bool _themeHighContrast(BuildContext context) =>
-    {{typePrefix}}Theme.maybeOf(context)?.highContrast ?? false;
-
 /// A soft field shows no frame at rest, or the control border once the theme
 /// asks for high contrast so an unlabelled field can still be found.
 final _softFrame = ContextToken<Color>(
-  (context) => _themeHighContrast(context)
+  (context) => {{valuePrefix}}ThemeHighContrast(context)
       ? {{typePrefix}}Tokens.controlBorder.resolve(context)
       : {{typePrefix}}Tokens.gray3.resolve(context).withValues(alpha: 0),
-);
-
-/// Hint, helper and icon content: gray 10, or gray 11 once the theme asks for
-/// high contrast so it reads at 4.5:1.
-final _mutedContent = ContextToken<Color>(
-  (context) => _themeHighContrast(context)
-      ? {{typePrefix}}Tokens.gray11.resolve(context)
-      : {{typePrefix}}Tokens.gray10.resolve(context),
 );
 
 /// The focus ring, drawn only under the theme's high contrast switch.
@@ -293,7 +282,7 @@ RemixBoxEffectsMix _highContrastFocusOutline() => {{valuePrefix}}FocusOutline().
 );
 
 final _focusRingColor = ContextToken<Color>(
-  (context) => _themeHighContrast(context)
+  (context) => {{valuePrefix}}ThemeHighContrast(context)
       ? {{typePrefix}}Tokens.focus8.resolve(context)
       : {{typePrefix}}Tokens.focus8.resolve(context).withValues(alpha: 0),
 );

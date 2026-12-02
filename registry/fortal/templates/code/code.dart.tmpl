@@ -43,7 +43,7 @@ BadgeStyler {{valuePrefix}}CodeStyle(
 }) {
   final base = {{valuePrefix}}ResolveTextToken(context, size ?? {{typePrefix}}TextSize.size3);
   final baseFontSize = base.fontSize!;
-  highContrast = highContrast || {{typePrefix}}Theme.of(context).highContrast;
+  highContrast = highContrast || {{valuePrefix}}ThemeHighContrast(context);
 
   final decorated = variant != .ghost;
   final fontSize = baseFontSize * (decorated ? 0.95 * 0.95 : 0.95);

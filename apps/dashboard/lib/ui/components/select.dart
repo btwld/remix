@@ -123,7 +123,7 @@ SelectTriggerStyler _trigger(
 
 /// The trigger's label, placeholder, icons, value roll and focus ring.
 SelectTriggerStyler _triggerBase({required bool highContrast}) {
-  final muted = highContrast ? UiTokens.gray11() : _mutedContent();
+  final muted = highContrast ? UiTokens.gray11() : uiMutedInk();
   TextStyler regular(Color color) => TextStyler(
     style: UiTokens.text2.mix(),
   ).fontWeight(UiTokens.fontWeightRegular()).color(color);
@@ -146,12 +146,6 @@ SelectTriggerStyler _triggerBase({required bool highContrast}) {
       )
       .onFocusVisible(.containerEffects(uiFocusOutline()));
 }
-
-final _mutedContent = ContextToken<Color>(
-  (context) => UiTheme.maybeOf(context)?.highContrast ?? false
-      ? UiTokens.gray11.resolve(context)
-      : UiTokens.gray10.resolve(context),
-);
 
 /// The gap, padding and height of the trigger. A ghost trigger has no height;
 /// it takes its padding and cancels it with a negative margin.
@@ -230,7 +224,7 @@ SelectContentStyler _content() => SelectContentStyler()
     .maxHeight(320)
     .minWidth(remixAnchorWidth())
     .margin(.vertical(UiTokens.space1()))
-    .border(.color(UiTokens.gray7()).width(UiTokens.borderWidth1()))
+    .border(.color(uiHairline()).width(UiTokens.borderWidth1()))
     .padding(.horizontal(_panelInset()))
     .padding(.vertical(_panelListInset()))
     .borderRadius(.all(UiTokens.radius5()))

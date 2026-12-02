@@ -223,7 +223,7 @@ _ToneColors _toneColors(UiBadgeTone tone) {
         amount,
       );
   bool dark(BuildContext context) => UiTheme.of(context).isDark;
-  bool strong(BuildContext context) => UiTheme.of(context).highContrast;
+  bool strong(BuildContext context) => uiThemeHighContrast(context);
 
   // Warm tones read lighter at the same ink, so they take more foreground in
   // light mode.

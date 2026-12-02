@@ -37,20 +37,17 @@ const uiSolidPressedOpacity = ContextToken<double>(_pressedOpacity);
 const uiSolidHoveredFill = ContextToken<Color>(_hoveredFill);
 const uiSolidPressedInk = ContextToken<Color>(_pressedInk);
 
-bool _themeHighContrast(BuildContext context) =>
-    UiTheme.of(context).highContrast;
-
 double _hoveredOpacity(BuildContext context) =>
-    _themeHighContrast(context) ? 1 : 0.91;
+    uiThemeHighContrast(context) ? 1 : 0.91;
 
 double _pressedOpacity(BuildContext context) =>
-    _themeHighContrast(context) ? 1 : 0.84;
+    uiThemeHighContrast(context) ? 1 : 0.84;
 
-Color _hoveredFill(BuildContext context) => _themeHighContrast(context)
+Color _hoveredFill(BuildContext context) => uiThemeHighContrast(context)
     ? UiTokens.accentSolidHover.resolve(context)
     : UiTokens.accentSolid.resolve(context);
 
-Color _pressedInk(BuildContext context) => _themeHighContrast(context)
+Color _pressedInk(BuildContext context) => uiThemeHighContrast(context)
     ? _solidPressedFill(context)
     : UiTokens.accentSolid.resolve(context);
 

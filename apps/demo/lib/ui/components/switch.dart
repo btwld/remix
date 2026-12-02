@@ -169,12 +169,9 @@ SwitchStyler _soft(bool highContrast) {
 
 /// The control ink, or the accent's strong tone under the theme's high
 /// contrast, where the ink is too light on its own tint.
-final _softThumb = ContextToken<Color>(
-  (c) =>
-      (FortalTheme.of(c).highContrast
-              ? FortalTokens.accentContent
-              : FortalTokens.accentTrack)
-          .resolve(c),
+final _softThumb = fortalContrastLift(
+  FortalTokens.accentTrack,
+  FortalTokens.accentContent,
 );
 
 /// The on track of the soft switch: the control ink at 10%.

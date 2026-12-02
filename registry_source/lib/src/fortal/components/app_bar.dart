@@ -22,15 +22,11 @@ AppBarStyler fortalAppBarStyle({
   container: BoxStyler().color(FortalTokens.colorPanelSolid()),
   toolbar: BoxStyler()
       .padding(.horizontal(FortalTokens.space4()))
-      .border(.bottom(.color(_ruleInk()).width(FortalTokens.borderWidth1()))),
+      .border(
+        .bottom(.color(fortalHairline()).width(FortalTokens.borderWidth1())),
+      ),
   title: fortalTextStyle(size: .size4, weight: .medium),
   actions: FlexBoxStyler().spacing(FortalTokens.space3()),
   toolbarHeight: FortalTokens.space9(),
   spacing: FortalTokens.space3(),
 ).merge(style);
-
-final _ruleInk = ContextToken<Color>(
-  (context) => FortalTheme.of(context).highContrast
-      ? FortalTokens.gray10.resolve(context)
-      : FortalTokens.gray7.resolve(context),
-);

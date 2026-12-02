@@ -97,7 +97,7 @@ DialogStyler uiDialogStyle({
       .closeButton(_closeButton())
       .width(UiTokens.dialogMaxWidth())
       .borderRadius(.all(UiTokens.radius7()))
-      .border(.all(.color(_frame()).width(UiTokens.borderWidth1())))
+      .border(.all(.color(uiHairline()).width(UiTokens.borderWidth1())))
       .color(UiTokens.colorPanelSolid())
       .decoration(BoxDecorationMix.create(boxShadow: UiTokens.shadow5.mix()))
       .merge(style);
@@ -123,7 +123,7 @@ DialogStyler _withHeader(double padding) => DialogStyler()
           .crossAxisAlignment(.start)
           .spacing(UiTokens.space18())
           .padding(.all(padding))
-          .border(.bottom(.color(_frame()).width(UiTokens.borderWidth1())))
+          .border(.bottom(.color(uiHairline()).width(UiTokens.borderWidth1())))
           .wrap(_publishHeadingWidth(padding)),
     )
     .body(BoxStyler().padding(.fromLTRB(padding, padding, padding, 0)))
@@ -133,14 +133,6 @@ DialogStyler _withHeader(double padding) => DialogStyler()
           .padding(.fromLTRB(padding, padding, padding, 0)),
     )
     .padding(.fromLTRB(0, 0, 0, padding));
-
-/// The quiet border, or gray 10 (3:1 on the panel) under the theme's high
-/// contrast.
-final _frame = ContextToken<Color>(
-  (context) => (UiTheme.maybeOf(context)?.highContrast ?? false)
-      ? UiTokens.gray10.resolve(context)
-      : UiTokens.gray7.resolve(context),
-);
 
 /// Remix lays a heading without a close button out as the only child of the
 /// header row, which gives it unbounded width. The header publishes the
@@ -253,7 +245,7 @@ IconButtonStyler _closeButton() => IconButtonStyler()
     .size(32, 32)
     .alignment(.center)
     .borderRadius(.all(UiTokens.radius4()))
-    .border(.all(.color(_frame()).width(UiTokens.borderWidth1())))
+    .border(.all(.color(uiHairline()).width(UiTokens.borderWidth1())))
     .color(_closeFill())
     .icon(IconStyler().size(UiTokens.space4()).color(UiTokens.gray11()))
     .wrap(.transform(transform: Matrix4.translationValues(0, -4, 0)))

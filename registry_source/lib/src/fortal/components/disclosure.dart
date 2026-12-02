@@ -187,17 +187,10 @@ final _height3 = ContextToken<double>(
       FortalTokens.space6.resolve(context),
 );
 
-final _accentInk = ContextToken<Color>(
-  (context) => FortalTheme.of(context).highContrast
-      ? FortalTokens.accent12.resolve(context)
-      : FortalTokens.accent11.resolve(context),
-);
-
-final _ruleInk = ContextToken<Color>(
-  (context) => FortalTheme.of(context).highContrast
-      ? FortalTokens.gray10.resolve(context)
-      : FortalTokens.gray7.resolve(context),
+final _accentInk = fortalContrastLift(
+  FortalTokens.accent11,
+  FortalTokens.accent12,
 );
 
 BorderSideMix _rule() =>
-    BorderSideMix(color: _ruleInk(), width: FortalTokens.borderWidth1());
+    BorderSideMix(color: fortalHairline(), width: FortalTokens.borderWidth1());
