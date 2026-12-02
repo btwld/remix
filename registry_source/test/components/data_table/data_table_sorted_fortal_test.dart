@@ -9,6 +9,7 @@ import 'package:registry_source/fortal.dart';
 import 'package:remix_ui_icons/remix_ui_icons.dart';
 
 import '../../helpers/contrast.dart';
+import '../../helpers/test_helpers.dart';
 
 /// The sorted column, the hover hint, high contrast and the selection footer,
 /// read from a rendered table.
@@ -32,7 +33,7 @@ void main() {
       expect(_labelColor(tester, 'Name'), tokens.gray12);
       expect(_labelColor(tester, 'Role'), tokens.gray10);
       expect(_arrows(tester).first.color, tokens.gray12);
-      expect(_arrows(tester).last.color, Colors.transparent);
+      expect(_arrows(tester).last.color, isClearColour);
     });
   }
 

@@ -91,3 +91,10 @@ Future<T> resolveInFortalTheme<T>(
 
   return result;
 }
+
+/// A colour that paints nothing: alpha 0, whatever its channels. Fortal's
+/// clear rests keep the channels of the fill they fade to.
+final Matcher isClearColour = predicate<Color?>(
+  (color) => color != null && color.a == 0,
+  'a colour with no alpha',
+);

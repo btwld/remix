@@ -7,6 +7,7 @@ import 'package:registry_source/fortal.dart';
 import 'package:registry_source/src/fortal/theme/computed.dart'
     show mixOklabPremultiplied;
 import 'package:remix_ui_icons/remix_ui_icons.dart';
+import '../../helpers/test_helpers.dart';
 
 /// Geometry, states, and composition owned by Fortal's specification.
 void main() {
@@ -208,7 +209,7 @@ void main() {
         states: {WidgetState.selected, WidgetState.hovered},
       );
 
-      expect(_color(idle.bodyRow), Colors.transparent);
+      expect(_color(idle.bodyRow), isClearColour);
       expect(
         _color(hovered.bodyRow),
         mixOklabPremultiplied(tokens.surface, tokens.gray12, .03),
@@ -233,7 +234,7 @@ void main() {
         final spec = await _resolve(tester, fortalDataTableStyle());
 
         // The arrow hides until its header is hovered or sorted.
-        expect(spec.sortIcon.spec.color, Colors.transparent);
+        expect(spec.sortIcon.spec.color, isClearColour);
         expect(spec.sortIconSpacing, 6.0);
         expect(spec.sortIconPlacement, RemixDataTableSortIconPlacement.inward);
         expect(spec.selectionColumnWidth, 44.0);

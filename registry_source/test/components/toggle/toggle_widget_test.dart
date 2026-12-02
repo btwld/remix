@@ -42,9 +42,9 @@ void main() {
               // The neutral indicator mixed 11% into the surface in OKLab.
               expect(
                 decoration.color,
-                isSameColorAs(
-                  selected ? const Color(0xFFE3E3E3) : Colors.transparent,
-                ),
+                selected
+                    ? isSameColorAs(const Color(0xFFE3E3E3))
+                    : isClearColour,
               );
               expect(
                 tester.widget<Text>(find.text('Bold')).style!.color,

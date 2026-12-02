@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remix/remix.dart';
 import 'package:registry_source/fortal.dart';
+import '../../helpers/test_helpers.dart';
 
 void main() {
   testWidgets('Fortal recipe resolves in a Fortal scope', (tester) async {
@@ -181,7 +182,7 @@ void main() {
     final onBox = on.spec.item.spec.container.spec.box!.spec;
     // The on item paints nothing over the gliding fill, even under the
     // pointer, and its text is ink.
-    expect((onBox.decoration! as BoxDecoration).color, const Color(0x00000000));
+    expect((onBox.decoration! as BoxDecoration).color, isClearColour);
     expect(on.spec.item.spec.label.spec.style!.color, const Color(0xFF0B0B0B));
   });
 }

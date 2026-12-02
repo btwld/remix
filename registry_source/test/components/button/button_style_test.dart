@@ -61,7 +61,10 @@ void main() {
         );
 
         final box = resolved.spec.container.spec.box!.spec;
-        expect((box.decoration as BoxDecoration?)?.color, look.fill);
+        expect(
+          (box.decoration as BoxDecoration?)?.color,
+          look.fill.a == 0 ? isClearColour : look.fill,
+        );
         expect(resolved.spec.label.spec.style!.color, look.label);
         final effects = resolved.spec.containerEffects?.behindContent;
         if (look.frame case final frame?) {

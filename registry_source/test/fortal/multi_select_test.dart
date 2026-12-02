@@ -223,7 +223,7 @@ void main() {
 
       // A pointer open focuses the picked option without painting it; the
       // keyboard paints the row it moves to.
-      expect(_optionFill(tester, 'Design'), const Color(0x00000000));
+      expect(_optionFill(tester, 'Design'), isClearColour);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.pumpAndSettle();
       expect(

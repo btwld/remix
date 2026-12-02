@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:registry_source/fortal.dart';
 import 'package:remix/remix.dart';
 import 'package:remix_ui_icons/remix_ui_icons.dart';
+import '../helpers/test_helpers.dart';
 
 const _targetKey = Key('target');
 
@@ -174,7 +175,7 @@ void main() {
       await mouse.moveTo(tester.getCenter(find.text('Delete')));
       await tester.pumpAndSettle();
       expect(_decoration(tester, _row('Delete')).color, dangerFill);
-      expect(_decoration(tester, _row('Copy')).color, const Color(0x00000000));
+      expect(_decoration(tester, _row('Copy')).color, isClearColour);
     });
   }
 

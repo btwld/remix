@@ -410,7 +410,7 @@ void main() {
       expect(_flexColor(soft.trigger.spec.container), tokens.gray3);
       expect(_flexColor(softOpen.trigger.spec.container), tokens.gray4);
       expect(soft.trigger.spec.label.spec.style!.color, tokens.gray12);
-      expect(_flexColor(ghost.trigger.spec.container), Colors.transparent);
+      expect(_flexColor(ghost.trigger.spec.container), isClearColour);
       final ghostBox = ghost.trigger.spec.container.spec.box!.spec;
       expect(
         ghostBox.padding,
