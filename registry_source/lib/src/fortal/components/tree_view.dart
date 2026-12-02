@@ -184,4 +184,3 @@ TreeViewItemStyler fortalTreeViewItemStyle({bool highContrast = false}) {
         ),
       );
 }
-
