@@ -65,4 +65,38 @@ void main() {
       expect((painted.b * 255).round(), gray);
     });
   }
+
+  testWidgets('the alert dialog takes the same clear barrier and scrim, and '
+      'stays up on a scrim tap', (tester) async {
+    await tester.pumpRemixApp(
+      Builder(
+        builder: (context) => FortalButton(
+          label: 'Open',
+          onPressed: () => showFortalAlertDialog<void>(
+            context: context,
+            semanticLabel: 'Delete project confirmation',
+            builder: (_) => const FortalDialog(title: 'Delete project?'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    final barrier = tester.widget<ModalBarrier>(find.byType(ModalBarrier).last);
+    expect(barrier.color?.a ?? 0, 0);
+    expect(
+      tester
+          .widget<ColoredBox>(
+            find.descendant(
+              of: find.byType(BackdropFilter),
+              matching: find.byType(ColoredBox),
+            ),
+          )
+          .color,
+      const Color(0x75030303),
+    );
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+    expect(find.byType(FortalDialog), findsOneWidget);
+  });
 }

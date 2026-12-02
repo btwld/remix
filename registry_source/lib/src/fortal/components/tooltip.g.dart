@@ -11,7 +11,7 @@ part of 'tooltip.dart';
 /// trigger after a 250ms wait.
 ///
 /// It fades in over 150ms while it rises 3px from its trigger and grows from
-/// 97%, and fades out in 100ms to 98%. Under reduced motion it only fades.
+/// 97%, and fades out in 100ms to 98% from the moment the pointer leaves. Under reduced motion it only fades.
 class FortalTooltip extends StatelessWidget {
   const FortalTooltip({
     super.key,

@@ -286,7 +286,44 @@ Future<T?> showUiDialog<T>({
   transitionDuration: _panelSpring.duration,
   reverseTransitionDuration: UiMotion.fast,
   reducedMotionDuration: UiMotion.instant,
-  transitionBuilder: _dialogTransition,
+  transitionBuilder: uiRouteTransition(
+    context,
+    useRootNavigator: useRootNavigator,
+    transition: _dialogTransition,
+  ),
+);
+
+/// Shows [builder] as an alert dialog with the motion of [showUiDialog].
+///
+/// A visual wrapper over [showRemixAlertDialog]: the alert role, dismissal,
+/// focus and semantics stay Remix's.
+Future<T?> showUiAlertDialog<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  required String semanticLabel,
+  bool barrierDismissible = false,
+  String? barrierLabel,
+  bool useRootNavigator = true,
+  RouteSettings? routeSettings,
+  FocusNode? initialFocusNode,
+}) => showRemixAlertDialog<T>(
+  context: context,
+  builder: builder,
+  semanticLabel: semanticLabel,
+  barrierColor: const Color(0x00000000),
+  barrierDismissible: barrierDismissible,
+  barrierLabel: barrierLabel,
+  useRootNavigator: useRootNavigator,
+  routeSettings: routeSettings,
+  initialFocusNode: initialFocusNode,
+  transitionDuration: _panelSpring.duration,
+  reverseTransitionDuration: UiMotion.fast,
+  reducedMotionDuration: UiMotion.instant,
+  transitionBuilder: uiRouteTransition(
+    context,
+    useRootNavigator: useRootNavigator,
+    transition: _dialogTransition,
+  ),
 );
 
 Widget _dialogTransition(
