@@ -19,8 +19,8 @@ part of 'tree_view.dart';
 /// closing one shrinks them as they fade and slide 4px out over 100ms. The
 /// chevron turns on a shorter spring.
 ///
-/// [highContrast], or the theme's switch, moves the frame edge to `gray8`,
-/// the guides to `gray10`, and outlines the selection fill in `gray10`.
+/// [highContrast], or the theme's switch, moves the frame edge and the
+/// guides to `gray10`, and outlines the selection fill in `gray10`.
 class UiTreeView<T extends Object> extends StatelessWidget {
   const UiTreeView({
     super.key,

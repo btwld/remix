@@ -743,25 +743,29 @@ class _ConnectorState extends State<_Connector>
       borderRadius: pill,
       child: ColoredBox(
         color: _trackColor(context, highContrast: high),
-        child: Transform(
-          alignment: horizontal
-              ? AlignmentDirectional.centerStart
-              : Alignment.topCenter,
-          transform: Matrix4.diagonal3Values(
-            horizontal ? amount : 1,
-            horizontal ? 1 : amount,
-            1,
-          ),
-          child: SizedBox.expand(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: pill,
-                color: (high ? {{typePrefix}}Tokens.accent12 : {{typePrefix}}Tokens.accent9)
-                    .resolve(context),
+        // An empty connector paints no fill at all, not a zero-wide bar.
+        child: amount == 0
+            ? const SizedBox.expand()
+            : Transform(
+                alignment: horizontal
+                    ? AlignmentDirectional.centerStart
+                    : Alignment.topCenter,
+                transform: Matrix4.diagonal3Values(
+                  horizontal ? amount : 1,
+                  horizontal ? 1 : amount,
+                  1,
+                ),
+                child: SizedBox.expand(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: pill,
+                      color:
+                          (high ? {{typePrefix}}Tokens.accent12 : {{typePrefix}}Tokens.accent9)
+                              .resolve(context),
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
-        ),
       ),
     );
   }
