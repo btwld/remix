@@ -842,6 +842,54 @@ the widest label in its `reserve`, so a change between them swaps in
 place; any other label change springs the width. Keyboard focus draws the
 focus ring on the segment.
 
+## Stepper
+
+`FortalStepper` is a read-only steps indicator; the app owns `current`, and
+`steps.length` marks the flow complete. Each `FortalStep` is a 28px marker
+over a 13px (`text2`) medium label on a 20px line, 12px below the marker, and
+an optional 12px (`text1`) gray-10 description 2px under it. A horizontal
+stepper fills its width: every step but the last takes an equal share and
+keeps 16px clear at its end. A vertical stepper puts the text 12px beside the
+marker, 4px down, with 18px under each step (20px when `compact`).
+
+An upcoming step is a surface (gray 2) disc in a 1px gray-8 stroke with its
+number in 12px medium tabular gray 10 and a gray-10 label. The current step
+has a 1.5px accent-9 stroke, a gray-12 number and label, and a 36px ring in
+accent A3 behind the disc. A complete step is an accent-9 disc with a 14px
+check in the accent swatch contrast and a gray-11 label. A step with `error`
+is a disc tinted 10% toward error 9 in a 1.5px error-9 stroke with a 14px
+alert; its message replaces the description in error 9, and its ring, when
+current, is error 9 at 16%.
+
+Connectors are 2px gray-7 pills that start 8px after one marker and end 8px
+before the next; the accent-9 fill scales from the finished step's edge (the
+right edge in right-to-left, the top when vertical).
+
+`details: current` shows only the current step's description; errors always
+show. `compact`, or a horizontal stepper 480px wide or narrower, shows the
+markers only, and a horizontal one names the current step (or
+`completeLabel`) 12px underneath.
+
+When `current` moves, each connector fills or drains on the smooth spring,
+80ms after the one before it. A glyph leaves over 150ms (scale 0.5, 2px
+blur) while the next arrives on the snappy spring; the check draws its stroke
+over 200ms (ease-enter) 40ms later, and the alert's dot grows in 160ms later.
+The ring grows from 0.6 on the snappy spring 120ms after the last connector
+starts and leaves over 150ms. Disc, ring and label colours move over 200ms.
+Descriptions rise in out of a 4px blur while their slot springs to the new
+height. Under reduced motion every change is immediate.
+
+Under the theme's high contrast the upcoming stroke and the track are gray
+10, muted numbers, labels and descriptions are gray 11, the accent stroke
+and complete disc are accent 11 with the check in the page colour, and the
+connector fill is accent 12.
+
+Each step is one semantics node named by its label and status ("Account,
+Completed"; "Current step"; "Not started"; "Error"), with the description or
+error as its value. A new current step is announced politely ("Step 2 of 4:
+Workspace"), as are `completeLabel` and a new error. The stepper takes no
+input.
+
 ## Surface
 
 Surface promotes the dashboard's emphasis surfaces into the registry. The card

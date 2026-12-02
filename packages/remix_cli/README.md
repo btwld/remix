@@ -50,6 +50,8 @@ the bottom edge, and
 focusable dividers, and
 `color_picker`, a saturation and brightness
 area with hue and opacity bars, a hex input and swatches.
+Fortal's `stepper` is a read-only steps indicator with numbered markers,
+connectors that fill as progress moves, and an error state per step.
 Vanilla also provides `range_slider`, which installs
 `slider` and generates a two-bound `<Prefix>RangeSlider`. The `data_table` item
 uses `checkbox`, `icon_button`, and `select` for its controls; `toast` uses `button` and `icon_button` for its

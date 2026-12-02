@@ -990,6 +990,17 @@ items:
     exports:
       - components/split_button.dart
 
+  stepper:
+    registryDependencies:
+      - theme
+      - motion
+      - typography
+    files:
+      - source: templates/stepper/stepper.dart.tmpl
+        target: "@ui/components/stepper.dart"
+    exports:
+      - components/stepper.dart
+
   steps_recipe:
     registryDependencies:
       - theme

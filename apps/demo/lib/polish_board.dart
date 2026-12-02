@@ -330,6 +330,7 @@ final _families = <_Family>[
   (id: 'tooltip', group: 'Layers', build: _tooltipMatrix),
   (id: 'toast', group: 'Feedback', build: _toastMatrix),
   (id: 'skeleton', group: 'Feedback', build: _skeletonMatrix),
+  (id: 'stepper', group: 'Feedback', build: _stepperMatrix),
   (id: 'app_bar', group: 'Layout', build: _appBarMatrix),
   (id: 'sidebar', group: 'Layout', build: _sidebarMatrix),
   (id: 'tree_view', group: 'Layout', build: _treeViewMatrix),
@@ -595,6 +596,27 @@ Widget _tagInputMatrix(BuildContext context) => CatalogMatrix(
     hintText: 'Add a tag',
     value: row == 0 ? const ['design', 'flutter'] : const [],
     onChanged: (_) {},
+  ),
+);
+
+Widget _stepperMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['horizontal', 'vertical'],
+  rows: const ['in progress', 'error'],
+  cellWidth: 520,
+  cell: (row, column) => FortalStepper(
+    current: 1,
+    orientation: column == 0 ? Axis.horizontal : Axis.vertical,
+    steps: row == 0
+        ? const [
+            FortalStep(label: 'Account', description: 'Your details'),
+            FortalStep(label: 'Workspace', description: 'Name and region'),
+            FortalStep(label: 'Invite', description: 'Add teammates'),
+          ]
+        : const [
+            FortalStep(label: 'Account', description: 'Your details'),
+            FortalStep(label: 'Workspace', error: 'Name is taken'),
+            FortalStep(label: 'Invite', description: 'Add teammates'),
+          ],
   ),
 );
 

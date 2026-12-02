@@ -29,6 +29,11 @@
   ink group. `size1` is 32px. Each segment is a button of its own.
 - `FortalIndicatorTrack` takes `jump`, which places the indicator on its
   anchor at once instead of travelling there.
+- Add `FortalStepper`: a read-only steps indicator, horizontal or vertical.
+  28px markers show a number, a check once complete or an alert on error,
+  joined by 2px connectors that fill one after another as `current` moves;
+  the current step sits in an accent-tinted ring. Narrow horizontal steppers
+  fold into markers with the current step named underneath.
 - Add `FortalRating`: outlined stars that fill in the warning tone, with the
   value in words beside them, a faint mark of the committed value under a hover
   preview, and a star-by-star fill sweep. Sizes `size1` to `size3`; needs the
