@@ -78,7 +78,12 @@ NumberFieldStyler fortalNumberFieldStyle({
             .iconScale(.82),
       )
       .onDisabled(NumberFieldStepStyler().wrap(.opacity(.32)))
-      .animate(.easeOut(FortalMotion.fast));
+      .animate(
+        AnimationConfig.curve(
+          duration: FortalMotion.fast,
+          curve: FortalMotion.easeStandard,
+        ),
+      );
 
   return NumberFieldStyler()
       .layout(FlexBoxStyler().spacing(8))
@@ -160,7 +165,12 @@ NumberFieldStyler fortalNumberFieldStyle({
       )
       .decrement(step(RemixIcons.minus))
       .increment(step(RemixIcons.plus))
-      .animate(.easeOut(FortalMotion.fast))
+      .animate(
+        AnimationConfig.curve(
+          duration: FortalMotion.fast,
+          curve: FortalMotion.easeStandard,
+        ),
+      )
       .merge(style);
 }
 

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:mix_annotations/mix_annotations.dart';
 import 'package:remix/remix.dart';
 
+import '../motion/motion.dart';
 import '../theme/theme.dart';
 
 part 'multi_select.g.dart';
@@ -104,7 +105,12 @@ SelectStyler uiMultiSelectStyle({
             .onHovered(lifted)
             .onSelected(lifted)
             .onDisabled(SelectTriggerStyler().wrap(.opacity(.5)))
-            .animate(.easeOut(UiMotion.fast)),
+            .animate(
+              AnimationConfig.curve(
+                duration: UiMotion.fast,
+                curve: UiMotion.easeStandard,
+              ),
+            ),
       )
       .content(
         SelectContentStyler()
@@ -134,7 +140,12 @@ SelectStyler uiMultiSelectStyle({
             .onHovered(SelectMenuItemStyler().color(UiTokens.gray3()))
             .onFocusVisible(SelectMenuItemStyler().color(UiTokens.gray3()))
             .onDisabled(SelectMenuItemStyler().wrap(.opacity(.42)))
-            .animate(.easeOut(UiMotion.instant)),
+            .animate(
+              AnimationConfig.curve(
+                duration: UiMotion.instant,
+                curve: UiMotion.easeStandard,
+              ),
+            ),
       )
       .panelTransition(_panelTransition)
       .merge(style);
@@ -158,10 +169,11 @@ _Metrics _metrics(UiMultiSelectSize size) => switch (size) {
   .size3 => (height: 44, inset: 6, chipInset: 4, text: 13),
 };
 
-/// Drops the panel in from 6px above at 97% scale and lifts it out to 4px
-/// above at 98%, fading both ways.
-const _panelTransition = RemixPanelTransition(
-  duration: UiMotion.standard,
+/// Drops the panel in from 6px above at 97% scale on the snappy spring while
+/// it fades in over 150ms on the enter ease, and lifts it out to 4px above at
+/// 98% over 100ms on the standard ease.
+final _panelTransition = RemixPanelTransition(
+  duration: UiSpringCurve.snappy.duration,
   reverseDuration: UiMotion.instant,
   builder: _panelBuilder,
 );
@@ -172,29 +184,31 @@ Widget _panelBuilder(
   Widget panel,
 ) {
   final animation = info.animation;
-  final entering =
-      animation.status == AnimationStatus.forward ||
-      animation.status == AnimationStatus.completed;
-  final opacity = CurvedAnimation(
-    parent: animation,
-    curve: const Interval(0, .75, curve: UiMotion.easeEnter),
-    reverseCurve: UiMotion.easeStandard,
-  );
-  final motion = CurvedAnimation(
-    parent: animation,
-    curve: UiMotion.easeEnter,
-    reverseCurve: UiMotion.easeStandard,
-  );
+  final span = UiSpringCurve.snappy.duration;
   return AnimatedBuilder(
     animation: animation,
     builder: (context, child) {
-      final rest = 1 - motion.value;
+      final t = animation.value;
+      final leaving =
+          animation.status == AnimationStatus.reverse ||
+          animation.status == AnimationStatus.dismissed;
+      final double rest;
+      final double opacity;
+      if (leaving) {
+        rest = UiMotion.easeStandard.transform(1 - t);
+        opacity = 1 - rest;
+      } else {
+        rest = 1 - UiSpringCurve.snappy.transform(t);
+        final faded = (span.inMicroseconds * t / UiMotion.fast.inMicroseconds)
+            .clamp(0.0, 1.0);
+        opacity = UiMotion.easeEnter.transform(faded);
+      }
       return Opacity(
-        opacity: opacity.value,
+        opacity: opacity.clamp(0.0, 1.0),
         child: Transform.translate(
-          offset: Offset(0, (entering ? -6 : -4) * rest),
+          offset: Offset(0, (leaving ? -4 : -6) * rest),
           child: Transform.scale(
-            scale: 1 - (entering ? .03 : .02) * rest,
+            scale: 1 - (leaving ? .02 : .03) * rest,
             alignment: Alignment.topCenter,
             child: child,
           ),

@@ -746,6 +746,7 @@ items:
   multi_select:
     registryDependencies:
       - theme
+      - motion
     dependencies:
       mix_annotations: ^2.2.0-beta.1
     devDependencies:

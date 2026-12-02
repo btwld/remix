@@ -75,7 +75,12 @@ NumberFieldStyler uiNumberFieldStyle({
             .iconScale(.82),
       )
       .onDisabled(NumberFieldStepStyler().wrap(.opacity(.32)))
-      .animate(.easeOut(UiMotion.fast));
+      .animate(
+        AnimationConfig.curve(
+          duration: UiMotion.fast,
+          curve: UiMotion.easeStandard,
+        ),
+      );
 
   return NumberFieldStyler()
       .layout(FlexBoxStyler().spacing(8))
@@ -150,7 +155,12 @@ NumberFieldStyler uiNumberFieldStyle({
       )
       .decrement(step(RemixIcons.minus))
       .increment(step(RemixIcons.plus))
-      .animate(.easeOut(UiMotion.fast))
+      .animate(
+        AnimationConfig.curve(
+          duration: UiMotion.fast,
+          curve: UiMotion.easeStandard,
+        ),
+      )
       .merge(style);
 }
 

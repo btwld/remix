@@ -263,4 +263,21 @@ void main() {
       _token(tester, FortalTokens.gray10),
     );
   });
+
+  testWidgets('shell and steps ease over 150ms on the standard curve', (
+    tester,
+  ) async {
+    await resolveInFortalTheme(tester, (context) {
+      final style = fortalNumberFieldStyle().build(context);
+      for (final config in [
+        style.animation,
+        style.spec.decrement.animation,
+        style.spec.increment.animation,
+      ]) {
+        final curve = config! as CurveAnimationConfig;
+        expect(curve.duration, FortalMotion.fast);
+        expect(curve.curve, FortalMotion.easeStandard);
+      }
+    });
+  });
 }
