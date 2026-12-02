@@ -2,6 +2,7 @@ import 'package:demo/helpers/catalog.dart';
 import 'package:demo/helpers/use_case_state.dart';
 import 'package:flutter/material.dart';
 import 'package:remix/remix.dart';
+import 'package:remix_ui_icons/remix_ui_icons.dart';
 import 'package:demo/ui/ui.dart';
 import 'package:widgetbook/widgetbook.dart';
 import 'package:widgetbook_annotation/widgetbook_annotation.dart' as widgetbook;
@@ -23,7 +24,7 @@ Widget buildToggleUseCase(BuildContext context) {
           ),
           enabled: context.knobs.boolean(label: 'Enabled', initialValue: true),
           label: context.knobs.string(label: 'Label', initialValue: 'Bold'),
-          icon: Icons.alarm_sharp,
+          icon: RemixIcons.bold,
           onChanged: (value) => knobState.updateKnob('Selected', value),
           variant: context.knobs.object.dropdown(
             label: 'variant',
@@ -49,7 +50,7 @@ Widget buildToggleCatalogUseCase(BuildContext context) {
     rows: labelsOf(FortalToggleVariant.values),
     cell: (row, column) => FortalToggle(
       selected: true,
-      icon: Icons.alarm_sharp,
+      icon: RemixIcons.bold,
       size: FortalToggleSize.values[column],
       variant: FortalToggleVariant.values[row],
     ),
