@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:registry_source/fortal.dart';
+import 'package:remix/remix.dart';
 
 import '../../helpers/test_helpers.dart';
 
@@ -59,6 +60,93 @@ void main() {
       );
 
       await _expectHoverMotion(tester, target: find.byType(FortalIconButton));
+    });
+
+    group('loading', () {
+      late RemixLoadingTransition transition;
+      late AnimationController controller;
+
+      Future<void> pumpPart(
+        WidgetTester tester,
+        RemixLoadingTransitionBuilder Function(RemixLoadingTransition) part,
+      ) async {
+        await resolveInFortalTheme(tester, (context) {
+          transition = fortalButtonStyle()
+              .build(context)
+              .spec
+              .loadingTransition!;
+          return null;
+        });
+        controller = AnimationController(
+          vsync: tester,
+          duration: transition.duration,
+          reverseDuration: transition.reverseDuration,
+        );
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          Builder(
+            builder: (context) =>
+                part(transition)(context, controller, const SizedBox()),
+          ),
+        );
+      }
+
+      double opacity(WidgetTester tester) =>
+          tester.widget<Opacity>(find.byType(Opacity)).opacity;
+      double scale(WidgetTester tester) => tester
+          .widget<Transform>(find.byType(Transform))
+          .transform
+          .entry(0, 0);
+
+      testWidgets('the spinner grows in on the snappy spring', (tester) async {
+        await pumpPart(tester, (t) => t.spinnerBuilder);
+        controller.forward();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 40));
+
+        final t = 40 / transition.duration.inMilliseconds;
+        expect(
+          scale(tester),
+          closeTo(.7 + .3 * FortalSpringCurve.snappy.transform(t), 1e-3),
+        );
+        expect(
+          opacity(tester),
+          closeTo(FortalMotion.easeEnter.transform(40 / 150), 1e-3),
+        );
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('the spinner leaves on the standard ease, fast first', (
+        tester,
+      ) async {
+        await pumpPart(tester, (t) => t.spinnerBuilder);
+        controller.value = 1;
+        controller.reverse();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 30));
+
+        final gone = FortalMotion.easeStandard.transform(.3);
+        expect(opacity(tester), closeTo(1 - gone, 1e-3));
+        expect(scale(tester), closeTo(1 - .2 * gone, 1e-3));
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('the label fades out over 150ms on the standard ease', (
+        tester,
+      ) async {
+        await pumpPart(tester, (t) => t.contentBuilder);
+        controller.forward();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+
+        expect(
+          opacity(tester),
+          closeTo(1 - FortalMotion.easeStandard.transform(60 / 150), 1e-3),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(opacity(tester), 0);
+        await tester.pumpAndSettle();
+      });
     });
   });
 }
