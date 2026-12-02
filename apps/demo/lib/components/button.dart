@@ -32,7 +32,9 @@ Widget buildButtonUseCase(BuildContext context) {
               onLongPress:
                   context.knobs.boolean(
                     label: 'Enable Long Press',
-                    initialValue: true,
+                    // A long-press handler makes every tap wait 100ms for
+                    // the arena, as on any Flutter button.
+                    initialValue: false,
                   )
                   ? () => _showToast(context, 'RemixButton long pressed')
                   : null,
