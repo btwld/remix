@@ -1,29 +1,23 @@
+import 'package:demo/helpers/story_navigator.dart';
 import 'package:flutter/widgets.dart';
 import 'package:remix/remix.dart';
 import 'package:demo/ui/ui.dart';
 import 'package:widgetbook/widgetbook.dart';
 import 'package:widgetbook_annotation/widgetbook_annotation.dart' as widgetbook;
 
-/// The sheet's transition reads [FortalTheme], which the theme addon puts
-/// inside the story rather than above the app's navigator. A navigator of the
-/// story's own keeps the sheet's route under the theme.
 @widgetbook.UseCase(name: 'Bottom Sheet Component', type: RemixBottomSheet)
-Widget buildBottomSheetUseCase(BuildContext context) => Navigator(
-  onGenerateRoute: (settings) => PageRouteBuilder<void>(
-    settings: settings,
-    // Knobs are read in the route so that changing one rebuilds the page.
-    pageBuilder: (context, _, _) => Center(
-      child: _BottomSheetStory(
-        showHandle: context.knobs.boolean(
-          label: 'showHandle',
-          initialValue: true,
-        ),
-        barrierDismissible: context.knobs.boolean(
-          label: 'barrierDismissible',
-          initialValue: true,
-        ),
-        highContrast: context.knobs.boolean(label: 'highContrast'),
+Widget buildBottomSheetUseCase(BuildContext context) => storyNavigator(
+  (context) => Center(
+    child: _BottomSheetStory(
+      showHandle: context.knobs.boolean(
+        label: 'showHandle',
+        initialValue: true,
       ),
+      barrierDismissible: context.knobs.boolean(
+        label: 'barrierDismissible',
+        initialValue: true,
+      ),
+      highContrast: context.knobs.boolean(label: 'highContrast'),
     ),
   ),
 );
