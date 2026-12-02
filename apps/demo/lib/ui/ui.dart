@@ -29,6 +29,7 @@ export 'components/date_range_picker.dart';
 export 'components/dialog.dart';
 export 'components/disclosure.dart';
 export 'components/divider.dart';
+export 'components/drawer.dart';
 export 'components/empty_state.dart';
 export 'components/heading.dart';
 export 'components/hover_card.dart';

@@ -2641,6 +2641,39 @@
       "tests": [
         "test/fortal/hover_card_test.dart"
       ]
+    },
+    {
+      "id": "drawer",
+      "fortalType": "FortalDrawer",
+      "enums": {},
+      "defaults": {
+        "side": "right",
+        "width": "min(480, screen width - 16)",
+        "maxHeight": "min(512, screen height)",
+        "radius": 22,
+        "padding": 20,
+        "narrowBreakpoint": 640
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius",
+        "padding"
+      ],
+      "states": [
+        "open",
+        "opening",
+        "closing",
+        "left",
+        "top",
+        "bottom",
+        "narrow",
+        "focusVisible",
+        "highContrast",
+        "reducedMotion"
+      ],
+      "tests": [
+        "test/fortal/drawer_test.dart"
+      ]
     }
   ],
   "visualGate": "apps/demo/test/polish_board_golden_test.dart"
