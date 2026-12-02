@@ -181,7 +181,7 @@ class _UiDashboardSchedulePageState extends State<UiDashboardSchedulePage> {
   }
 
   Future<void> _addEvent() async {
-    final event = await showRemixDialog<UiDashboardEvent>(
+    final event = await showUiDialog<UiDashboardEvent>(
       context: context,
       barrierLabel: 'Dismiss',
       builder: (context) =>

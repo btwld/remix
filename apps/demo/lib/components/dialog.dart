@@ -16,7 +16,7 @@ Widget buildDividerUseCase(BuildContext context) {
           child: FortalButton(
             label: 'Open Dialog',
             onPressed: () {
-              showRemixDialog(
+              showFortalDialog(
                 context: context,
                 barrierLabel: 'Dismiss',
                 builder: (context) => Center(
