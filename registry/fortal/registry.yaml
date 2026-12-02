@@ -68,6 +68,7 @@ items:
   accordion:
     registryDependencies:
       - theme
+      - motion
     files:
       - source: templates/accordion/accordion.dart.tmpl
         target: "@ui/components/accordion.dart"

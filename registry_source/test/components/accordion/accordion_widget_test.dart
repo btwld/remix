@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remix/remix.dart';
 import 'package:registry_source/fortal.dart';
@@ -134,57 +135,93 @@ void main() {
       );
     });
 
-    testWidgets(
-      'panels open on the enter ease and close on the standard ease',
-      (tester) async {
-        final spec = await _resolve(tester, fortalAccordionStyle());
+    testWidgets('panel height runs on the smooth spring in both directions', (
+      tester,
+    ) async {
+      final spec = await _resolve(tester, fortalAccordionStyle());
 
+      expect(
+        spec.contentMotion,
+        const SpringAnimationConfig(spring: FortalMotion.springSmooth),
+      );
+      expect(AnimationConfig.reverseOf(spec.contentMotion!), isNull);
+    });
+
+    testWidgets(
+      'opening: height and rise on the smooth spring, fade over 200ms',
+      (tester) async {
+        final body = await _pumpPanel(tester);
+
+        await tester.tap(find.text('Panel title'));
+        await tester.pump();
+        expect(_shownOpacity(tester, body), 0);
+        expect(_rise(tester, body), -6);
+        expect(_heightFactor(tester, body), 0);
         expect(
-          spec.contentMotion,
-          AnimationConfig.reversible(
-            AnimationConfig.curve(
-              duration: const Duration(milliseconds: 200),
-              curve: FortalMotion.easeEnter,
-            ),
-            reverse: AnimationConfig.curve(
-              duration: const Duration(milliseconds: 150),
-              curve: FortalMotion.easeStandard,
-            ),
-          ),
+          tester.getSemantics(body),
+          matchesSemantics(label: 'Panel body'),
         );
+
+        await tester.pump(const Duration(milliseconds: 100));
+        final spring = _smooth(0.1);
+        expect(spring, closeTo(0.521, 0.001));
+        expect(_heightFactor(tester, body), closeTo(spring, 1e-6));
+        expect(_rise(tester, body), closeTo(-6 * (1 - spring), 1e-6));
+        expect(
+          _shownOpacity(tester, body),
+          closeTo(FortalMotion.easeEnter.transform(0.5), 1e-6),
+        );
+        expect(_blur(tester, body), isTrue);
+
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(_shownOpacity(tester, body), 1);
+        expect(_heightFactor(tester, body), closeTo(_smooth(0.2), 1e-6));
+
+        await tester.pumpAndSettle();
+        expect(_heightFactor(tester, body), 1);
+        expect(_rise(tester, body), 0);
+        expect(_blur(tester, body), isFalse);
       },
     );
 
-    testWidgets('content fades, rises and is announced while it opens', (
+    testWidgets(
+      'closing: height on the smooth spring, content leaves over 150ms',
+      (tester) async {
+        final body = await _pumpPanel(tester);
+        await tester.tap(find.text('Panel title'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Panel title'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 75));
+        final left = FortalMotion.easeStandard.transform(0.5);
+        expect(_heightFactor(tester, body), closeTo(1 - _smooth(0.075), 1e-6));
+        expect(_shownOpacity(tester, body), closeTo(1 - left, 1e-6));
+        expect(_rise(tester, body), closeTo(-6 * left, 1e-6));
+
+        await tester.pump(const Duration(milliseconds: 75));
+        expect(_shownOpacity(tester, body), 0);
+        expect(_rise(tester, body), -6);
+        expect(_heightFactor(tester, body), closeTo(1 - _smooth(0.15), 1e-6));
+      },
+    );
+
+    testWidgets('reduced motion opens and closes the panel in one frame', (
       tester,
     ) async {
-      final controller = RemixAccordionController<String>();
-      await tester.pumpRemixApp(
-        FortalAccordionGroup<String>(
-          controller: controller,
-          child: const FortalAccordion<String>(
-            value: 'item',
-            title: 'Panel title',
-            child: Text('Panel body'),
-          ),
-        ),
-      );
+      final body = await _pumpPanel(tester, reduceMotion: true);
 
       await tester.tap(find.text('Panel title'));
       await tester.pump();
-      final body = find.text('Panel body');
-      expect(_shownOpacity(tester, body), 0);
-      expect(_rise(tester, body), -6);
-      expect(tester.getSemantics(body), matchesSemantics(label: 'Panel body'));
-
-      await tester.pump(const Duration(milliseconds: 100));
-      final shown = FortalMotion.easeEnter.transform(0.5);
-      expect(_shownOpacity(tester, body), closeTo(shown, 1e-6));
-      expect(_rise(tester, body), closeTo(-6 * (1 - shown), 1e-6));
-
-      await tester.pumpAndSettle();
+      expect(body, findsOneWidget);
       expect(_shownOpacity(tester, body), 1);
       expect(_rise(tester, body), 0);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+
+      await tester.tap(find.text('Panel title'));
+      await tester.pump();
+      expect(body, findsNothing);
+      expect(tester.binding.hasScheduledFrame, isFalse);
     });
 
     testWidgets('a disabled item shows at 50% with no ring', (tester) async {
@@ -280,6 +317,50 @@ double _turn(StyleSpec<IconSpec> icon) => (icon.widgetModifiers ?? const [])
     .whereType<RotateModifier>()
     .single
     .radians;
+
+Future<Finder> _pumpPanel(
+  WidgetTester tester, {
+  bool reduceMotion = false,
+}) async {
+  final panel = FortalAccordionGroup<String>(
+    controller: RemixAccordionController<String>(),
+    child: const FortalAccordion<String>(
+      value: 'item',
+      title: 'Panel title',
+      child: Text('Panel body'),
+    ),
+  );
+  await tester.pumpRemixApp(
+    reduceMotion
+        ? MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: panel,
+          )
+        : panel,
+  );
+
+  return find.text('Panel body', skipOffstage: false);
+}
+
+double _smooth(double seconds) =>
+    SpringSimulation(FortalMotion.springSmooth, 0, 1, 0).x(seconds);
+
+double _heightFactor(WidgetTester tester, Finder finder) => tester
+    .widget<Align>(
+      find.ancestor(
+        of: finder,
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Align && widget.heightFactor != null,
+        ),
+      ),
+    )
+    .heightFactor!;
+
+bool _blur(WidgetTester tester, Finder finder) => tester
+    .widgetList<ImageFiltered>(
+      find.ancestor(of: finder, matching: find.byType(ImageFiltered)),
+    )
+    .any((filter) => filter.enabled);
 
 double _shownOpacity(WidgetTester tester, Finder finder) => tester
     .widgetList<Opacity>(
