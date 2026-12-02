@@ -90,10 +90,7 @@ void main() {
     expect(pill.boxShadow, isNotEmpty);
     expect(
       result.spec.indicatorMotion,
-      AnimationConfig.curve(
-        duration: const Duration(milliseconds: 200),
-        curve: FortalMotion.easeStandard,
-      ),
+      const SpringAnimationConfig(spring: FortalMotion.springMorph),
     );
   });
 
