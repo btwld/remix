@@ -1,11 +1,8 @@
 import 'package:flutter/widgets.dart';
-import 'package:mix_annotations/mix_annotations.dart';
 import 'package:remix/remix.dart';
 
 import '../motion/motion.dart';
 import '../theme/theme.dart';
-
-part 'popover.g.dart';
 
 /// The sizes a popover comes in, from its padding and corners. Pixel values
 /// are at 100% theme scaling.
@@ -31,9 +28,7 @@ enum UiPopoverSize {
 /// transform spring. It closes in 150ms, halfway back and to 98%. Under
 /// reduced motion it only fades, over 100ms.
 ///
-/// The generated [UiPopover] defaults to [UiPopoverSize.size2] and no
-/// arrow.
-@MixWidget(target: RemixPopover.new)
+/// [UiPopover] defaults to [UiPopoverSize.size2] and no arrow.
 PopoverStyler uiPopoverStyle({
   UiPopoverSize size = .size2,
   PopoverStyler style = const PopoverStyler.create(),
@@ -150,4 +145,101 @@ AlignmentGeometry _origin(OverlaySide side, OverlayAlignment alignment) {
     .left => Alignment(1, cross),
     .right => Alignment(-1, cross),
   };
+}
+
+/// Where a Fortal popover sits by default: below its trigger and aligned to
+/// its start, 6px away, and 10px clear of the viewport edges.
+const uiPopoverPositioning = OverlayPositionConfig(
+  sideOffset: 6,
+  collisionPadding: EdgeInsets.all(10),
+);
+
+/// A [RemixPopover] in [uiPopoverStyle], placed by
+/// [uiPopoverPositioning] unless [positioning] says otherwise.
+class UiPopover extends StatelessWidget {
+  const UiPopover({
+    super.key,
+    this.size = .size2,
+    this.style = const PopoverStyler.create(),
+    required this.popoverChild,
+    required this.child,
+    this.positioning = uiPopoverPositioning,
+    this.consumeOutsideTaps = true,
+    this.useRootOverlay = false,
+    this.openOnTap = true,
+    this.triggerFocusNode,
+    this.initialFocusNode,
+    this.constrainToAvailableSpace = false,
+    this.avoidViewInsets = false,
+    this.onOpen,
+    this.onClose,
+    this.onOpenRequested,
+    this.onCloseRequested,
+    this.controller,
+    this.semanticLabel,
+    this.excludeSemantics = false,
+  });
+
+  final UiPopoverSize size;
+
+  final PopoverStyler style;
+
+  final Widget popoverChild;
+
+  final Widget child;
+
+  /// Where the panel sits. Defaults to [uiPopoverPositioning].
+  final OverlayPositionConfig positioning;
+
+  final bool consumeOutsideTaps;
+
+  final bool useRootOverlay;
+
+  final bool openOnTap;
+
+  final FocusNode? triggerFocusNode;
+
+  final FocusNode? initialFocusNode;
+
+  final bool constrainToAvailableSpace;
+
+  final bool avoidViewInsets;
+
+  final VoidCallback? onOpen;
+
+  final VoidCallback? onClose;
+
+  final RawMenuAnchorOpenRequestedCallback? onOpenRequested;
+
+  final RawMenuAnchorCloseRequestedCallback? onCloseRequested;
+
+  final MenuController? controller;
+
+  final String? semanticLabel;
+
+  final bool excludeSemantics;
+
+  @override
+  Widget build(BuildContext _) {
+    return RemixPopover(
+      style: uiPopoverStyle(size: size, style: style),
+      popoverChild: popoverChild,
+      positioning: positioning,
+      consumeOutsideTaps: consumeOutsideTaps,
+      useRootOverlay: useRootOverlay,
+      openOnTap: openOnTap,
+      triggerFocusNode: triggerFocusNode,
+      initialFocusNode: initialFocusNode,
+      constrainToAvailableSpace: constrainToAvailableSpace,
+      avoidViewInsets: avoidViewInsets,
+      onOpen: onOpen,
+      onClose: onClose,
+      onOpenRequested: onOpenRequested,
+      onCloseRequested: onCloseRequested,
+      controller: controller,
+      semanticLabel: semanticLabel,
+      excludeSemantics: excludeSemantics,
+      child: child,
+    );
+  }
 }
