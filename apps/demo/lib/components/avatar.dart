@@ -9,10 +9,9 @@ final _key = GlobalKey();
 
 @widgetbook.UseCase(name: 'Avatar Component', type: RemixAvatar)
 Widget buildAvatarUseCase(BuildContext context) {
-  final imageUrl = context.knobs.string(
-    label: 'Image URL',
-    initialValue: 'https://i.pravatar.cc/150?img=48',
-  );
+  // Empty by default: the web build cannot load a photo from a host that
+  // sends no CORS headers, and the story then logs an error on every load.
+  final imageUrl = context.knobs.string(label: 'Image URL', initialValue: '');
 
   return KeyedSubtree(
     key: _key,

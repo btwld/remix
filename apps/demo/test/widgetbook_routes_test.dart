@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:demo/main.dart';
 import 'package:demo/main.directories.g.dart';
 import 'package:flutter/material.dart';
@@ -23,7 +21,6 @@ void main() {
       // Catalog stories intentionally show all enum combinations at once.
       tester.view.physicalSize = const Size(4000, 3000);
       addTearDown(tester.view.reset);
-      if (path.contains('avatar')) await _seedAvatarImage(tester);
 
       await tester.pumpWidget(
         Widgetbook(
@@ -32,7 +29,7 @@ void main() {
             queryParameters: {'path': path, 'preview': ''},
           ).toString(),
           addons: [FortalThemeAddon()],
-          appBuilder: (context, child) => child,
+          appBuilder: storyHost,
           directories: directories,
         ),
       );
@@ -47,18 +44,4 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
-}
-
-Future<void> _seedAvatarImage(WidgetTester tester) async {
-  // Keep the default story's image knob while making the smoke test offline.
-  final recorder = ui.PictureRecorder();
-  Canvas(recorder).drawRect(const Rect.fromLTWH(0, 0, 1, 1), Paint());
-  final picture = recorder.endRecording();
-  final image = await tester.runAsync(() => picture.toImage(1, 1));
-  picture.dispose();
-  PaintingBinding.instance.imageCache.putIfAbsent(
-    const NetworkImage('https://i.pravatar.cc/150?img=48'),
-    () => OneFrameImageStreamCompleter(Future.value(ImageInfo(image: image!))),
-  );
-  addTearDown(PaintingBinding.instance.imageCache.clear);
 }
