@@ -17,7 +17,7 @@
     "codeSha256": "708093241ff21190e4f5257ce0f7bc02201cfe6f9b6a1e837d7d89e307d993a1",
     "reason": "API signature for NakedButton; copied from the active declaration. It describes the API and has no implementation body.",
     "source": "packages/naked_ui/lib/src/naked_button.dart",
-    "sourceSha256": "1e77b9dffab0396cb527d35f859970ac28b1e39a0938b3d3ce408dcdb90a64f4",
+    "sourceSha256": "2081e8f32aaeef4419dc4b977f2a39ec019cdcdf58d202957e9ffc5d0d137642",
     "symbol": "NakedButton"
   },
   "widget/checkbox.mdx#1": {
