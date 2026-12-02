@@ -306,7 +306,7 @@ for controls, semantics, and composition guidance.
 ### Display Components
 - **FortalAvatar**, **FortalBadge**, **FortalCard**, **FortalDataList**
 - **FortalDataTable**, **FortalDivider**, **FortalProgress**
-- **FortalSkeleton**, **FortalSpinner**, **FortalStepper**
+- **FortalSkeleton**, **FortalSpinner**, **FortalEmptyState**, **FortalStepper**
 - **FortalLineChart**, **FortalBarChart**, **FortalPieChart**
 
 ### Layout & Navigation

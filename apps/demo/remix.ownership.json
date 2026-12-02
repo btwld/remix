@@ -25,6 +25,8 @@
     "lib/ui/components/copy_button.dart": "btwld/remix/registry#fortal/copy_button",
     "lib/ui/components/date_picker.dart": "btwld/remix/registry#fortal/date_picker",
     "lib/ui/components/date_range_picker.dart": "btwld/remix/registry#fortal/date_range_picker",
+    "lib/ui/components/empty_state.dart": "btwld/remix/registry#fortal/empty_state",
+    "lib/ui/components/heading.dart": "btwld/remix/registry#fortal/heading",
     "lib/ui/components/icon_button.dart": "btwld/remix/registry#fortal/icon_button",
     "lib/ui/components/icon_button.g.dart": "btwld/remix/registry#fortal/icon_button",
     "lib/ui/components/menu.dart": "btwld/remix/registry#fortal/menu",
