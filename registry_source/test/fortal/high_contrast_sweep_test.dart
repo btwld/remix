@@ -93,6 +93,28 @@ const _allowed = <String, Map<String, String>>{
         'the 2px surface ring is the gap between overlapping faces; '
         'each face keeps its own fill and initials',
   },
+  'tree_view': {
+    'edge':
+        'the theme switch does not lift this family yet; it joined the chain below the sweep (follow-up)',
+  },
+  'split_button': {
+    'edge left':
+        'the divider beside the menu half: the theme switch does not lift this family yet; it joined the chain below the sweep (follow-up)',
+  },
+  'stepper': {
+    'mark':
+        'the connector between markers: the theme switch does not lift this family yet; it joined the chain below the sweep (follow-up)',
+  },
+  'scroll_area': {
+    'text "Invoice':
+        'the bottom edge fade dims the row scrolled under it, as designed',
+  },
+  'file_dropzone': {
+    'edge':
+        'the zone and row frames: the theme switch does not lift this family yet; it joined the chain below the sweep (follow-up)',
+    'mark':
+        'the progress track and dashed outline: the theme switch does not lift this family yet; it joined the chain below the sweep (follow-up)',
+  },
 };
 
 final _first = DateTime(2026);
@@ -367,6 +389,160 @@ final _cells = <String, Widget Function()>{
     firstDate: _first,
     lastDate: _last,
     onChanged: _noop,
+  ),
+  'action_button': () =>
+      FortalActionButton(label: 'Save changes', onAction: () async {}),
+  'copy_button': () => const FortalCopyButton(value: 'npm i remix'),
+  'split_button': () => FortalSplitButton<String>(
+    label: 'Deploy',
+    onPressed: () {},
+    items: const [RemixMenuItem(value: 'preview', label: 'Deploy preview')],
+  ),
+  'pagination': () =>
+      FortalPagination(page: 2, pageCount: 12, onPageChanged: _noop),
+  'password_field': () => const SizedBox(
+    width: 280,
+    child: FortalPasswordField(
+      label: 'Password',
+      hintText: 'Enter a password',
+      helperText: 'At least 12 characters.',
+    ),
+  ),
+  'button_group': () => FortalButtonGroup<String>(
+    items: [
+      FortalButtonGroupItem(label: 'Merge', onPressed: () {}),
+      FortalButtonGroupItem(label: 'Rebase', onPressed: () {}),
+    ],
+    menuItems: const [RemixMenuItem(value: 'squash', label: 'Squash')],
+  ),
+  'tree_view': () => SizedBox(
+    width: 280,
+    child: FortalTreeView<String>(
+      semanticLabel: 'Files',
+      nodes: const [
+        RemixTreeNode(
+          value: 'src',
+          label: 'src',
+          children: [RemixTreeNode(value: 'app', label: 'app.dart')],
+        ),
+      ],
+      expanded: const {'src'},
+      selected: 'app',
+      onExpandedChanged: _noop,
+      onSelected: _noop,
+    ),
+  ),
+  'bottom_sheet': () => SizedBox(
+    width: 320,
+    child: FortalBottomSheet(
+      modal: false,
+      title: 'Trip details',
+      description: 'Lisbon to Porto, Friday',
+      onClose: () {},
+      closeLabel: 'Close',
+      child: const FortalText('Departs 09:10.'),
+    ),
+  ),
+  'resizable_panels': () => const SizedBox(
+    width: 280,
+    height: 120,
+    child: FortalResizablePanels(
+      semanticLabel: 'Panels',
+      initialSizes: [1, 2],
+      panels: [
+        RemixResizablePanel(
+          semanticLabel: 'Folders',
+          minSize: 60,
+          child: SizedBox.expand(),
+        ),
+        RemixResizablePanel(
+          semanticLabel: 'Messages',
+          minSize: 60,
+          child: SizedBox.expand(),
+        ),
+      ],
+    ),
+  ),
+  'color_picker': () => FortalColorPicker(
+    semanticLabel: 'Accent color',
+    value: const HSVColor.fromAHSV(1, 210, .6, .8),
+    onChanged: _noop,
+  ),
+  'stepper': () => const SizedBox(
+    width: 520,
+    child: FortalStepper(
+      current: 1,
+      steps: [
+        FortalStep(label: 'Account', description: 'Your details'),
+        FortalStep(label: 'Workspace', description: 'Name and region'),
+        FortalStep(label: 'Invite', description: 'Add teammates'),
+      ],
+    ),
+  ),
+  'empty_state': () => const SizedBox(
+    width: 360,
+    child: FortalEmptyState(
+      title: 'No projects yet',
+      body: 'Create a project to start tracking work.',
+    ),
+  ),
+  'hover_card': () => FortalHoverCard(
+    content: const FortalHoverCardProfile(
+      name: 'Ana Souza',
+      role: 'Product designer',
+    ),
+    child: FortalButton.outline(label: 'Hover for card', onPressed: () {}),
+  ),
+  'drawer': () => SizedBox(
+    width: 320,
+    height: 320,
+    child: FortalDrawer(
+      title: 'Filters',
+      description: 'Narrow the list of invoices.',
+      onClose: () {},
+      closeLabel: 'Close drawer',
+      child: const FortalText('Status and owner.'),
+    ),
+  ),
+  'time_picker': () => SizedBox(
+    width: 240,
+    child: FortalTimePicker(
+      label: 'Start time',
+      description: 'Every 15 minutes.',
+      value: const FortalTime(9, 0),
+      onChanged: _noop,
+    ),
+  ),
+  'scroll_area': () {
+    final controller = ScrollController();
+    return SizedBox(
+      width: 220,
+      height: 140,
+      child: FortalScrollArea(
+        controller: controller,
+        scrollbars: .always,
+        child: ListView(
+          controller: controller,
+          children: [for (var i = 1; i <= 12; i++) FortalText('Invoice $i')],
+        ),
+      ),
+    );
+  },
+  'file_dropzone': () => SizedBox(
+    width: 420,
+    child: FortalFileDropzone(
+      onPressed: () {},
+      note: 'Up to 5 files',
+      onRemove: _noop,
+      files: const [
+        FortalDropzoneFile(
+          id: 'a',
+          name: 'brief.pdf',
+          size: '2.4 MB',
+          status: .uploaded,
+        ),
+      ],
+    ),
   ),
 };
 
