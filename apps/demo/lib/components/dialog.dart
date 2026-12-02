@@ -51,7 +51,7 @@ Widget buildAlertDialogUseCase(BuildContext context) {
       child: FortalButton(
         label: 'Delete project',
         onPressed: () {
-          showRemixAlertDialog<void>(
+          showFortalAlertDialog<void>(
             context: context,
             semanticLabel: 'Delete project confirmation',
             builder: (context) => Center(
