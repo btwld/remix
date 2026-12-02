@@ -93,28 +93,6 @@ const _allowed = <String, Map<String, String>>{
         'the 2px surface ring is the gap between overlapping faces; '
         'each face keeps its own fill and initials',
   },
-  'tree_view': {
-    'edge':
-        'the theme switch does not lift this family yet; it joined the chain below the sweep (follow-up)',
-  },
-  'split_button': {
-    'edge left':
-        'the divider beside the menu half: the theme switch does not lift this family yet; it joined the chain below the sweep (follow-up)',
-  },
-  'stepper': {
-    'mark':
-        'the connector between markers: the theme switch does not lift this family yet; it joined the chain below the sweep (follow-up)',
-  },
-  'scroll_area': {
-    'text "Invoice':
-        'the bottom edge fade dims the row scrolled under it, as designed',
-  },
-  'file_dropzone': {
-    'edge':
-        'the zone and row frames: the theme switch does not lift this family yet; it joined the chain below the sweep (follow-up)',
-    'mark':
-        'the progress track and dashed outline: the theme switch does not lift this family yet; it joined the chain below the sweep (follow-up)',
-  },
 };
 
 final _first = DateTime(2026);

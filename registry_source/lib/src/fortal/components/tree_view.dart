@@ -37,15 +37,23 @@ const _stagger = Duration(milliseconds: 35);
 /// closing one shrinks them as they fade and slide 4px out over 100ms. The
 /// chevron turns on a shorter spring.
 ///
-/// [highContrast], or the theme's switch, moves the frame edge to `gray8`,
-/// the guides to `gray10`, and outlines the selection fill in `gray10`.
+/// [highContrast], or the theme's switch, moves the frame edge and the
+/// guides to `gray10`, and outlines the selection fill in `gray10`.
 @MixWidget(target: RemixTreeView.new)
 TreeViewStyler fortalTreeViewStyle({
   bool highContrast = false,
   TreeViewStyler style = const TreeViewStyler.create(),
 }) {
-  final edge = highContrast ? FortalTokens.gray8() : _frameEdge();
-  final outline = highContrast ? FortalTokens.gray10() : _selectionOutline();
+  final edge = fortalContrastLift(
+    FortalTokens.gray7,
+    FortalTokens.gray10,
+    force: highContrast,
+  )();
+  final outline = fortalContrastLift(
+    FortalTokens.gray3,
+    FortalTokens.gray10,
+    force: highContrast,
+  )();
 
   return TreeViewStyler()
       .padding(
@@ -95,7 +103,11 @@ TreeViewStyler fortalTreeViewStyle({
 
 /// The style every row of [fortalTreeViewStyle] resolves in its own state.
 TreeViewItemStyler fortalTreeViewItemStyle({bool highContrast = false}) {
-  final guide = highContrast ? FortalTokens.gray10() : _guideColor();
+  final guide = fortalContrastLift(
+    FortalTokens.gray7,
+    FortalTokens.gray10,
+    force: highContrast,
+  )();
 
   return TreeViewItemStyler()
       .container(
@@ -173,23 +185,3 @@ TreeViewItemStyler fortalTreeViewItemStyle({bool highContrast = false}) {
       );
 }
 
-bool _themeHighContrast(BuildContext context) =>
-    FortalTheme.maybeOf(context)?.highContrast ?? false;
-
-final _frameEdge = ContextToken<Color>(
-  (context) => _themeHighContrast(context)
-      ? FortalTokens.gray8.resolve(context)
-      : FortalTokens.gray7.resolve(context),
-);
-
-final _guideColor = ContextToken<Color>(
-  (context) => _themeHighContrast(context)
-      ? FortalTokens.gray10.resolve(context)
-      : FortalTokens.gray7.resolve(context),
-);
-
-final _selectionOutline = ContextToken<Color>(
-  (context) => _themeHighContrast(context)
-      ? FortalTokens.gray10.resolve(context)
-      : FortalTokens.gray3.resolve(context),
-);
