@@ -84,7 +84,9 @@ class UiDatePicker extends StatelessWidget {
   /// Visible trigger text without a selected date.
   final String placeholder;
 
-  /// Visible trigger date text. Defaults to [RemixCalendarLabels.fullDate].
+  /// Visible trigger and footer date text. With the English
+  /// [calendarLabels] it defaults to the short form "Mar 12, 2026"; with
+  /// localized month names, to [RemixCalendarLabels.fullDate].
   ///
   /// It only changes what is painted: the accessible value always uses the
   /// complete [RemixCalendarLabels.fullDate], so compact formats such as
@@ -134,7 +136,7 @@ class UiDatePicker extends StatelessWidget {
     semanticLabel: semanticLabel,
     placeholder: placeholder,
     calendarLabels: calendarLabels,
-    formatDate: formatDate,
+    formatDate: formatDate ?? _shortDate(calendarLabels),
     focusNode: focusNode,
     autofocus: autofocus,
     positioning: positioning,
@@ -151,7 +153,11 @@ class UiDatePicker extends StatelessWidget {
       ),
     ),
     footerBuilder: (context, value) => uiCalendarFooter(
-      value == null ? calendarLabels.noDate : calendarLabels.fullDate(value),
+      value == null
+          ? calendarLabels.noDate
+          : (formatDate ??
+                _shortDate(calendarLabels) ??
+                calendarLabels.fullDate)(value),
     ),
     closeDelay: const Duration(milliseconds: 300),
     placeholderStyle: ButtonStyler().label(TextStyler().color(uiMutedInk())),
@@ -170,6 +176,15 @@ class UiDatePicker extends StatelessWidget {
       style: uiCalendarGeometry(context, width: 288).merge(calendarStyle),
     ),
   );
+}
+
+/// Fortal's short English date. Null when [labels] carry localized month
+/// names: the order and abbreviation below are English.
+String Function(DateTime)? _shortDate(RemixCalendarLabels labels) {
+  if (labels.month != const RemixCalendarLabels().month) return null;
+
+  return (date) =>
+      '${labels.month(date.month).substring(0, 3)} ${date.day}, ${date.year}';
 }
 
 /// The trigger: a 40px field with the control corner, a 1px gray 7 frame

@@ -254,11 +254,8 @@ void _pickerTests() {
 
       await t.tap(find.byType(RemixButton));
       await t.pumpAndSettle();
-      final labels = const RemixCalendarLabels();
       expect(
-        find.text(
-          range ? 'Nov 10 – 13, 2026' : labels.fullDate(DateTime(2026, 11, 12)),
-        ),
+        find.text(range ? 'Nov 10 – 13, 2026' : 'Nov 12, 2026'),
         findsWidgets,
       );
     });
@@ -309,6 +306,49 @@ void _pickerTests() {
       ),
     );
     expect(find.text('10.3.2026 – 18.3.2026'), findsOneWidget);
+  });
+
+  testWidgets('date trigger and footer read the short date; the accessible '
+      'value stays complete', (t) async {
+    final semantics = t.ensureSemantics();
+    await t.pumpRemixApp(
+      Center(
+        child: FortalDatePicker(
+          value: DateTime(2026, 3, 12),
+          firstDate: DateTime(2025),
+          lastDate: DateTime(2028),
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    expect(find.text('Mar 12, 2026'), findsOneWidget);
+    expect(
+      t.getSemantics(find.byType(RemixButton)).value,
+      'Thursday, March 12, 2026',
+    );
+
+    await t.tap(find.byType(RemixButton));
+    await t.pumpAndSettle();
+    expect(find.text('Mar 12, 2026'), findsNWidgets(2));
+    semantics.dispose();
+  });
+
+  testWidgets('localized month names keep the full date', (t) async {
+    await t.pumpRemixApp(
+      Center(
+        child: FortalDatePicker(
+          value: DateTime(2026, 3, 12),
+          firstDate: DateTime(2025),
+          lastDate: DateTime(2028),
+          calendarLabels: RemixCalendarLabels(
+            month: (m) => 'M$m',
+            fullDate: (d) => '${d.day}.${d.month}.${d.year}',
+          ),
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    expect(find.text('12.3.2026'), findsOneWidget);
   });
 
   testWidgets('range trigger placeholder hugs "Select dates"', (t) async {
