@@ -37,6 +37,8 @@ void main() {
     expect(spec.label.spec.style!.color, page);
     expect(contrastRatio(page, ink), greaterThanOrEqualTo(4.5));
     expect(spec.waitDuration, const Duration(milliseconds: 250));
+    // No grace after the pointer leaves: the fade starts at once.
+    expect(spec.dismissDuration, Duration.zero);
     expect(
       spec.positioning,
       const OverlayPositionConfig(
