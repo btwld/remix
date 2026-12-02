@@ -58,6 +58,8 @@ Fortal's `hover_card` is a read-only card that opens when the pointer rests
 on its trigger, with a person preview layout.
 Fortal's `drawer` is a modal panel that slides in from one screen edge,
 with the dialog's header, a close button and a scrolling body.
+Fortal's `time_picker` is a labelled field that picks a time of day from a
+list, over the Fortal select.
 Vanilla also provides `range_slider`, which installs
 `slider` and generates a two-bound `<Prefix>RangeSlider`. The `data_table` item
 uses `checkbox`, `icon_button`, and `select` for its controls; `toast` uses `button` and `icon_button` for its

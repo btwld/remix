@@ -2674,6 +2674,38 @@
       "tests": [
         "test/fortal/drawer_test.dart"
       ]
+    },
+    {
+      "id": "time_picker",
+      "fortalType": "FortalTimePicker",
+      "enums": {},
+      "defaults": {
+        "placeholder": "Select a time",
+        "minuteStep": 15,
+        "format": "twelveHour",
+        "menuMaxHeight": 250,
+        "menuGap": 6
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius",
+        "highContrast"
+      ],
+      "states": [
+        "value",
+        "placeholder",
+        "twentyFourHour",
+        "hover",
+        "focusVisible",
+        "open",
+        "highlighted",
+        "selected",
+        "disabled",
+        "highContrast"
+      ],
+      "tests": [
+        "test/fortal/time_picker_test.dart"
+      ]
     }
   ],
   "visualGate": "apps/demo/test/polish_board_golden_test.dart"

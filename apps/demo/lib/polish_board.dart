@@ -334,6 +334,7 @@ final _families = <_Family>[
   (id: 'empty_state', group: 'Feedback', build: _emptyStateMatrix),
   (id: 'hover_card', group: 'Layers', build: _hoverCardMatrix),
   (id: 'drawer', group: 'Layers', build: _drawerMatrix),
+  (id: 'time_picker', group: 'Inputs', build: _timePickerMatrix),
   (id: 'app_bar', group: 'Layout', build: _appBarMatrix),
   (id: 'sidebar', group: 'Layout', build: _sidebarMatrix),
   (id: 'tree_view', group: 'Layout', build: _treeViewMatrix),
@@ -674,6 +675,21 @@ Widget _drawerMatrix(BuildContext context) => CatalogMatrix(
         ),
       ),
     ),
+  ),
+);
+
+Widget _timePickerMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['12h', '24h'],
+  rows: noRowAxis,
+  cellWidth: 240,
+  cell: (row, column) => FortalTimePicker(
+    label: 'Start time',
+    description: 'Every 15 minutes.',
+    value: const FortalTime(9, 0),
+    format: column == '24h'
+        ? FortalTimeFormat.twentyFourHour
+        : FortalTimeFormat.twelveHour,
+    onChanged: (_) {},
   ),
 );
 

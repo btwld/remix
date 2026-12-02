@@ -85,6 +85,7 @@ export 'src/fortal/components/switch.dart';
 export 'src/fortal/components/tabs.dart';
 export 'src/fortal/components/text.dart';
 export 'src/fortal/components/text_field.dart';
+export 'src/fortal/components/time_picker.dart';
 export 'src/fortal/components/toast.dart';
 export 'src/fortal/components/toggle.dart';
 export 'src/fortal/components/toggle_group.dart';
