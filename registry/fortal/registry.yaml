@@ -642,6 +642,20 @@ items:
     exports:
       - components/empty_state.dart
 
+  file_dropzone:
+    registryDependencies:
+      - theme
+      - motion
+      - button
+      - icon_button
+      - progress
+      - typography
+    files:
+      - source: templates/file_dropzone/file_dropzone.dart.tmpl
+        target: "@ui/components/file_dropzone.dart"
+    exports:
+      - components/file_dropzone.dart
+
   heading:
     registryDependencies:
       - theme

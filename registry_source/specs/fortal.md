@@ -1034,6 +1034,57 @@ the fades off. Horizontal fades follow the reading direction.
 Under the theme's high contrast the bars are gray 10, and gray 11 over the
 track. `semanticLabel` names the area as a region.
 
+## File dropzone
+
+`FortalFileDropzone` draws a file drop target and its file list; the app owns
+the files. Flutter has no file drop or file picker, so the app opens its
+picker in `onPressed`, sets `dragging` (and optionally `dragPosition`) from
+its drop plugin, and lists `FortalDropzoneFile` rows (`name`, the formatted
+`size`, `status` none, uploading, uploaded or failed, `progress` 0 to 1,
+`error`, `retryable`). `onRetry` and `onRemove` report the row's button.
+
+The zone is one `RemixButton` named by `label` and described by
+`description` and `note`, in a 24px-cornered surface (gray 2) with a 1px
+gray-8 dashed edge half a pixel in: 3.5px dashes in 7px periods, the count
+fitted to the perimeter (at least 8). Three 36 x 44 sheets (a 7px corner,
+1px gray-7 border, the raised surface, two faint lines and a 14px up
+arrow) sit 10px under the 26px top padding, over the 13px medium `label`
+(gray 12), the 13px `description` (gray 11) 6px below and the 12px `note`
+(gray 10) 6px below that; 34px pads the bottom and 18px the sides. Under the
+pointer the fill is gray 3, the edge gray 10 and the sheets fan from
+-10/10 degrees to -15/15. While `dragging` the fill takes 2.5% of the
+accent, the edge 40% of it and closes into a solid line over 200ms, the
+sheets spread to -22/22 degrees and lift, the label swaps to `dropLabel`,
+and the zone breathes to 1.012 every 2.2s. A `dragPosition` adds a 260px
+wash of the accent at 6% and a 180px light on a 1.5px ring at the edge.
+`compact` folds the sheets and note on the smooth spring, pads 16px top and
+bottom, and steps the corner to 20px. Keyboard focus draws the Fortal focus
+ring around the zone.
+
+A new `error` opens 12px under the zone in 13px error-9 text after a 14px
+warning glyph, is announced, and shakes the zone 7px side to side over
+420ms.
+
+Rows sit 4px under the zone (or inside it, 12px in) with 8px between them:
+a 58px box with a 1px gray-7 border, a 14px corner, 8px padding (9px at
+the start), a 20px file glyph in a 40px box, the 13px medium name and a
+12px gray-10 meta line (size, a dot and the status). An upload shows
+`Uploading NN%` over a 4px accent bar on a gray-7 track, both driven by one
+smooth spring; a finished upload reads `Uploaded` with a drawn success
+check once the bar is full, and the bar folds away; a failure shows its
+reason in error 9, tints the border 26% toward error 9, shakes, and offers
+a 30px pill Retry when `onRetry` is set and the file is retryable. Remove
+is a ghost icon button. New rows open from nothing, rising 22px from 0.94
+out of a 4px blur, 56ms apart; removed rows leave the semantics tree at
+once and fold away. Under 440px Retry keeps only its icon; under 300px the
+glyph steps aside. Each status change is announced once: a file added, removed,
+uploaded or failed, and a new error. Removing the row that holds keyboard
+focus moves focus to the nearest row that stays, or to the zone.
+
+Under the theme's high contrast the edge is gray 10 (accent 11 while
+dragging) and muted text gray 11. Under reduced motion changes fade or
+jump, and nothing breathes or shakes.
+
 ## Surface
 
 Surface promotes the dashboard's emphasis surfaces into the registry. The card

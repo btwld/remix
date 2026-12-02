@@ -31,6 +31,7 @@ export 'components/disclosure.dart';
 export 'components/divider.dart';
 export 'components/drawer.dart';
 export 'components/empty_state.dart';
+export 'components/file_dropzone.dart';
 export 'components/heading.dart';
 export 'components/hover_card.dart';
 export 'components/icon_button.dart';

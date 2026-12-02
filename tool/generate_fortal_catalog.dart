@@ -156,6 +156,7 @@ const _unpagedFamilies = {
   'drawer': 'Overlays',
   'time_picker': 'Actions and inputs',
   'scroll_area': 'Layout',
+  'file_dropzone': 'Actions and inputs',
   'surface': 'Layout',
   'bottom_sheet': 'Overlays',
 };

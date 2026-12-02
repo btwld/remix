@@ -52,6 +52,7 @@ export 'src/fortal/components/disclosure.dart';
 export 'src/fortal/components/divider.dart';
 export 'src/fortal/components/drawer.dart';
 export 'src/fortal/components/empty_state.dart';
+export 'src/fortal/components/file_dropzone.dart';
 export 'src/fortal/components/heading.dart';
 export 'src/fortal/components/hover_card.dart';
 export 'src/fortal/components/icon_button.dart';
