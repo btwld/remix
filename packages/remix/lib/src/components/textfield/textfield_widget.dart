@@ -657,28 +657,73 @@ String? _joinSemanticText(Iterable<String?> values) {
   return pieces.isEmpty ? null : pieces.join('\n');
 }
 
-/// Branded selection handles for the styled field, leaving menu ownership to
-/// [EditableText.contextMenuBuilder]. The raw Naked field stays handle-free.
+/// Selection handles for the styled field, in the Remix cursor color.
+///
+/// Handles follow the platform: a stem along the selected line with a dot on
+/// iOS, a teardrop under the line on Android and Fuchsia, and none on desktop,
+/// as in Flutter's own text fields. As on iOS, a collapsed selection keeps an
+/// invisible handle that still takes gestures.
+/// Menu ownership stays with [EditableText.contextMenuBuilder], and the raw
+/// Naked field stays handle-free.
 class _RemixTextSelectionControls extends TextSelectionControls
     with TextSelectionHandleControls {
   _RemixTextSelectionControls(this.color);
 
-  static const Size _handleSize = Size(24, 30);
+  // Teardrop handle diameter, as in Material.
+  static const double _teardropSize = 22;
+  // Dot radius and stem overlap of the stem handle, as in Cupertino.
+  static const double _dotRadius = 6;
+  static const double _dotOverlap = 1.5;
 
   final Color color;
 
-  double _anchorX(TextSelectionHandleType type) => switch (type) {
-    TextSelectionHandleType.left => _handleSize.width - 2,
-    TextSelectionHandleType.right => 2,
-    TextSelectionHandleType.collapsed => _handleSize.width / 2,
+  static _HandleShape get _shape => switch (defaultTargetPlatform) {
+    TargetPlatform.iOS => .stem,
+    TargetPlatform.android || TargetPlatform.fuchsia => .teardrop,
+    // Desktop fields have no touch handles. An invisible handle would sit
+    // over the caret and take the second click of a double-click.
+    TargetPlatform.macOS ||
+    TargetPlatform.linux ||
+    TargetPlatform.windows => .none,
   };
 
   @override
-  Size getHandleSize(double textLineHeight) => _handleSize;
+  Size getHandleSize(double textLineHeight) => switch (_shape) {
+    .stem => Size(
+      _dotRadius * 2,
+      textLineHeight + _dotRadius * 2 - _dotOverlap,
+    ),
+    .teardrop => const Size.square(_teardropSize),
+    .none => Size.zero,
+  };
 
   @override
-  Offset getHandleAnchor(TextSelectionHandleType type, double textLineHeight) =>
-      Offset(_anchorX(type), 0);
+  Offset getHandleAnchor(TextSelectionHandleType type, double textLineHeight) {
+    if (_shape == .none) return Offset.zero;
+    if (_shape == .stem) {
+      final size = getHandleSize(textLineHeight);
+
+      return switch (type) {
+        // Dot above the line; the stem ends at the bottom of the line.
+        TextSelectionHandleType.left => Offset(size.width / 2, size.height),
+        // Dot below the line; the stem starts at the top of the line.
+        TextSelectionHandleType.right => Offset(
+          size.width / 2,
+          size.height - 2 * _dotRadius + _dotOverlap,
+        ),
+        TextSelectionHandleType.collapsed => Offset(
+          size.width / 2,
+          textLineHeight + (size.height - textLineHeight) / 2,
+        ),
+      };
+    }
+
+    return switch (type) {
+      TextSelectionHandleType.left => const Offset(_teardropSize, 0),
+      TextSelectionHandleType.right => Offset.zero,
+      TextSelectionHandleType.collapsed => const Offset(_teardropSize / 2, -4),
+    };
+  }
 
   @override
   Widget buildHandle(
@@ -687,42 +732,103 @@ class _RemixTextSelectionControls extends TextSelectionControls
     double textLineHeight, [
     VoidCallback? onTap,
   ]) {
-    final anchorX = _anchorX(type);
-    final circleLeft = switch (type) {
-      TextSelectionHandleType.left => _handleSize.width - 18,
-      TextSelectionHandleType.right => 2.0,
-      TextSelectionHandleType.collapsed => (_handleSize.width - 16) / 2,
-    };
+    final shape = _shape;
+    if (shape == .none) return const SizedBox.shrink();
+    final size = getHandleSize(textLineHeight);
+    final stem = shape == .stem;
+    final Widget paint = type == TextSelectionHandleType.collapsed && stem
+        ? const SizedBox.expand()
+        : CustomPaint(
+            painter: stem
+                ? _StemHandlePainter(color)
+                : _TeardropHandlePainter(color),
+            size: size,
+          );
 
-    return SizedBox.fromSize(
+    Widget handle = SizedBox.fromSize(
       key: const ValueKey('remix-text-selection-handle'),
-      size: _handleSize,
-      child: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTap: onTap,
-        child: Stack(
-          children: [
-            Positioned(
-              left: anchorX - 1,
-              top: 0,
-              width: 2,
-              height: 20,
-              child: ColoredBox(color: color),
+      size: size,
+      // As in Cupertino, iOS handles ignore taps so a tap reaches the field.
+      child: stem
+          ? paint
+          : GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: onTap,
+              child: paint,
             ),
-            Positioned(
-              left: circleLeft,
-              top: 12,
-              width: 16,
-              height: 16,
-              child: DecoratedBox(
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
+
+    if (stem) {
+      // The right handle is the left handle turned upside down.
+      if (type == TextSelectionHandleType.right) {
+        handle = Transform.rotate(angle: math.pi, child: handle);
+      }
+
+      return handle;
+    }
+
+    // The teardrop points up-left; turn it to point at the selection.
+    return switch (type) {
+      TextSelectionHandleType.left => Transform.rotate(
+        angle: math.pi / 2,
+        child: handle,
+      ),
+      TextSelectionHandleType.right => handle,
+      TextSelectionHandleType.collapsed => Transform.rotate(
+        angle: math.pi / 4,
+        child: handle,
+      ),
+    };
   }
+}
+
+enum _HandleShape { stem, teardrop, none }
+
+/// A dot at the top with a 2 px stem down to the bottom edge.
+class _StemHandlePainter extends CustomPainter {
+  const _StemHandlePainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const r = _RemixTextSelectionControls._dotRadius;
+    final path = Path()
+      ..addOval(Rect.fromCircle(center: const Offset(r, r), radius: r))
+      ..addRect(
+        Rect.fromLTRB(
+          r - 1,
+          2 * r - _RemixTextSelectionControls._dotOverlap,
+          r + 1,
+          size.height,
+        ),
+      );
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_StemHandlePainter oldDelegate) =>
+      color != oldDelegate.color;
+}
+
+/// A circle with a square top-left quadrant, pointing up-left.
+class _TeardropHandlePainter extends CustomPainter {
+  const _TeardropHandlePainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = size.width / 2;
+    final path = Path()
+      ..addOval(Rect.fromCircle(center: Offset(radius, radius), radius: radius))
+      ..addRect(Rect.fromLTWH(0, 0, radius, radius));
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_TeardropHandlePainter oldDelegate) =>
+      color != oldDelegate.color;
 }
 
 /// Baseline style merged beneath the user-supplied style.

@@ -329,8 +329,11 @@ Optional. Whether to enable user interface affordances for changing the text sel
 
 #### `selectionControls` → `TextSelectionControls?`
 
-Optional. `RemixTextField` and `RemixTextArea` draw visible selection handles on
-touch platforms by default. Pass your own controls to replace those handles.
+Optional. By default, `RemixTextField` and `RemixTextArea` draw selection
+handles in the platform's shape: a stem with a dot on iOS, with an invisible
+caret handle, and a teardrop on Android. macOS, Windows, Linux and desktop
+browsers get no touch handles, as in Flutter's own text fields. Pass your own
+controls to replace those handles.
 The underlying `NakedTextField` is headless and draws no handles unless you
 provide controls. The context menu is configured separately through
 `contextMenuBuilder`; omitting it leaves the menu absent.

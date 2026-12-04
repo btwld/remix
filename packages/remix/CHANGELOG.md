@@ -1,3 +1,14 @@
+## Unreleased
+
+### Fixes
+
+- Text field selection handles take the platform shape: a stem along the
+  selected line with a dot on iOS, with no visible caret handle, and a
+  teardrop under the selection on Android. Desktop platforms, including
+  desktop browsers, draw no touch handles, as in Flutter's own text fields.
+  Before, every handle hung below the line with its dot to one side, and an
+  autofocused field on desktop showed a handle under the caret.
+
 ## 1.0.0-rc.7
 
 ### Fixes
