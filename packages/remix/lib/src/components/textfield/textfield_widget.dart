@@ -170,9 +170,8 @@ class RemixTextField extends StatelessWidget {
   /// Whether to enable user interface affordances for changing the text selection.
   final bool enableInteractiveSelection;
 
-  /// Replaces Remix's visible text selection handles when provided.
-  /// With the default handles, a context menu is supplied separately through
-  /// [contextMenuBuilder].
+  /// Replaces Remix's text selection handles when provided.
+  /// The context menu is configured separately through [contextMenuBuilder].
   final TextSelectionControls? selectionControls;
 
   /// Called when the text field is tapped.
@@ -212,12 +211,17 @@ class RemixTextField extends StatelessWidget {
   final bool enableIMEPersonalizedLearning;
 
   /// A context menu builder for the text field.
+  ///
+  /// When null, Remix shows its own Cut, Copy, Paste and Select All menu.
   final EditableTextContextMenuBuilder? contextMenuBuilder;
 
   /// Configuration for spell checking.
   final SpellCheckConfiguration? spellCheckConfiguration;
 
   /// Configuration for text magnification.
+  ///
+  /// When null, Remix shows a framed lens on iOS and Android, in the platform's
+  /// shape, and no magnifier on desktop.
   final TextMagnifierConfiguration? magnifierConfiguration;
 
   /// Whether this text field can request focus.
@@ -399,6 +403,15 @@ class _RemixTextFieldBodyState extends State<_RemixTextFieldBody> {
         ? null
         : joinedSemanticHint;
 
+    // Handles, the iOS magnifier frame and the caret share this color.
+    final selectionAccent =
+        spec.cursorColor ??
+        DefaultSelectionStyle.of(context).cursorColor ??
+        switch (defaultTargetPlatform) {
+          TargetPlatform.iOS || TargetPlatform.macOS => const Color(0xFF007AFF),
+          _ => const Color(0xFF2196F3),
+        };
+
     final nakedTextField = NakedTextField(
       key: _nakedTextFieldKey,
       groupId: config.groupId,
@@ -443,16 +456,7 @@ class _RemixTextFieldBodyState extends State<_RemixTextFieldBody> {
       dragStartBehavior: config.dragStartBehavior,
       enableInteractiveSelection: config.enableInteractiveSelection,
       selectionControls:
-          config.selectionControls ??
-          _selectionControlsFor(
-            spec.cursorColor ??
-                DefaultSelectionStyle.of(context).cursorColor ??
-                switch (defaultTargetPlatform) {
-                  TargetPlatform.iOS ||
-                  TargetPlatform.macOS => const Color(0xFF007AFF),
-                  _ => const Color(0xFF2196F3),
-                },
-          ),
+          config.selectionControls ?? _selectionControlsFor(selectionAccent),
       onTap: config.onTap,
       onTapAlwaysCalled: config.onTapAlwaysCalled,
       onTapOutside: config.onTapOutside,
@@ -465,10 +469,13 @@ class _RemixTextFieldBodyState extends State<_RemixTextFieldBody> {
       onTapUpOutside: config.onPressUpOutside,
       stylusHandwritingEnabled: config.stylusHandwritingEnabled,
       enableIMEPersonalizedLearning: config.enableIMEPersonalizedLearning,
-      contextMenuBuilder: config.contextMenuBuilder,
+      contextMenuBuilder:
+          config.contextMenuBuilder ?? _remixTextFieldContextMenu,
       canRequestFocus: config.canRequestFocus,
       spellCheckConfiguration: config.spellCheckConfiguration,
-      magnifierConfiguration: config.magnifierConfiguration,
+      magnifierConfiguration:
+          config.magnifierConfiguration ??
+          _remixMagnifierConfiguration(selectionAccent),
       onFocusChange: (value) => _styleController.update(.focused, value),
       onPressChange: acceptsPointerEvents
           ? (bool pressed) => _updatePressSource(.editable, pressed)

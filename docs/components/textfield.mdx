@@ -336,13 +336,12 @@ browsers get no touch handles, as in Flutter's own text fields. Pass your own
 controls to replace those handles.
 The underlying `NakedTextField` is headless and draws no handles unless you
 provide controls. The context menu is configured separately through
-`contextMenuBuilder`; omitting it leaves the menu absent.
+`contextMenuBuilder`.
 
 Before the text-selection update, `NakedTextField` supplied Material or
 Cupertino handles. It now supplies no visible handles by default, while styled
 Remix fields supply Remix handles. Apps that used the raw field and need the
-previous native appearance should provide `selectionControls`. The absence of
-a default context menu predates this change.
+previous native appearance should provide `selectionControls`.
 
 #### `onTap` → `GestureTapCallback?`
 
@@ -394,8 +393,12 @@ Optional. Whether to enable that the IME update personalized data.
 
 #### `contextMenuBuilder` → `EditableTextContextMenuBuilder?`
 
-Optional. A context menu builder for the text field. The field does not supply
-a default cut/copy/paste menu; provide a builder if your design needs one.
+Optional. A context menu builder for the text field. When omitted, Remix
+shows its own menu with the edits the field allows: Cut, Copy, Paste and
+Select All. Touch platforms show a row above the selection, and desktop
+platforms show a column at the pointer. System actions such as Look Up,
+Search Web and Share are left out; provide a builder to offer them or to match
+your design. The raw `NakedTextField` has no default menu.
 
 #### `spellCheckConfiguration` → `SpellCheckConfiguration?`
 
@@ -403,9 +406,11 @@ Optional. Configuration for spell checking.
 
 #### `magnifierConfiguration` → `TextMagnifierConfiguration?`
 
-Optional. Configuration for text magnification. Android and iOS use the neutral
-`NakedTextMagnifier` lens by default; desktop platforms disable it. Pass a
-custom configuration for a branded or platform-specific lens.
+Optional. Configuration for text magnification. By default, iOS shows a pill
+outlined in the cursor color that does not zoom, and Android shows a rounded
+lens with a soft shadow that zooms 1.25x. Desktop platforms show no lens. Pass
+a custom configuration for a branded lens. The raw `NakedTextField` uses the
+unframed `NakedTextMagnifier` lens.
 
 If you use `CupertinoDynamicColor` for a cursor or for ambient cursor and
 selection colors in `DefaultSelectionStyle`, resolve each color with

@@ -1,5 +1,12 @@
 ## Unreleased
 
+### Features
+
+- Styled text fields show a Cut, Copy, Paste and Select All menu by default,
+  and a framed touch magnifier: an outlined pill on iOS and a shadowed lens on
+  Android. Pass `contextMenuBuilder` or `magnifierConfiguration` to replace
+  them.
+
 ### Fixes
 
 - Text field selection handles take the platform shape: a stem along the
