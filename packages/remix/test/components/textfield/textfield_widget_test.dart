@@ -94,22 +94,58 @@ void main() {
           );
 
           final editable = find.byType(EditableText);
-          final handles = find.byKey(
-            const ValueKey('remix-text-selection-handle'),
-          );
-
           await tester.longPressAt(
             tester.getTopLeft(editable) + const Offset(24, 8),
           );
           await tester.pumpAndSettle();
-          expect(handles, findsNWidgets(2));
+
+          final rects =
+              find
+                  .byKey(const ValueKey('remix-text-selection-handle'))
+                  .evaluate()
+                  .map((e) => tester.getRect(find.byWidget(e.widget)))
+                  .toList()
+                ..sort((a, b) => a.left.compareTo(b.left));
+          expect(rects, hasLength(2));
           final line = tester.getRect(editable);
-          for (final handle in handles.evaluate()) {
-            final rect = tester.getRect(find.byWidget(handle.widget));
-            // The stem overlaps the text line instead of hanging below it.
-            expect(rect.top, lessThan(line.center.dy));
-            expect(rect.bottom, greaterThan(line.center.dy));
-          }
+          final start = rects.first;
+          final end = rects.last;
+          // The start dot sits above the line, and its stem ends inside it.
+          expect(start.top, lessThan(line.top));
+          expect(start.bottom, lessThanOrEqualTo(line.bottom));
+          // The end handle is flipped: the stem starts inside the line, and
+          // the dot sits below it.
+          expect(end.top, greaterThanOrEqualTo(line.top));
+          expect(end.bottom, greaterThan(line.bottom));
+          // The dot is painted at the painter's top centre; map it to the
+          // screen to see where each handle actually draws it.
+          final dots =
+              find
+                  .descendant(
+                    of: find.byKey(
+                      const ValueKey('remix-text-selection-handle'),
+                    ),
+                    matching: find.byType(CustomPaint),
+                  )
+                  .evaluate()
+                  .map(
+                    (e) => (e.renderObject! as RenderBox).localToGlobal(
+                      const Offset(6, 6),
+                    ),
+                  )
+                  .toList()
+                ..sort((a, b) => a.dx.compareTo(b.dx));
+          expect(dots, hasLength(2));
+          expect(dots.first.dy, lessThan(line.top));
+          expect(dots.last.dy, greaterThan(line.bottom));
+          // As in Cupertino, iOS handles ignore taps.
+          expect(
+            find.descendant(
+              of: find.byKey(const ValueKey('remix-text-selection-handle')),
+              matching: find.byType(GestureDetector),
+            ),
+            findsNothing,
+          );
         } finally {
           debugDefaultTargetPlatformOverride = null;
         }
@@ -195,16 +231,26 @@ void main() {
             ),
             findsNothing,
           );
+
+          // The invisible handle still moves the caret.
+          final before = controller.selection.baseOffset;
+          await tester.drag(handles, const Offset(48, 0));
+          await tester.pumpAndSettle();
+          expect(controller.selection.isCollapsed, isTrue);
+          expect(controller.selection.baseOffset, greaterThan(before));
         } finally {
           debugDefaultTargetPlatformOverride = null;
         }
       });
 
-      testWidgets('teardrop handles sit under the selection on Android', (
-        tester,
-      ) async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.android;
-        try {
+      final touchTeardropPlatforms = TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.fuchsia,
+      });
+
+      testWidgets(
+        'teardrop handles sit under the selection on Android and Fuchsia',
+        (tester) async {
           final controller = TextEditingController(text: 'hello world');
           addTearDown(controller.dispose);
           await tester.pumpRemixApp(
@@ -217,11 +263,13 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          final handles = find
-              .byKey(const ValueKey('remix-text-selection-handle'))
-              .evaluate()
-              .map((e) => tester.getRect(find.byWidget(e.widget)))
-              .toList();
+          final handles =
+              find
+                  .byKey(const ValueKey('remix-text-selection-handle'))
+                  .evaluate()
+                  .map((e) => tester.getRect(find.byWidget(e.widget)))
+                  .toList()
+                ..sort((a, b) => a.left.compareTo(b.left));
           expect(handles, hasLength(2));
           final line = tester.getRect(editable);
           for (final rect in handles) {
@@ -231,10 +279,43 @@ void main() {
           // The start handle ends where the selection starts, and the end
           // handle begins where it ends.
           expect(handles.first.right, lessThan(handles.last.left));
-        } finally {
-          debugDefaultTargetPlatformOverride = null;
-        }
-      });
+        },
+        variant: touchTeardropPlatforms,
+      );
+
+      testWidgets(
+        'caret teardrop sits under the caret and moves it',
+        (tester) async {
+          final controller = TextEditingController(text: 'hello world');
+          addTearDown(controller.dispose);
+          await tester.pumpRemixApp(
+            SizedBox(width: 300, child: RemixTextField(controller: controller)),
+          );
+
+          final editable = find.byType(EditableText);
+          await tester.tapAt(tester.getTopLeft(editable) + const Offset(30, 8));
+          await tester.pumpAndSettle();
+
+          final handle = find.byKey(
+            const ValueKey('remix-text-selection-handle'),
+          );
+          expect(handle, findsOneWidget);
+          expect(
+            find.descendant(of: handle, matching: find.byType(CustomPaint)),
+            findsOneWidget,
+          );
+          final line = tester.getRect(editable);
+          final center = tester.getCenter(handle);
+          expect(center.dy, greaterThan(line.bottom));
+
+          final before = controller.selection.baseOffset;
+          await tester.drag(handle, const Offset(48, 0));
+          await tester.pumpAndSettle();
+          expect(controller.selection.isCollapsed, isTrue);
+          expect(controller.selection.baseOffset, greaterThan(before));
+        },
+        variant: touchTeardropPlatforms,
+      );
 
       testWidgets(
         'mouse secondary click does not draw handles',

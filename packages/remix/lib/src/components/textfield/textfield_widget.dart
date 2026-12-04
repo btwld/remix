@@ -748,11 +748,14 @@ class _RemixTextSelectionControls extends TextSelectionControls
     Widget handle = SizedBox.fromSize(
       key: const ValueKey('remix-text-selection-handle'),
       size: size,
-      child: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTap: onTap,
-        child: paint,
-      ),
+      // As in Cupertino, iOS handles ignore taps so a tap reaches the field.
+      child: stem
+          ? paint
+          : GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: onTap,
+              child: paint,
+            ),
     );
 
     if (stem) {
