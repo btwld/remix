@@ -82,6 +82,160 @@ void main() {
         );
       }
 
+      testWidgets('stem handles run along the selected line on iOS', (
+        tester,
+      ) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        try {
+          final controller = TextEditingController(text: 'hello world');
+          addTearDown(controller.dispose);
+          await tester.pumpRemixApp(
+            SizedBox(width: 300, child: RemixTextField(controller: controller)),
+          );
+
+          final editable = find.byType(EditableText);
+          final handles = find.byKey(
+            const ValueKey('remix-text-selection-handle'),
+          );
+
+          await tester.longPressAt(
+            tester.getTopLeft(editable) + const Offset(24, 8),
+          );
+          await tester.pumpAndSettle();
+          expect(handles, findsNWidgets(2));
+          final line = tester.getRect(editable);
+          for (final handle in handles.evaluate()) {
+            final rect = tester.getRect(find.byWidget(handle.widget));
+            // The stem overlaps the text line instead of hanging below it.
+            expect(rect.top, lessThan(line.center.dy));
+            expect(rect.bottom, greaterThan(line.center.dy));
+          }
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+        }
+      });
+
+      testWidgets(
+        'autofocus draws no handle on desktop',
+        (tester) async {
+          final controller = TextEditingController(text: 'hello world');
+          addTearDown(controller.dispose);
+          await tester.pumpRemixApp(
+            SizedBox(
+              width: 300,
+              child: RemixTextField(controller: controller, autofocus: true),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byKey(const ValueKey('remix-text-selection-handle')),
+            findsNothing,
+          );
+        },
+        variant: TargetPlatformVariant.desktop(),
+      );
+
+      testWidgets(
+        'double-click selects a word after a click',
+        (tester) async {
+          final controller = TextEditingController(text: 'hello world again');
+          addTearDown(controller.dispose);
+          await tester.pumpRemixApp(
+            SizedBox(width: 300, child: RemixTextField(controller: controller)),
+          );
+
+          final at =
+              tester.getTopLeft(find.byType(EditableText)) +
+              const Offset(100, 8);
+          final mouse = await tester.createGesture(
+            kind: PointerDeviceKind.mouse,
+          );
+          await mouse.addPointer(location: at);
+          addTearDown(mouse.removePointer);
+          await mouse.down(at);
+          await mouse.up();
+          await tester.pump(const Duration(milliseconds: 50));
+          await mouse.down(at);
+          await mouse.up();
+          await tester.pumpAndSettle();
+
+          expect(
+            controller.selection,
+            const TextSelection(baseOffset: 6, extentOffset: 11),
+          );
+        },
+        variant: TargetPlatformVariant.all(),
+      );
+
+      testWidgets('caret handle is invisible on iOS', (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        try {
+          final controller = TextEditingController(text: 'hello world');
+          addTearDown(controller.dispose);
+          await tester.pumpRemixApp(
+            SizedBox(width: 300, child: RemixTextField(controller: controller)),
+          );
+
+          await tester.tapAt(
+            tester.getTopLeft(find.byType(EditableText)) + const Offset(60, 8),
+          );
+          await tester.pumpAndSettle();
+
+          final handles = find.byKey(
+            const ValueKey('remix-text-selection-handle'),
+          );
+          expect(handles, findsOneWidget);
+          expect(
+            find.descendant(
+              of: handles,
+              matching: find.byWidgetPredicate(
+                (w) => w is CustomPaint || w is ColoredBox || w is DecoratedBox,
+              ),
+            ),
+            findsNothing,
+          );
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+        }
+      });
+
+      testWidgets('teardrop handles sit under the selection on Android', (
+        tester,
+      ) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        try {
+          final controller = TextEditingController(text: 'hello world');
+          addTearDown(controller.dispose);
+          await tester.pumpRemixApp(
+            SizedBox(width: 300, child: RemixTextField(controller: controller)),
+          );
+
+          final editable = find.byType(EditableText);
+          await tester.longPressAt(
+            tester.getTopLeft(editable) + const Offset(24, 8),
+          );
+          await tester.pumpAndSettle();
+
+          final handles = find
+              .byKey(const ValueKey('remix-text-selection-handle'))
+              .evaluate()
+              .map((e) => tester.getRect(find.byWidget(e.widget)))
+              .toList();
+          expect(handles, hasLength(2));
+          final line = tester.getRect(editable);
+          for (final rect in handles) {
+            expect(rect.size, const Size.square(22));
+            expect(rect.top, greaterThan(line.center.dy));
+          }
+          // The start handle ends where the selection starts, and the end
+          // handle begins where it ends.
+          expect(handles.first.right, lessThan(handles.last.left));
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+        }
+      });
+
       testWidgets(
         'mouse secondary click does not draw handles',
         (tester) async {
@@ -205,13 +359,13 @@ void main() {
           const ValueKey('remix-text-selection-handle'),
         );
         expect(handles, findsNWidgets(2));
-        final stem = find.descendant(
+        final handlePaint = find.descendant(
           of: handles.first,
-          matching: find.byType(ColoredBox),
+          matching: find.byType(CustomPaint),
         );
         expect(
-          tester.widget<ColoredBox>(stem).color.toARGB32(),
-          const Color(0xFFAABBCC).toARGB32(),
+          tester.renderObject(handlePaint),
+          paints..path(color: const Color(0xFFAABBCC)),
         );
       });
     });
