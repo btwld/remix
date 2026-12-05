@@ -357,6 +357,163 @@ void main() {
         variant: TargetPlatformVariant.desktop(),
       );
 
+      testWidgets(
+        'right-click shows the Remix context menu',
+        (tester) async {
+          final controller = TextEditingController(text: 'hello world');
+          addTearDown(controller.dispose);
+          await tester.pumpRemixApp(
+            SizedBox(width: 300, child: RemixTextField(controller: controller)),
+          );
+
+          final editable = find.byType(EditableText);
+          await tester.tapAt(tester.getTopLeft(editable) + const Offset(20, 8));
+          await tester.pumpAndSettle();
+          controller.selection = const TextSelection(
+            baseOffset: 0,
+            extentOffset: 5,
+          );
+          await tester.pump();
+          final rightClick = await tester.startGesture(
+            tester.getTopLeft(editable) + const Offset(20, 8),
+            kind: PointerDeviceKind.mouse,
+            buttons: kSecondaryMouseButton,
+          );
+          await rightClick.up();
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byKey(const ValueKey('remix-text-field-context-menu')),
+            findsOneWidget,
+          );
+          expect(find.text('Copy'), findsOneWidget);
+          expect(find.text('Cut'), findsOneWidget);
+
+          String? clipboard;
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            (call) async {
+              if (call.method == 'Clipboard.setData') {
+                clipboard = (call.arguments as Map)['text'] as String?;
+              }
+              return null;
+            },
+          );
+          addTearDown(
+            () => tester.binding.defaultBinaryMessenger
+                .setMockMethodCallHandler(SystemChannels.platform, null),
+          );
+
+          await tester.tap(find.text('Cut'));
+          await tester.pumpAndSettle();
+          expect(clipboard, 'hello');
+          expect(controller.text, ' world');
+          expect(
+            find.byKey(const ValueKey('remix-text-field-context-menu')),
+            findsNothing,
+          );
+        },
+        variant: TargetPlatformVariant.desktop(),
+      );
+
+      testWidgets(
+        'long-press shows the Remix context menu on touch',
+        (tester) async {
+          final controller = TextEditingController(text: 'hello world');
+          addTearDown(controller.dispose);
+          await tester.pumpRemixApp(
+            SizedBox(width: 300, child: RemixTextField(controller: controller)),
+          );
+
+          final editable = find.byType(EditableText);
+          await tester.longPressAt(
+            tester.getTopLeft(editable) + const Offset(24, 8),
+          );
+          await tester.pumpAndSettle();
+
+          final menu = find.byKey(
+            const ValueKey('remix-text-field-context-menu'),
+          );
+          expect(menu, findsOneWidget);
+          expect(find.text('Copy'), findsOneWidget);
+          // The row sits above the selected line.
+          expect(
+            tester.getRect(menu).bottom,
+            lessThanOrEqualTo(tester.getRect(editable).top),
+          );
+        },
+        variant: const TargetPlatformVariant({
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+        }),
+      );
+
+      testWidgets('caller contextMenuBuilder replaces the Remix menu', (
+        tester,
+      ) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        try {
+          await tester.pumpRemixApp(
+            SizedBox(
+              width: 300,
+              child: RemixTextField(
+                controller: TextEditingController(text: 'hello world'),
+                contextMenuBuilder: (context, state) =>
+                    const SizedBox(key: ValueKey('custom-menu')),
+              ),
+            ),
+          );
+
+          await tester.longPressAt(
+            tester.getTopLeft(find.byType(EditableText)) + const Offset(24, 8),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.byKey(const ValueKey('custom-menu')), findsOneWidget);
+          expect(
+            find.byKey(const ValueKey('remix-text-field-context-menu')),
+            findsNothing,
+          );
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+        }
+      });
+
+      testWidgets(
+        'touch magnifier has a frame',
+        (tester) async {
+          await tester.pumpRemixApp(
+            SizedBox(
+              width: 300,
+              child: RemixTextField(
+                controller: TextEditingController(text: 'hello world again'),
+              ),
+            ),
+          );
+
+          final gesture = await tester.startGesture(
+            tester.getTopLeft(find.byType(EditableText)) + const Offset(24, 8),
+          );
+          await tester.pump(const Duration(milliseconds: 700));
+          await tester.pump();
+
+          final lens = tester.widget<RawMagnifier>(find.byType(RawMagnifier));
+          final shape = lens.decoration.shape as RoundedRectangleBorder;
+          expect(shape.borderRadius, isNot(BorderRadius.zero));
+          expect(lens.decoration.shadows, isNotEmpty);
+          if (defaultTargetPlatform == TargetPlatform.iOS) {
+            expect(shape.side.width, 2);
+          }
+
+          await gesture.up();
+          await tester.pumpAndSettle();
+        },
+        variant: const TargetPlatformVariant({
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+        }),
+      );
+
       testWidgets('keeps caller controls and disabled selection', (
         tester,
       ) async {

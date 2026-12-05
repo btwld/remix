@@ -17,6 +17,7 @@ import '../../rendering/remix_box_effects.dart';
 
 part 'textfield_spec.dart';
 part 'textfield_style.dart';
+part 'textfield_selection_chrome.dart';
 part 'textfield_widget.dart';
 part 'textarea_widget.dart';
 part 'textfield.g.dart';
