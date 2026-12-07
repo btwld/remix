@@ -13,6 +13,8 @@ import '../helpers/test_helpers.dart';
 List<(String, Style<Object?>)> _recipes(BuildContext context) => [
   for (final v in FortalAccordionVariant.values)
     ('accordion/$v', fortalAccordionStyle(variant: v)),
+  for (final pending in [false, true])
+    ('action button/$pending', fortalActionButtonStyle(pending: pending)),
   ('app bar', fortalAppBarStyle()),
   for (final v in FortalAvatarVariant.values)
     ('avatar/$v', fortalAvatarStyle(variant: v)),
@@ -20,6 +22,10 @@ List<(String, Style<Object?>)> _recipes(BuildContext context) => [
     ('badge/$v', fortalBadgeStyle(variant: v)),
   for (final v in FortalButtonVariant.values)
     ('button/$v', fortalButtonStyle(variant: v)),
+  for (final v in FortalButtonGroupVariant.values) ...[
+    ('button group/segment/$v', fortalButtonGroupSegmentStyle(variant: v)),
+    ('button group/icon/$v', fortalButtonGroupIconStyle(variant: v)),
+  ],
   ('calendar', fortalCalendarStyle()),
   ('calendar/day', fortalCalendarDayStyle()),
   ('calendar/navigation', fortalCalendarNavigationStyle(context)),
@@ -46,6 +52,8 @@ List<(String, Style<Object?>)> _recipes(BuildContext context) => [
       'context menu/item/$destructive',
       fortalContextMenuItemStyle(destructive: destructive),
     ),
+  for (final v in FortalCopyButtonVariant.values)
+    ('copy button/$v', fortalCopyButtonStyle(variant: v)),
   ('data list', fortalDataListStyle()),
   for (final v in FortalDataTableVariant.values)
     ('data table/$v', fortalDataTableStyle(variant: v)),
@@ -68,6 +76,11 @@ List<(String, Style<Object?>)> _recipes(BuildContext context) => [
   ],
   ('multi select', fortalMultiSelectStyle()),
   ('number field', fortalNumberFieldStyle()),
+  for (final current in [false, true])
+    ('pagination/page/$current', fortalPaginationPageStyle(current: current)),
+  ('pagination/step', fortalPaginationStepStyle()),
+  for (final shown in [false, true])
+    ('password field/toggle/$shown', fortalPasswordToggleStyle(shown: shown)),
   ('popover', fortalPopoverStyle()),
   for (final v in FortalProgressVariant.values)
     ('progress/$v', fortalProgressStyle(variant: v)),
@@ -87,6 +100,10 @@ List<(String, Style<Object?>)> _recipes(BuildContext context) => [
     ('range slider/$v', fortalRangeSliderStyle(variant: v)),
   ],
   ('spinner', fortalSpinnerStyle()),
+  for (final v in FortalSplitButtonVariant.values) ...[
+    ('split button/main/$v', fortalSplitButtonMainStyle(variant: v)),
+    ('split button/trigger/$v', fortalSplitButtonTriggerStyle(variant: v)),
+  ],
   for (final v in FortalSurfaceVariant.values)
     ('surface/$v', fortalSurfaceStyle(variant: v)),
   for (final v in FortalSwitchVariant.values)

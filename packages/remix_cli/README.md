@@ -33,7 +33,15 @@ glyph and clear button, `rating`, a star rating over a radio group,
 `multi_select`, a select that keeps several picks as chips over a checked
 list, `surface`, a `card` at four levels of emphasis, `context_menu`, the
 `menu` panel opened at the pointer, `tag_input`, a field that turns typed
-text into removable tags, and
+text into removable tags, `action_button`, a solid `button` that runs an
+async action and shows its pending and done phases in place, and
+`copy_button`, a small `button` that copies a value and confirms it with a
+drawn check, and `split_button`, a main action and a `menu` of related
+actions joined in one pill, and `pagination`, previous and next steps around a
+window of page numbers with a mark that travels to the current page, and
+`password_field`, a `text_field` with a toggle that shows the password, and
+`button_group`, several `button` actions in one frame with a highlight that
+travels under them and an optional `menu` segment, and
 `color_picker`, a saturation and brightness
 area with hue and opacity bars, a hex input and swatches.
 Vanilla also provides `range_slider`, which installs

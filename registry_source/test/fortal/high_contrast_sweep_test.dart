@@ -373,6 +373,31 @@ final _cells = <String, Widget Function()>{
     lastDate: _last,
     onChanged: _noop,
   ),
+  'action_button': () =>
+      FortalActionButton(label: 'Save changes', onAction: () async {}),
+  'copy_button': () => const FortalCopyButton(value: 'npm i remix'),
+  'split_button': () => FortalSplitButton<String>(
+    label: 'Deploy',
+    onPressed: () {},
+    items: const [RemixMenuItem(value: 'preview', label: 'Deploy preview')],
+  ),
+  'pagination': () =>
+      FortalPagination(page: 2, pageCount: 12, onPageChanged: _noop),
+  'password_field': () => const SizedBox(
+    width: 280,
+    child: FortalPasswordField(
+      label: 'Password',
+      hintText: 'Enter a password',
+      helperText: 'At least 12 characters.',
+    ),
+  ),
+  'button_group': () => FortalButtonGroup<String>(
+    items: [
+      FortalButtonGroupItem(label: 'Merge', onPressed: () {}),
+      FortalButtonGroupItem(label: 'Rebase', onPressed: () {}),
+    ],
+    menuItems: const [RemixMenuItem(value: 'squash', label: 'Squash')],
+  ),
   'color_picker': () => FortalColorPicker(
     semanticLabel: 'Accent color',
     value: const HSVColor.fromAHSV(1, 210, .6, .8),
