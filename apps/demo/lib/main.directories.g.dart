@@ -69,6 +69,7 @@ import 'package:demo/components/spinner.dart' as _demo_components_spinner;
 import 'package:demo/components/surface.dart' as _demo_components_surface;
 import 'package:demo/components/switch.dart' as _demo_components_switch;
 import 'package:demo/components/tabs.dart' as _demo_components_tabs;
+import 'package:demo/components/tag_input.dart' as _demo_components_tag_input;
 import 'package:demo/components/text.dart' as _demo_components_text;
 import 'package:demo/components/textarea.dart' as _demo_components_textarea;
 import 'package:demo/components/textfield.dart' as _demo_components_textfield;
@@ -653,6 +654,15 @@ final directories = <_widgetbook.WidgetbookNode>[
           _widgetbook.WidgetbookUseCase(
             name: 'Tabs Component',
             builder: _demo_components_tabs.buildTabsUseCase,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'RemixTagInput',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Tag Input Component',
+            builder: _demo_components_tag_input.buildTagInputUseCase,
           ),
         ],
       ),
