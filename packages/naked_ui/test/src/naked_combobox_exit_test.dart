@@ -1,10 +1,12 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:naked_ui/naked_ui.dart';
+import 'package:naked_ui/src/utilities/web_semantics.dart';
 
 import '../test_helpers.dart';
 
@@ -142,7 +144,63 @@ Future<void> _close(WidgetTester tester) async {
   await tester.pump();
 }
 
+/// Semantics nodes of shown overlay portal children, which the web keeps as
+/// siblings of the page's node.
+int _overlayNodes(WidgetTester tester) {
+  var count = 0;
+  bool visit(SemanticsNode node) {
+    if (node.getSemanticsData().traversalChildIdentifier != null) count++;
+    node.visitChildren(visit);
+    return true;
+  }
+
+  visit(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
+  return count;
+}
+
 void main() {
+  group('NakedCombobox exitBuilder on the web', () {
+    setUp(() => debugNakedIsWeb = true);
+    tearDown(() => debugNakedIsWeb = kIsWeb);
+
+    testWidgets('with semantics, typing keeps the text and opens the list '
+        'beside one overlay node, and closing holds no exit', (tester) async {
+      final exit = _Exit();
+      await _pump(tester, exit);
+      await tester.tap(find.byType(TextField));
+      for (final text in ['a', 'ap', 'apr']) {
+        await tester.enterText(find.byType(TextField), text);
+        await tester.pump();
+        await tester.pump();
+        expect(
+          tester.widget<TextField>(find.byType(TextField)).controller!.text,
+          text,
+        );
+        expect(find.byKey(const ValueKey('option-apricot')), findsOneWidget);
+        // A second page-sized overlay sibling is what lets the web sort
+        // reorder the page's node and take focus from the editor.
+        expect(_overlayNodes(tester), 1);
+      }
+      expect(FocusManager.instance.primaryFocus, isNotNull);
+
+      await _close(tester);
+      expect(find.byKey(const ValueKey('option-apricot')), findsNothing);
+      expect(exit.built, 0);
+      expect(_overlayNodes(tester), 0);
+    }, semanticsEnabled: true);
+
+    testWidgets('without semantics the exit is held', (tester) async {
+      final exit = _Exit();
+      await _pump(tester, exit);
+      await _open(tester);
+      await _close(tester);
+      expect(exit.built, greaterThan(0));
+      expect(find.byKey(const ValueKey('option-apple')), findsOneWidget);
+      exit.dismiss!();
+      await tester.pump();
+    }, semanticsEnabled: false);
+  });
+
   group('NakedCombobox exitBuilder', () {
     for (final reason in [
       'Escape',

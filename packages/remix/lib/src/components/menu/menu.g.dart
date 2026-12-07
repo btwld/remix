@@ -11,6 +11,7 @@ mixin _$MenuTriggerSpec implements Spec<MenuTriggerSpec>, Diagnosticable {
   RemixBoxEffectsSpec? get containerEffects;
   StyleSpec<TextSpec> get label;
   StyleSpec<IconSpec> get icon;
+  StyleSpec<IconSpec> get trailingIcon;
 
   @override
   Type get type => MenuTriggerSpec;
@@ -21,12 +22,14 @@ mixin _$MenuTriggerSpec implements Spec<MenuTriggerSpec>, Diagnosticable {
     RemixBoxEffectsSpec? containerEffects,
     StyleSpec<TextSpec>? label,
     StyleSpec<IconSpec>? icon,
+    StyleSpec<IconSpec>? trailingIcon,
   }) {
     return MenuTriggerSpec(
       container: container ?? this.container,
       containerEffects: containerEffects ?? this.containerEffects,
       label: label ?? this.label,
       icon: icon ?? this.icon,
+      trailingIcon: trailingIcon ?? this.trailingIcon,
     );
   }
 
@@ -41,11 +44,18 @@ mixin _$MenuTriggerSpec implements Spec<MenuTriggerSpec>, Diagnosticable {
       ),
       label: label.lerp(other?.label, t),
       icon: icon.lerp(other?.icon, t),
+      trailingIcon: trailingIcon.lerp(other?.trailingIcon, t),
     );
   }
 
   @override
-  List<Object?> get props => [container, containerEffects, label, icon];
+  List<Object?> get props => [
+    container,
+    containerEffects,
+    label,
+    icon,
+    trailingIcon,
+  ];
 
   @override
   bool operator ==(Object other) {
@@ -90,7 +100,8 @@ mixin _$MenuTriggerSpec implements Spec<MenuTriggerSpec>, Diagnosticable {
       ..add(DiagnosticsProperty('container', container))
       ..add(DiagnosticsProperty('containerEffects', containerEffects))
       ..add(DiagnosticsProperty('label', label))
-      ..add(DiagnosticsProperty('icon', icon));
+      ..add(DiagnosticsProperty('icon', icon))
+      ..add(DiagnosticsProperty('trailingIcon', trailingIcon));
   }
 }
 
@@ -110,6 +121,8 @@ mixin _$MenuSpec implements Spec<MenuSpec>, Diagnosticable {
   StyleSpec<MenuItemSpec>? get sectionLabel;
   StyleSpec<DividerSpec> get divider;
   RemixPanelTransition? get panelTransition;
+  OverlayPositionConfig? get positioning;
+  RemixMenuItemTransition? get itemTransition;
 
   @override
   Type get type => MenuSpec;
@@ -126,6 +139,8 @@ mixin _$MenuSpec implements Spec<MenuSpec>, Diagnosticable {
     StyleSpec<MenuItemSpec>? sectionLabel,
     StyleSpec<DividerSpec>? divider,
     RemixPanelTransition? panelTransition,
+    OverlayPositionConfig? positioning,
+    RemixMenuItemTransition? itemTransition,
   }) {
     return MenuSpec(
       trigger: trigger ?? this.trigger,
@@ -138,6 +153,8 @@ mixin _$MenuSpec implements Spec<MenuSpec>, Diagnosticable {
       sectionLabel: sectionLabel ?? this.sectionLabel,
       divider: divider ?? this.divider,
       panelTransition: panelTransition ?? this.panelTransition,
+      positioning: positioning ?? this.positioning,
+      itemTransition: itemTransition ?? this.itemTransition,
     );
   }
 
@@ -162,6 +179,8 @@ mixin _$MenuSpec implements Spec<MenuSpec>, Diagnosticable {
         other?.panelTransition,
         t,
       ),
+      positioning: MixOps.lerpSnap(positioning, other?.positioning, t),
+      itemTransition: MixOps.lerpSnap(itemTransition, other?.itemTransition, t),
     );
   }
 
@@ -177,6 +196,8 @@ mixin _$MenuSpec implements Spec<MenuSpec>, Diagnosticable {
     sectionLabel,
     divider,
     panelTransition,
+    positioning,
+    itemTransition,
   ];
 
   @override
@@ -228,7 +249,9 @@ mixin _$MenuSpec implements Spec<MenuSpec>, Diagnosticable {
       ..add(DiagnosticsProperty('submenuItem', submenuItem))
       ..add(DiagnosticsProperty('sectionLabel', sectionLabel))
       ..add(DiagnosticsProperty('divider', divider))
-      ..add(DiagnosticsProperty('panelTransition', panelTransition));
+      ..add(DiagnosticsProperty('panelTransition', panelTransition))
+      ..add(DiagnosticsProperty('positioning', positioning))
+      ..add(DiagnosticsProperty('itemTransition', itemTransition));
   }
 }
 
@@ -367,25 +390,29 @@ class MenuTriggerStyler extends MixStyler<MenuTriggerStyler, MenuTriggerSpec>
   final Prop<RemixBoxEffectsSpec>? $containerEffects;
   final Prop<StyleSpec<TextSpec>>? $label;
   final Prop<StyleSpec<IconSpec>>? $icon;
+  final Prop<StyleSpec<IconSpec>>? $trailingIcon;
 
   const MenuTriggerStyler.create({
     Prop<StyleSpec<FlexBoxSpec>>? container,
     Prop<RemixBoxEffectsSpec>? containerEffects,
     Prop<StyleSpec<TextSpec>>? label,
     Prop<StyleSpec<IconSpec>>? icon,
+    Prop<StyleSpec<IconSpec>>? trailingIcon,
     super.variants,
     super.modifier,
     super.animation,
   }) : $container = container,
        $containerEffects = containerEffects,
        $label = label,
-       $icon = icon;
+       $icon = icon,
+       $trailingIcon = trailingIcon;
 
   MenuTriggerStyler({
     FlexBoxStyler? container,
     RemixBoxEffectsMix? containerEffects,
     TextStyler? label,
     IconStyler? icon,
+    IconStyler? trailingIcon,
     AnimationConfig? animation,
     WidgetModifierConfig? modifier,
     List<VariantStyle<MenuTriggerSpec>>? variants,
@@ -394,6 +421,7 @@ class MenuTriggerStyler extends MixStyler<MenuTriggerStyler, MenuTriggerSpec>
          containerEffects: Prop.maybeMix(containerEffects),
          label: Prop.maybeMix(label),
          icon: Prop.maybeMix(icon),
+         trailingIcon: Prop.maybeMix(trailingIcon),
          variants: variants,
          modifier: modifier,
          animation: animation,
@@ -407,6 +435,8 @@ class MenuTriggerStyler extends MixStyler<MenuTriggerStyler, MenuTriggerSpec>
       MenuTriggerStyler().label(value);
   factory MenuTriggerStyler.icon(IconStyler value) =>
       MenuTriggerStyler().icon(value);
+  factory MenuTriggerStyler.trailingIcon(IconStyler value) =>
+      MenuTriggerStyler().trailingIcon(value);
   factory MenuTriggerStyler.color(Color value) =>
       MenuTriggerStyler().color(value);
   factory MenuTriggerStyler.gradient(GradientMix value) =>
@@ -969,6 +999,7 @@ class MenuTriggerStyler extends MixStyler<MenuTriggerStyler, MenuTriggerSpec>
     'containerEffects',
     'label',
     'icon',
+    'trailingIcon',
     'animation',
     'modifier',
     'variants',
@@ -994,6 +1025,11 @@ class MenuTriggerStyler extends MixStyler<MenuTriggerStyler, MenuTriggerSpec>
   @override
   MenuTriggerStyler icon(IconStyler value) {
     return merge(MenuTriggerStyler(icon: value));
+  }
+
+  /// Sets the trailingIcon.
+  MenuTriggerStyler trailingIcon(IconStyler value) {
+    return merge(MenuTriggerStyler(trailingIcon: value));
   }
 
   /// Sets the animation configuration.
@@ -1030,6 +1066,7 @@ class MenuTriggerStyler extends MixStyler<MenuTriggerStyler, MenuTriggerSpec>
       ),
       label: MixOps.merge($label, other?.$label),
       icon: MixOps.merge($icon, other?.$icon),
+      trailingIcon: MixOps.merge($trailingIcon, other?.$trailingIcon),
       variants: MixOps.mergeVariants($variants, other?.$variants),
       modifier: MixOps.mergeModifier($modifier, other?.$modifier),
       animation: MixOps.mergeAnimation($animation, other?.$animation),
@@ -1044,6 +1081,7 @@ class MenuTriggerStyler extends MixStyler<MenuTriggerStyler, MenuTriggerSpec>
       containerEffects: MixOps.resolve(context, $containerEffects),
       label: MixOps.resolve(context, $label),
       icon: MixOps.resolve(context, $icon),
+      trailingIcon: MixOps.resolve(context, $trailingIcon),
     );
 
     return StyleSpec(
@@ -1060,7 +1098,8 @@ class MenuTriggerStyler extends MixStyler<MenuTriggerStyler, MenuTriggerSpec>
       ..add(DiagnosticsProperty('container', $container))
       ..add(DiagnosticsProperty('containerEffects', $containerEffects))
       ..add(DiagnosticsProperty('label', $label))
-      ..add(DiagnosticsProperty('icon', $icon));
+      ..add(DiagnosticsProperty('icon', $icon))
+      ..add(DiagnosticsProperty('trailingIcon', $trailingIcon));
   }
 
   @override
@@ -1069,6 +1108,7 @@ class MenuTriggerStyler extends MixStyler<MenuTriggerStyler, MenuTriggerSpec>
     $containerEffects,
     $label,
     $icon,
+    $trailingIcon,
     $animation,
     $modifier,
     $variants,
@@ -1087,6 +1127,8 @@ class MenuStyler extends MixStyler<MenuStyler, MenuSpec>
   final Prop<StyleSpec<MenuItemSpec>>? $sectionLabel;
   final Prop<StyleSpec<DividerSpec>>? $divider;
   final Prop<RemixPanelTransition>? $panelTransition;
+  final Prop<OverlayPositionConfig>? $positioning;
+  final Prop<RemixMenuItemTransition>? $itemTransition;
 
   const MenuStyler.create({
     Prop<StyleSpec<MenuTriggerSpec>>? trigger,
@@ -1099,6 +1141,8 @@ class MenuStyler extends MixStyler<MenuStyler, MenuSpec>
     Prop<StyleSpec<MenuItemSpec>>? sectionLabel,
     Prop<StyleSpec<DividerSpec>>? divider,
     Prop<RemixPanelTransition>? panelTransition,
+    Prop<OverlayPositionConfig>? positioning,
+    Prop<RemixMenuItemTransition>? itemTransition,
     super.variants,
     super.modifier,
     super.animation,
@@ -1111,7 +1155,9 @@ class MenuStyler extends MixStyler<MenuStyler, MenuSpec>
        $submenuItem = submenuItem,
        $sectionLabel = sectionLabel,
        $divider = divider,
-       $panelTransition = panelTransition;
+       $panelTransition = panelTransition,
+       $positioning = positioning,
+       $itemTransition = itemTransition;
 
   MenuStyler({
     MenuTriggerStyler? trigger,
@@ -1124,6 +1170,8 @@ class MenuStyler extends MixStyler<MenuStyler, MenuSpec>
     MenuItemStyler? sectionLabel,
     DividerStyler? divider,
     RemixPanelTransition? panelTransition,
+    OverlayPositionConfig? positioning,
+    RemixMenuItemTransition? itemTransition,
     AnimationConfig? animation,
     WidgetModifierConfig? modifier,
     List<VariantStyle<MenuSpec>>? variants,
@@ -1138,6 +1186,8 @@ class MenuStyler extends MixStyler<MenuStyler, MenuSpec>
          sectionLabel: Prop.maybeMix(sectionLabel),
          divider: Prop.maybeMix(divider),
          panelTransition: Prop.maybe(panelTransition),
+         positioning: Prop.maybe(positioning),
+         itemTransition: Prop.maybe(itemTransition),
          variants: variants,
          modifier: modifier,
          animation: animation,
@@ -1162,6 +1212,10 @@ class MenuStyler extends MixStyler<MenuStyler, MenuSpec>
       MenuStyler().divider(value);
   factory MenuStyler.panelTransition(RemixPanelTransition value) =>
       MenuStyler().panelTransition(value);
+  factory MenuStyler.positioning(OverlayPositionConfig value) =>
+      MenuStyler().positioning(value);
+  factory MenuStyler.itemTransition(RemixMenuItemTransition value) =>
+      MenuStyler().itemTransition(value);
   factory MenuStyler.wrap(WidgetModifierConfig value) =>
       MenuStyler().wrap(value);
 
@@ -1177,6 +1231,8 @@ class MenuStyler extends MixStyler<MenuStyler, MenuSpec>
     'sectionLabel',
     'divider',
     'panelTransition',
+    'positioning',
+    'itemTransition',
     'animation',
     'modifier',
     'variants',
@@ -1232,6 +1288,16 @@ class MenuStyler extends MixStyler<MenuStyler, MenuSpec>
     return merge(MenuStyler(panelTransition: value));
   }
 
+  /// Sets the positioning.
+  MenuStyler positioning(OverlayPositionConfig value) {
+    return merge(MenuStyler(positioning: value));
+  }
+
+  /// Sets the itemTransition.
+  MenuStyler itemTransition(RemixMenuItemTransition value) {
+    return merge(MenuStyler(itemTransition: value));
+  }
+
   /// Sets the animation configuration.
   @override
   MenuStyler animate(AnimationConfig value) {
@@ -1270,7 +1336,7 @@ class MenuStyler extends MixStyler<MenuStyler, MenuSpec>
     bool useRootOverlay = false,
     bool closeOnClickOutside = true,
     FocusNode? triggerFocusNode,
-    OverlayPositionConfig positioning = const OverlayPositionConfig(),
+    OverlayPositionConfig? positioning,
     String? semanticLabel,
     bool excludeSemantics = false,
   }) {
@@ -1313,6 +1379,8 @@ class MenuStyler extends MixStyler<MenuStyler, MenuSpec>
       sectionLabel: MixOps.merge($sectionLabel, other?.$sectionLabel),
       divider: MixOps.merge($divider, other?.$divider),
       panelTransition: MixOps.merge($panelTransition, other?.$panelTransition),
+      positioning: MixOps.merge($positioning, other?.$positioning),
+      itemTransition: MixOps.merge($itemTransition, other?.$itemTransition),
       variants: MixOps.mergeVariants($variants, other?.$variants),
       modifier: MixOps.mergeModifier($modifier, other?.$modifier),
       animation: MixOps.mergeAnimation($animation, other?.$animation),
@@ -1333,6 +1401,8 @@ class MenuStyler extends MixStyler<MenuStyler, MenuSpec>
       sectionLabel: MixOps.resolve(context, $sectionLabel),
       divider: MixOps.resolve(context, $divider),
       panelTransition: MixOps.resolve(context, $panelTransition),
+      positioning: MixOps.resolve(context, $positioning),
+      itemTransition: MixOps.resolve(context, $itemTransition),
     );
 
     return StyleSpec(
@@ -1355,7 +1425,9 @@ class MenuStyler extends MixStyler<MenuStyler, MenuSpec>
       ..add(DiagnosticsProperty('submenuItem', $submenuItem))
       ..add(DiagnosticsProperty('sectionLabel', $sectionLabel))
       ..add(DiagnosticsProperty('divider', $divider))
-      ..add(DiagnosticsProperty('panelTransition', $panelTransition));
+      ..add(DiagnosticsProperty('panelTransition', $panelTransition))
+      ..add(DiagnosticsProperty('positioning', $positioning))
+      ..add(DiagnosticsProperty('itemTransition', $itemTransition));
   }
 
   @override
@@ -1370,6 +1442,8 @@ class MenuStyler extends MixStyler<MenuStyler, MenuSpec>
     $sectionLabel,
     $divider,
     $panelTransition,
+    $positioning,
+    $itemTransition,
     $animation,
     $modifier,
     $variants,

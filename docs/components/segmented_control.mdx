@@ -176,6 +176,24 @@ Widget layoutSelector({
 ```
 </CodeGroup>
 
+## Trailing content
+
+`RemixSegmentedControlItem.trailing` adds content after the label, such as a
+count badge. It follows the label with the item `spacing` and mirrors in
+right-to-left text. It is decorative, so put its meaning in `semanticLabel`:
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:remix/remix.dart';
+
+const inboxItem = RemixSegmentedControlItem<String>(
+  value: 'inbox',
+  label: 'Inbox',
+  semanticLabel: 'Inbox, 3 unread',
+  trailing: Text('3'),
+);
+```
+
 ## Vertical orientation
 
 Set `orientation: Axis.vertical` to equalize item heights and use Up/Down arrow
@@ -209,6 +227,45 @@ container style to override. Explicit track constraints divide the requested
 extent equally. In narrow parents, labels wrap inside equal segments; keep
 labels short and use a visible output label when the selection needs more
 explanation.
+
+Set `segmentSizing(RemixSegmentSizing.content)` on the `SegmentedControlStyler`
+to give each segment its own natural extent instead. When the track is larger
+or smaller than the segments need, for example with `mainAxisSize(.max)` or
+explicit constraints, each segment grows or shrinks in proportion to its
+natural extent. Spacing, text direction, and vertical orientation work as
+they do for equal segments.
+
+## Shared indicator
+
+Each segment paints its own selected style by default. Set `indicator` on the
+`SegmentedControlStyler` to draw one surface behind the segments instead, such
+as a raised pill, that glides to the selected segment. The indicator takes the
+selected segment's bounds, so `margin` insets it and the decoration draws it.
+`indicatorEffects` adds paint layers behind it, such as a shadow. Leave the
+segment's own selected background clear so only the indicator shows.
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:remix/remix.dart';
+
+final pillTrack = SegmentedControlStyler()
+    .padding(.all(3))
+    .spacing(2)
+    .color(Colors.blueGrey.shade100)
+    .borderRadius(.circular(14))
+    .indicator(BoxStyler().color(Colors.white).borderRadius(.circular(10)))
+    .indicatorMotion(
+      AnimationConfig.springDescription(mass: 1, stiffness: 400, damping: 36),
+    )
+    .item(SegmentedControlItemStyler().padding(.symmetric(horizontal: 12)));
+```
+
+`indicatorMotion` takes the same configs as the tabs indicator: a
+`CurveAnimationConfig` or a `SpringAnimationConfig`. Without one the indicator
+glides along `Curves.easeOutCubic` over 250 ms. Phase and keyframe configs
+throw `ArgumentError` when the control builds. The indicator jumps while the
+user asks to reduce motion, draws nothing without a selection, and is excluded
+from semantics and hit testing.
 
 ## Styling anatomy
 
