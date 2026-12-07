@@ -138,6 +138,7 @@ const _unpagedFamilies = {
   'breadcrumbs': 'Navigation',
   'context_menu': 'Navigation',
   'color_picker': 'Actions and inputs',
+  'number_field': 'Actions and inputs',
   'search_field': 'Actions and inputs',
   'surface': 'Layout',
 };
