@@ -137,6 +137,7 @@ const _unpagedFamilies = {
   'avatar_group': 'Data display',
   'breadcrumbs': 'Navigation',
   'context_menu': 'Navigation',
+  'multi_select': 'Actions and inputs',
   'color_picker': 'Actions and inputs',
   'number_field': 'Actions and inputs',
   'search_field': 'Actions and inputs',

@@ -302,7 +302,7 @@ void main() {
       test('props list contains all properties', () {
         const spec = SelectTriggerSpec();
 
-        expect(spec.props, hasLength(11));
+        expect(spec.props, hasLength(14));
         expect(spec.props, contains(spec.container));
         expect(spec.props, contains(spec.label));
         expect(spec.props, contains(spec.icon));
@@ -311,6 +311,9 @@ void main() {
         expect(spec.props, contains(spec.indicatorAngle));
         expect(spec.props, contains(spec.selectedWhileOpen));
         expect(spec.props, contains(spec.labelTransition));
+        expect(spec.props, contains(spec.chip));
+        expect(spec.props, contains(spec.chipLabel));
+        expect(spec.props, contains(spec.overflowLabel));
       });
     });
 
@@ -333,6 +336,9 @@ void main() {
             'selectedWhileOpen',
             'placeholderOpacity',
             'labelTransition',
+            'chip',
+            'chipLabel',
+            'overflowLabel',
           ]),
         );
       });
