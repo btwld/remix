@@ -84,6 +84,10 @@ void main() {
         tester,
         FortalPolishContents(group: group, fontFamily: 'FortalReview'),
       );
+      // The scroll area's always-on bar fades in over 360ms.
+      if (group == 'Layout') {
+        await tester.pump(const Duration(milliseconds: 400));
+      }
       expect(tester.takeException(), isNull);
       expect(tester.getSize(find.byKey(key)).height, lessThan(12000));
       await expectLater(

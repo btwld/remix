@@ -843,6 +843,249 @@ the widest label in its `reserve`, so a change between them swaps in
 place; any other label change springs the width. Keyboard focus draws the
 focus ring on the segment.
 
+## Stepper
+
+`FortalStepper` is a read-only steps indicator; the app owns `current`, and
+`steps.length` marks the flow complete. Each `FortalStep` is a 28px marker
+over a 13px (`text2`) medium label on a 20px line, 12px below the marker, and
+an optional 12px (`text1`) gray-10 description 2px under it. A horizontal
+stepper fills its width: every step but the last takes an equal share and
+keeps 16px clear at its end. A vertical stepper puts the text 12px beside the
+marker, 4px down, with 18px under each step (20px when `compact`).
+
+An upcoming step is a surface (gray 2) disc in a 1px gray-8 stroke with its
+number in 12px medium tabular gray 10 and a gray-10 label. The current step
+has a 1.5px accent-9 stroke, a gray-12 number and label, and a 36px ring in
+accent A3 behind the disc. A complete step is an accent-9 disc with a 14px
+check in the accent swatch contrast and a gray-11 label. A step with `error`
+is a disc tinted 10% toward error 9 in a 1.5px error-9 stroke with a 14px
+alert; its message replaces the description in error 9, and its ring, when
+current, is error 9 at 16%.
+
+Connectors are 2px gray-7 pills that start 8px after one marker and end 8px
+before the next; the accent-9 fill scales from the finished step's edge (the
+right edge in right-to-left, the top when vertical).
+
+`details: current` shows only the current step's description; errors always
+show. `compact`, or a horizontal stepper 480px wide or narrower, shows the
+markers only, and a horizontal one names the current step (or
+`completeLabel`) 12px underneath.
+
+When `current` moves, each connector fills or drains on the smooth spring,
+80ms after the one before it. A glyph leaves over 150ms (scale 0.5, 2px
+blur) while the next arrives on the snappy spring; the check draws its stroke
+over 200ms (ease-enter) 40ms later, and the alert's dot grows in 160ms later.
+The ring grows from 0.6 on the snappy spring 120ms after the last connector
+starts and leaves over 150ms. Disc, ring and label colours move over 200ms.
+Descriptions rise in out of a 4px blur while their slot springs to the new
+height. Under reduced motion every change is immediate.
+
+Under the theme's high contrast the upcoming stroke and the track are gray
+10, muted numbers, labels and descriptions are gray 11, the accent stroke
+and complete disc are accent 11 with the check in the page colour, and the
+connector fill is accent 12.
+
+Each step is one semantics node named by its label and status ("Account,
+Completed"; "Current step"; "Not started"; "Error"), with the description or
+error as its value. A new current step is announced politely ("Step 2 of 4:
+Workspace"), as are `completeLabel` and a new error. The stepper takes no
+input.
+
+## Empty state
+
+`FortalEmptyState` fills its width and centres a column: a 40px round tile
+(gray 3 in a 1px gray-7 border) holding a 24px gray-11 `icon` (the folder by
+default); the `title`, 18px below, in 15px (`text3`) medium gray 12 on a 1.4
+line; the `body`, 8px below, in 13px (`text2`) gray 11, at most 288px wide;
+and an optional `action` 18px under the copy. Side padding is 18px. Vertical
+padding is 8% of the window width, held between 24px and 40px. Title and
+body wrap into lines of even length: each takes the narrowest width that
+keeps its line count.
+
+The tile fades in from 0.92 over 360ms (ease-enter) when the state first
+appears. A new `icon` swaps with the icon motion. A new `title` or `body`
+rises in out of a 4px blur over 200ms while the old one lifts away over
+150ms, and the copy block springs to its new height on the smooth spring.
+Under reduced motion the tile and the swaps fade only and the height jumps.
+
+Under the theme's high contrast the tile border is gray 10.
+
+The title is a heading at `headingLevel` (3 by default); the tile is
+decorative; `semanticLabel` names the state as a region. The arriving copy
+is in the semantics tree from its first frame and the leaving copy is not.
+
+## Hover card
+
+`FortalHoverCard` is a second recipe on `RemixTooltip`
+(`fortalHoverCardStyle`): a read-only panel at most 296px wide with 16px
+padding, a 20px (`radius6`) corner, a 1px gray-7 border, the raised surface
+(`colorPanelSolid`), the floating shadow (`shadow5`) and 15px (`text3`)
+gray-12 text. It opens 8px under the trigger's start edge, 12px inside the
+window, after the pointer rests on the trigger for 500ms, at once on
+keyboard focus, and inside the 300ms skip window of another tooltip. It
+closes 140ms after the pointer leaves both the trigger and the card.
+
+The card grows from 96% and travels 4px away from its trigger on the smooth
+spring, pivoting on the corner nearest the trigger, while it fades in over
+160ms (ease-enter). It leaves in 120ms, moving back over the first 100ms.
+Under reduced motion it only fades.
+
+`FortalHoverCardProfile` is a person preview: a 48px round portrait (the
+image, or the name's initials in 13px medium on gray 3, in a 1px gray-7
+border) 12px beside a 15px medium name and a 13px gray-11 role, each on one
+line; a 13px gray-11 bio; numbers in 15px medium tabular figures over 12px
+gray-10 labels, 20px apart, 12px under a 1px gray-6 rule; and a 12px gray-10
+footer line. Rows sit 12px apart and settle in from 4px below over 200ms,
+40ms after the card opens and 35ms apart.
+
+Under the theme's high contrast the frame, the portrait border and the rule
+are gray 10 and muted text is gray 11.
+
+The trigger child is visual content: the hover card takes no tap, focus or
+name from it. The card is not focusable and is read with the trigger as its
+tooltip; `semanticLabel` replaces that text.
+
+## Drawer
+
+`FortalDrawer` is the Fortal dialog recipe (`fortalDialogStyle`) on a panel
+anchored to one screen edge (`fortalDrawerStyle`), shown with
+`showFortalDrawer` over `showRemixDialog`. `side` is right (the default),
+left, top or bottom, and is physical: it does not flip in right-to-left
+layouts.
+
+A side panel is `min(480px, screen width - 16px)` wide and full height. A
+top or bottom panel is full width and at most `min(512px, screen height)`
+tall, and hugs shorter content. The two corners away from the screen edge
+have a 22px radius; every side but the screen edge has a 1px gray-7 border.
+The panel uses the raised surface (`colorPanelSolid`) and the floating
+shadow (`shadow5`). The header pads 20px, holds the 17px medium title, the
+13px gray-11 description (at most 512px wide) 8px below it and the dialog's
+32px close button 18px after them, over a 1px divider. The body pads 20px,
+scrolls under the header and sets 13px gray-12 text. A bottom panel draws
+a 36 by 4px gray-8 grab bar at 75% opacity, 9px inside its top border; it
+is decoration and takes no drag. On screens 640px wide or narrower a side
+panel leaves 12px of the screen, the radius is 18px and the padding 18px.
+
+The scrim is the theme overlay at 38% with a 4px blur. It fades in over
+200ms (ease-enter) and out over 150ms (ease-standard). The panel springs in
+from its edge on the smooth spring at full opacity, and returns to it in
+200ms (ease-standard), holding full opacity for the first 65% and fading
+over the rest. Under reduced motion the scrim and panel only fade, over
+100ms.
+
+Under the theme's high contrast the border, the divider and the grab bar
+are gray 10, and the grab bar is opaque.
+
+The close button, focus trap, Escape and scrim dismissal, focus return and
+dialog semantics are `RemixDialog`'s.
+
+## Time picker
+
+`FortalTimePicker` is a facade over `RemixSelect<FortalTime>` styled with
+`fortalTimePickerStyle`, which reshapes the surface `fortalSelectStyle`. The
+listbox, keyboard, selection, focus and semantics are the select's, and the
+value is the caller's (`value`, `onChanged`).
+
+The field stacks a 13px medium gray-12 label, the trigger and an optional
+12px gray-10 description, 8px apart, and fills the width it is given. The
+trigger is 40px tall with a 12px inset inside its 1px frame, a 16px gray-10
+clock and a 9px gap before the time, which is 13px gray-12 in tabular
+figures (`9:00 AM`, or `09:00` for `FortalTimeFormat.twentyFourHour`). The
+placeholder (`Select a time`) is gray 10. Hover, press and the open menu
+strengthen the frame and take the muted fill; the chevron turns and a new
+time rolls in as in the select.
+
+Options run every `minuteStep` minutes from midnight (15 by default; 1, 5,
+10, 15 or 30). The menu opens 6px under the trigger at its width, at most
+250px tall, with 5px padding, a 20px (`radius6`) corner, a 1px gray-7
+border, the raised surface and the floating shadow. Options are 36px rows
+with a 12px inset, a 15px corner and 13px tabular text; the highlighted row
+takes gray 3 over 80ms, and the chosen time ends in a 6px gray-12 dot.
+
+The clock is painted by the recipe; Remix icons have no clock. The visible
+label is excluded from semantics because the trigger carries it as its name.
+Under the theme's high contrast, or `highContrast`, the field takes the
+select's high contrast look, the clock, placeholder and description are
+gray 11, and the dot on a highlighted row is accent step 1.
+
+## Scroll area
+
+`FortalScrollArea` decorates the caller's scrollable, which takes the same
+`controller` (and, for `orientation: both`, a nested horizontal scrollable on
+`horizontalController`). Scrolling, wheel, keyboard, thumb drag and track
+paging are Flutter's own; the platform's scrollbars are turned off under the
+area only.
+
+Each bar is a 5px pill of gray 12 at 30%, 4px from the outer edge, 3px short
+of each end and at least 28px long. Over the track or while dragged it is
+7px at 46%. With both axes each bar stops 13px short of the corner. Bars sit
+on the right and bottom edges in either text direction. A touch takes the
+thumb within 24px of its centre; a mouse takes the 13px strip.
+
+`scrollbars: auto` shows the bars while scrolling and while the pointer is
+over the area, and hides them `hideDelay` (900ms) after scrolling stops,
+fading over 360ms; `always` keeps them whenever the content overflows.
+Content that fits draws no bar. Under reduced motion the bars appear and
+hide at once.
+
+Each edge with content past it fades out over the hidden distance, up to
+`fade` (28px), so the fade grows in with the first pixels of scroll; 0 turns
+the fades off. Horizontal fades follow the reading direction.
+
+Under the theme's high contrast the bars are gray 10, and gray 11 over the
+track. `semanticLabel` names the area as a region.
+
+## File dropzone
+
+`FortalFileDropzone` draws a file drop target and its file list; the app owns
+the files. Flutter has no file drop or file picker, so the app opens its
+picker in `onPressed`, sets `dragging` (and optionally `dragPosition`) from
+its drop plugin, and lists `FortalDropzoneFile` rows (`name`, the formatted
+`size`, `status` none, uploading, uploaded or failed, `progress` 0 to 1,
+`error`, `retryable`). `onRetry` and `onRemove` report the row's button.
+
+The zone is one `RemixButton` named by `label` and described by
+`description` and `note`, in a 24px-cornered surface (gray 2) with a 1px
+gray-8 dashed edge half a pixel in: 3.5px dashes in 7px periods, the count
+fitted to the perimeter (at least 8). Three 36 x 44 sheets (a 7px corner,
+1px gray-7 border, the raised surface, two faint lines and a 14px up
+arrow) sit 10px under the 26px top padding, over the 13px medium `label`
+(gray 12), the 13px `description` (gray 11) 6px below and the 12px `note`
+(gray 10) 6px below that; 34px pads the bottom and 18px the sides. Under the
+pointer the fill is gray 3, the edge gray 10 and the sheets fan from
+-10/10 degrees to -15/15. While `dragging` the fill takes 2.5% of the
+accent, the edge 40% of it and closes into a solid line over 200ms, the
+sheets spread to -22/22 degrees and lift, the label swaps to `dropLabel`,
+and the zone breathes to 1.012 every 2.2s. A `dragPosition` adds a 260px
+wash of the accent at 6% and a 180px light on a 1.5px ring at the edge.
+`compact` folds the sheets and note on the smooth spring, pads 16px top and
+bottom, and steps the corner to 20px. Keyboard focus draws the Fortal focus
+ring around the zone.
+
+A new `error` opens 12px under the zone in 13px error-9 text after a 14px
+warning glyph, is announced, and shakes the zone 7px side to side over
+420ms.
+
+Rows sit 4px under the zone (or inside it, 12px in) with 8px between them:
+a 58px box with a 1px gray-7 border, a 14px corner, 8px padding (9px at
+the start), a 20px file glyph in a 40px box, the 13px medium name and a
+12px gray-10 meta line (size, a dot and the status). An upload shows
+`Uploading NN%` over a 4px accent bar on a gray-7 track, both driven by one
+smooth spring; a finished upload reads `Uploaded` with a drawn success
+check once the bar is full, and the bar folds away; a failure shows its
+reason in error 9, tints the border 26% toward error 9, shakes, and offers
+a 30px pill Retry when `onRetry` is set and the file is retryable. Remove
+is a ghost icon button. New rows open from nothing, rising 22px from 0.94
+out of a 4px blur, 56ms apart; removed rows leave the semantics tree at
+once and fold away. Under 440px Retry keeps only its icon; under 300px the
+glyph steps aside. Each status change is announced once: a file added, removed,
+uploaded or failed, and a new error. Removing the row that holds keyboard
+focus moves focus to the nearest row that stays, or to the zone.
+
+Under the theme's high contrast the edge is gray 10 (accent 11 while
+dragging) and muted text gray 11. Under reduced motion changes fade or
+jump, and nothing breathes or shakes.
+
 ## Surface
 
 Surface promotes the dashboard's emphasis surfaces into the registry. The card

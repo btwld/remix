@@ -2549,6 +2549,229 @@
       "tests": [
         "test/fortal/bottom_sheet_test.dart"
       ]
+    },
+    {
+      "id": "stepper",
+      "fortalType": "FortalStepper",
+      "enums": {
+        "details": {
+          "values": [
+            "all",
+            "current"
+          ],
+          "default": "all"
+        }
+      },
+      "defaults": {
+        "orientation": "horizontal",
+        "compact": false,
+        "completeLabel": "All steps complete",
+        "completedSemanticLabel": "Completed",
+        "currentSemanticLabel": "Current step",
+        "upcomingSemanticLabel": "Not started",
+        "errorSemanticLabel": "Error"
+      },
+      "supportedStyleProps": [
+        "color"
+      ],
+      "states": [
+        "upcoming",
+        "current",
+        "complete",
+        "error",
+        "allComplete",
+        "compact",
+        "vertical",
+        "advancing",
+        "highContrast",
+        "reducedMotion",
+        "rtl"
+      ],
+      "tests": [
+        "test/fortal/stepper_test.dart"
+      ]
+    },
+    {
+      "id": "empty_state",
+      "fortalType": "FortalEmptyState",
+      "enums": {},
+      "defaults": {
+        "icon": "folder",
+        "headingLevel": 3
+      },
+      "supportedStyleProps": [
+        "color"
+      ],
+      "states": [
+        "idle",
+        "action",
+        "entering",
+        "copyChanged",
+        "iconChanged",
+        "highContrast",
+        "reducedMotion"
+      ],
+      "tests": [
+        "test/fortal/empty_state_test.dart"
+      ]
+    },
+    {
+      "id": "hover_card",
+      "fortalType": "FortalHoverCard",
+      "enums": {},
+      "defaults": {
+        "side": "bottom",
+        "alignment": "start",
+        "sideOffset": 8,
+        "waitDuration": "500ms",
+        "dismissDuration": "140ms"
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius"
+      ],
+      "states": [
+        "closed",
+        "waiting",
+        "open",
+        "focusOpened",
+        "hoveredCard",
+        "profile",
+        "highContrast",
+        "reducedMotion"
+      ],
+      "tests": [
+        "test/fortal/hover_card_test.dart"
+      ]
+    },
+    {
+      "id": "drawer",
+      "fortalType": "FortalDrawer",
+      "enums": {},
+      "defaults": {
+        "side": "right",
+        "width": "min(480, screen width - 16)",
+        "maxHeight": "min(512, screen height)",
+        "radius": 22,
+        "padding": 20,
+        "narrowBreakpoint": 640
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius",
+        "padding"
+      ],
+      "states": [
+        "open",
+        "opening",
+        "closing",
+        "left",
+        "top",
+        "bottom",
+        "narrow",
+        "focusVisible",
+        "highContrast",
+        "reducedMotion"
+      ],
+      "tests": [
+        "test/fortal/drawer_test.dart"
+      ]
+    },
+    {
+      "id": "time_picker",
+      "fortalType": "FortalTimePicker",
+      "enums": {},
+      "defaults": {
+        "placeholder": "Select a time",
+        "minuteStep": 15,
+        "format": "twelveHour",
+        "menuMaxHeight": 250,
+        "menuGap": 6
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius",
+        "highContrast"
+      ],
+      "states": [
+        "value",
+        "placeholder",
+        "twentyFourHour",
+        "hover",
+        "focusVisible",
+        "open",
+        "highlighted",
+        "selected",
+        "disabled",
+        "highContrast"
+      ],
+      "tests": [
+        "test/fortal/time_picker_test.dart"
+      ]
+    },
+    {
+      "id": "scroll_area",
+      "fortalType": "FortalScrollArea",
+      "enums": {},
+      "defaults": {
+        "orientation": "vertical",
+        "fade": 28,
+        "scrollbars": "auto",
+        "hideDelay": "900ms"
+      },
+      "supportedStyleProps": [],
+      "states": [
+        "rest",
+        "scrolling",
+        "areaHovered",
+        "trackHovered",
+        "dragging",
+        "always",
+        "both",
+        "noFade",
+        "highContrast",
+        "reducedMotion"
+      ],
+      "tests": [
+        "test/fortal/scroll_area_test.dart"
+      ]
+    },
+    {
+      "id": "file_dropzone",
+      "fortalType": "FortalFileDropzone",
+      "enums": {},
+      "defaults": {
+        "label": "Add files",
+        "description": "Drop files here or choose from your device",
+        "dropLabel": "Drop to add files",
+        "dragging": false,
+        "compact": false,
+        "listPlacement": "below"
+      },
+      "supportedStyleProps": [],
+      "states": [
+        "rest",
+        "hovered",
+        "pressed",
+        "focused",
+        "disabled",
+        "dragging",
+        "compact",
+        "error",
+        "listBelow",
+        "listInside",
+        "rowUploading",
+        "rowUploaded",
+        "rowFailed",
+        "rowArriving",
+        "rowLeaving",
+        "narrow",
+        "highContrast",
+        "reducedMotion"
+      ],
+      "tests": [
+        "test/fortal/file_dropzone_test.dart"
+      ]
     }
   ],
   "visualGate": "apps/demo/test/polish_board_golden_test.dart"

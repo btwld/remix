@@ -1,0 +1,346 @@
+import 'dart:math' as math;
+
+import 'package:flutter/widgets.dart';
+import 'package:remix/remix.dart';
+
+import '../theme/theme.dart';
+
+/// Which axes a [{{typePrefix}}ScrollArea] decorates.
+enum {{typePrefix}}ScrollAreaOrientation { vertical, horizontal, both }
+
+/// When a [{{typePrefix}}ScrollArea] shows its scrollbars.
+enum {{typePrefix}}Scrollbars {
+  /// While scrolling, while the pointer is over the area, and for
+  /// [{{typePrefix}}ScrollArea.hideDelay] after scrolling stops.
+  auto,
+
+  /// Whenever the content overflows.
+  always,
+}
+
+/// Thin overlay scrollbars and proportional edge fades over a scrollable.
+///
+/// [child] is the caller's scrollable and keeps all of its behaviour:
+/// wheel, touch, keyboard, thumb drag and track paging are Flutter's own.
+/// Give the scrollable the same [controller]; for
+/// [{{typePrefix}}ScrollAreaOrientation.both], nest a horizontal scrollable driven
+/// by [horizontalController] inside the vertical one.
+///
+/// Each bar is a 5px pill of the foreground at 30%, 4px from the outer
+/// edge, 3px short of each end and at least 28px long. Under the pointer or
+/// while dragged it thickens to 7px and darkens to 46%. With both axes each
+/// bar stops 13px short of the corner. Bars sit on the right and bottom
+/// edges in either text direction.
+///
+/// [{{typePrefix}}Scrollbars.auto] shows the bars while scrolling and while the
+/// pointer is over the area, and hides them [hideDelay] after scrolling
+/// stops, fading over 360ms. Under reduced motion they appear and hide at
+/// once.
+///
+/// Each edge with content beyond it fades out over the hidden distance, up
+/// to [fade] px, so the fade grows in with the first pixels of scroll. A
+/// [fade] of 0 turns the fades off.
+///
+/// Under the theme's high contrast the bars are gray 10, and gray 11 under
+/// the pointer, and the edges do not fade.
+///
+/// ```dart
+/// {{typePrefix}}ScrollArea(
+///   controller: controller,
+///   child: ListView(controller: controller, children: rows),
+/// )
+/// ```
+class {{typePrefix}}ScrollArea extends StatefulWidget {
+  const {{typePrefix}}ScrollArea({
+    super.key,
+    required this.controller,
+    this.horizontalController,
+    this.orientation = .vertical,
+    this.fade = 28,
+    this.scrollbars = .auto,
+    this.hideDelay = const Duration(milliseconds: 900),
+    this.semanticLabel,
+    required this.child,
+  }) : assert(fade >= 0),
+       assert(
+         (orientation == {{typePrefix}}ScrollAreaOrientation.both) ==
+             (horizontalController != null),
+         'Pass horizontalController exactly when orientation is both.',
+       );
+
+  /// Drives the vertical bar, or the horizontal bar of a
+  /// [{{typePrefix}}ScrollAreaOrientation.horizontal] area.
+  final ScrollController controller;
+
+  /// Drives the horizontal bar of a [{{typePrefix}}ScrollAreaOrientation.both] area.
+  final ScrollController? horizontalController;
+
+  final {{typePrefix}}ScrollAreaOrientation orientation;
+
+  /// The longest edge fade, in logical pixels.
+  final double fade;
+
+  final {{typePrefix}}Scrollbars scrollbars;
+
+  /// How long the bars stay after scrolling stops.
+  final Duration hideDelay;
+
+  /// Names the area as a region.
+  final String? semanticLabel;
+
+  final Widget child;
+
+  @override
+  State<{{typePrefix}}ScrollArea> createState() => _{{typePrefix}}ScrollAreaState();
+}
+
+class _{{typePrefix}}ScrollAreaState extends State<{{typePrefix}}ScrollArea> {
+  final _edges = ValueNotifier(_Edges.none);
+  bool _hovered = false;
+
+  int get _maxDepth => widget.orientation == .both ? 1 : 0;
+
+  bool _tracks(ScrollMetrics metrics, int depth) =>
+      depth <= _maxDepth &&
+      switch (widget.orientation) {
+        .vertical => metrics.axis == Axis.vertical,
+        .horizontal => metrics.axis == Axis.horizontal,
+        .both => true,
+      };
+
+  bool _onMetrics(ScrollMetrics metrics, int depth) {
+    if (_tracks(metrics, depth)) _edges.value = _edges.value.update(metrics);
+
+    return false;
+  }
+
+  void _setHovered(bool value) {
+    if (_hovered != value) setState(() => _hovered = value);
+  }
+
+  @override
+  void dispose() {
+    _edges.dispose();
+    super.dispose();
+  }
+
+  Widget _bar({
+    required bool reduceMotion,
+    required ScrollController controller,
+    required Axis axis,
+    required Widget child,
+  }) {
+    final highContrast = {{typePrefix}}Theme.maybeOf(context)?.highContrast ?? false;
+    final rest = highContrast
+        ? {{typePrefix}}Tokens.gray10.resolve(context)
+        : {{typePrefix}}Tokens.gray12.resolve(context).withValues(alpha: _restAlpha);
+    final active = highContrast
+        ? {{typePrefix}}Tokens.gray11.resolve(context)
+        : {{typePrefix}}Tokens.gray12.resolve(context).withValues(alpha: _activeAlpha);
+    final corner = widget.orientation == .both ? _cornerGap : 0.0;
+    bool isActive(Set<WidgetState> states) =>
+        states.contains(WidgetState.hovered) ||
+        states.contains(WidgetState.dragged);
+
+    return NakedScrollbar(
+      controller: controller,
+      thumbVisibility: widget.scrollbars == .always || _hovered,
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => isActive(states) ? active : rest,
+      ),
+      thickness: WidgetStateProperty.resolveWith(
+        (states) => isActive(states) ? _activeThickness : _restThickness,
+      ),
+      radius: const Radius.circular(_activeThickness / 2),
+      minThumbLength: _minThumb,
+      mainAxisMargin: _endMargin,
+      crossAxisMargin: _edgeInset,
+      padding: axis == Axis.vertical
+          ? EdgeInsets.only(bottom: corner)
+          : EdgeInsets.only(right: corner),
+      fadeDuration: reduceMotion ? Duration.zero : {{typePrefix}}Motion.considered,
+      timeToFade: widget.hideDelay,
+      scrollbarOrientation: axis == Axis.vertical
+          ? ScrollbarOrientation.right
+          : ScrollbarOrientation.bottom,
+      notificationPredicate: (notification) =>
+          notification.depth <= _maxDepth && notification.metrics.axis == axis,
+      child: child,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget content = widget.child;
+    // Faded rows would read under the text floors, so high contrast keeps
+    // the edges sharp.
+    if (widget.fade > 0 && !{{valuePrefix}}ThemeHighContrast(context)) {
+      content = _EdgeFade(
+        edges: _edges,
+        fade: widget.fade,
+        vertical: widget.orientation != .horizontal,
+        horizontal: widget.orientation != .vertical,
+        child: content,
+      );
+    }
+    content = NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) => _onMetrics(n.metrics, n.depth),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (n) => _onMetrics(n.metrics, n.depth),
+        child: content,
+      ),
+    );
+
+    final area = RemixReducedMotionBuilder(
+      builder: (context, reduceMotion) => switch (widget.orientation) {
+        .vertical => _bar(
+          reduceMotion: reduceMotion,
+          controller: widget.controller,
+          axis: Axis.vertical,
+          child: content,
+        ),
+        .horizontal => _bar(
+          reduceMotion: reduceMotion,
+          controller: widget.controller,
+          axis: Axis.horizontal,
+          child: content,
+        ),
+        .both => _bar(
+          reduceMotion: reduceMotion,
+          controller: widget.controller,
+          axis: Axis.vertical,
+          child: _bar(
+            reduceMotion: reduceMotion,
+            controller: widget.horizontalController!,
+            axis: Axis.horizontal,
+            child: content,
+          ),
+        ),
+      },
+    );
+
+    final label = widget.semanticLabel;
+
+    return ScrollConfiguration(
+      // The overlay bars replace the platform's own.
+      behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+      child: MouseRegion(
+        onEnter: (_) => _setHovered(true),
+        onExit: (_) => _setHovered(false),
+        child: label == null
+            ? area
+            : Semantics(container: true, label: label, child: area),
+      ),
+    );
+  }
+}
+
+/// How far, in px, content extends past each edge.
+@immutable
+class _Edges {
+  const _Edges(this.top, this.bottom, this.left, this.right);
+
+  static const none = _Edges(0, 0, 0, 0);
+
+  final double top;
+  final double bottom;
+  final double left;
+  final double right;
+
+  _Edges update(ScrollMetrics metrics) {
+    final before = math.max(0.0, metrics.pixels - metrics.minScrollExtent);
+    final after = math.max(0.0, metrics.maxScrollExtent - metrics.pixels);
+
+    return switch (metrics.axisDirection) {
+      .down => _Edges(before, after, left, right),
+      .up => _Edges(after, before, left, right),
+      .right => _Edges(top, bottom, before, after),
+      .left => _Edges(top, bottom, after, before),
+    };
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Edges &&
+      other.top == top &&
+      other.bottom == bottom &&
+      other.left == left &&
+      other.right == right;
+
+  @override
+  int get hashCode => Object.hash(top, bottom, left, right);
+}
+
+/// Fades each edge over `min(fade, hidden distance)` px. The masks stay in
+/// the tree at rest so the scrollable below never moves and keeps its state.
+class _EdgeFade extends StatelessWidget {
+  const _EdgeFade({
+    required this.edges,
+    required this.fade,
+    required this.vertical,
+    required this.horizontal,
+    required this.child,
+  });
+
+  final ValueNotifier<_Edges> edges;
+  final double fade;
+  final bool vertical;
+  final bool horizontal;
+  final Widget child;
+
+  Shader _gradient(Rect rect, Axis axis, double start, double end) {
+    final extent = axis == Axis.vertical ? rect.height : rect.width;
+    final a = extent == 0 ? 0.0 : math.min(fade, start) / extent;
+    final b = extent == 0 ? 0.0 : math.min(fade, end) / extent;
+
+    return LinearGradient(
+      begin: axis == Axis.vertical ? Alignment.topCenter : Alignment.centerLeft,
+      end: axis == Axis.vertical
+          ? Alignment.bottomCenter
+          : Alignment.centerRight,
+      colors: const [
+        Color(0x00000000),
+        Color(0xFF000000),
+        Color(0xFF000000),
+        Color(0x00000000),
+      ],
+      stops: [0, math.min(a, 0.5), math.max(1 - b, 0.5), 1],
+    ).createShader(rect);
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<_Edges>(
+    valueListenable: edges,
+    child: child,
+    builder: (context, edges, child) {
+      Widget masked = child!;
+      if (horizontal) {
+        masked = ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (rect) =>
+              _gradient(rect, Axis.horizontal, edges.left, edges.right),
+          child: masked,
+        );
+      }
+      if (vertical) {
+        masked = ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (rect) =>
+              _gradient(rect, Axis.vertical, edges.top, edges.bottom),
+          child: masked,
+        );
+      }
+
+      return masked;
+    },
+  );
+}
+
+const _restThickness = 5.0;
+const _activeThickness = 7.0;
+const _restAlpha = 0.3;
+const _activeAlpha = 0.46;
+const _edgeInset = 4.0;
+const _endMargin = 3.0;
+const _cornerGap = 10.0;
+const _minThumb = 28.0;

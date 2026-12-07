@@ -50,6 +50,20 @@ the bottom edge, and
 focusable dividers, and
 `color_picker`, a saturation and brightness
 area with hue and opacity bars, a hex input and swatches.
+Fortal's `stepper` is a read-only steps indicator with numbered markers,
+connectors that fill as progress moves, and an error state per step.
+Fortal's `empty_state` is a centered icon tile, title and body with an
+optional action, for a view with nothing to show.
+Fortal's `hover_card` is a read-only card that opens when the pointer rests
+on its trigger, with a person preview layout.
+Fortal's `drawer` is a modal panel that slides in from one screen edge,
+with the dialog's header, a close button and a scrolling body.
+Fortal's `time_picker` is a labelled field that picks a time of day from a
+list, over the Fortal select.
+Fortal's `scroll_area` puts thin overlay scrollbars and proportional edge
+fades over a scrollable you pass in.
+Fortal's `file_dropzone` is a file drop target and file list the app drives:
+the app opens its picker, reports drags and lists the files.
 Vanilla also provides `range_slider`, which installs
 `slider` and generates a two-bound `<Prefix>RangeSlider`. The `data_table` item
 uses `checkbox`, `icon_button`, and `select` for its controls; `toast` uses `button` and `icon_button` for its

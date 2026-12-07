@@ -38,6 +38,16 @@ void main() {
       builder: (_) =>
           const FortalBottomSheet(semanticLabel: 'Sheet', child: Text('Sheet')),
     ),
+    'drawer': (context) => showFortalDrawer<void>(
+      context: context,
+      barrierLabel: 'Dismiss',
+      builder: (_) => FortalDrawer(
+        title: 'Drawer',
+        onClose: () {},
+        closeLabel: 'Close',
+        child: const Text('Body'),
+      ),
+    ),
   };
 
   for (final MapEntry(key: name, value: open) in routes.entries) {
@@ -50,6 +60,7 @@ void main() {
       expect(tester.takeException(), isNull);
       final content = switch (name) {
         'bottom sheet' => find.text('Sheet'),
+        'drawer' => find.text('Body'),
         _ => find.byType(FortalDialog),
       };
       expect(content, findsOneWidget);

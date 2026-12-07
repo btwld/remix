@@ -263,6 +263,7 @@ IconButtonStyler _closeButton() => IconButtonStyler()
           .icon(.color({{typePrefix}}Tokens.gray12())),
     )
     .onPressed(IconButtonStyler().scale(.96))
+    .onFocusVisible(.containerEffects({{valuePrefix}}FocusOutline()))
     .animate(.easeOut({{typePrefix}}Motion.fast));
 
 final _panelSpring = {{typePrefix}}SpringCurve({{typePrefix}}Motion.springSmooth);

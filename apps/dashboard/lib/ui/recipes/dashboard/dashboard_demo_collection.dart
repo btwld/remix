@@ -5,6 +5,7 @@ import 'package:remix/remix.dart';
 import 'package:remix_ui_icons/remix_ui_icons.dart';
 
 import '../../components/accordion.dart';
+import '../../components/empty_state.dart';
 import '../../components/range_slider.dart';
 import '../../components/toggle_group.dart';
 import 'dashboard_demo_data.dart';

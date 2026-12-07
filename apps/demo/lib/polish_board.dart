@@ -330,6 +330,13 @@ final _families = <_Family>[
   (id: 'tooltip', group: 'Layers', build: _tooltipMatrix),
   (id: 'toast', group: 'Feedback', build: _toastMatrix),
   (id: 'skeleton', group: 'Feedback', build: _skeletonMatrix),
+  (id: 'stepper', group: 'Feedback', build: _stepperMatrix),
+  (id: 'empty_state', group: 'Feedback', build: _emptyStateMatrix),
+  (id: 'hover_card', group: 'Layers', build: _hoverCardMatrix),
+  (id: 'drawer', group: 'Layers', build: _drawerMatrix),
+  (id: 'time_picker', group: 'Inputs', build: _timePickerMatrix),
+  (id: 'scroll_area', group: 'Layout', build: _scrollAreaMatrix),
+  (id: 'file_dropzone', group: 'Inputs', build: _fileDropzoneMatrix),
   (id: 'app_bar', group: 'Layout', build: _appBarMatrix),
   (id: 'sidebar', group: 'Layout', build: _sidebarMatrix),
   (id: 'tree_view', group: 'Layout', build: _treeViewMatrix),
@@ -595,6 +602,171 @@ Widget _tagInputMatrix(BuildContext context) => CatalogMatrix(
     hintText: 'Add a tag',
     value: row == 0 ? const ['design', 'flutter'] : const [],
     onChanged: (_) {},
+  ),
+);
+
+Widget _stepperMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['horizontal', 'vertical'],
+  rows: const ['in progress', 'error'],
+  cellWidth: 520,
+  cell: (row, column) => FortalStepper(
+    current: 1,
+    orientation: column == 0 ? Axis.horizontal : Axis.vertical,
+    steps: row == 0
+        ? const [
+            FortalStep(label: 'Account', description: 'Your details'),
+            FortalStep(label: 'Workspace', description: 'Name and region'),
+            FortalStep(label: 'Invite', description: 'Add teammates'),
+          ]
+        : const [
+            FortalStep(label: 'Account', description: 'Your details'),
+            FortalStep(label: 'Workspace', error: 'Name is taken'),
+            FortalStep(label: 'Invite', description: 'Add teammates'),
+          ],
+  ),
+);
+
+Widget _emptyStateMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['default'],
+  rows: const ['plain', 'action'],
+  cellWidth: 360,
+  cell: (row, column) => FortalEmptyState(
+    title: 'No projects yet',
+    body: 'Create a project to start tracking work.',
+    action: row == 1
+        ? FortalButton(label: 'New project', onPressed: () {})
+        : null,
+  ),
+);
+
+Widget _hoverCardMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['default'],
+  rows: noRowAxis,
+  cellWidth: 320,
+  cell: (row, column) => FortalHoverCard(
+    content: const FortalHoverCardProfile(
+      name: 'Ana Souza',
+      role: 'Product designer, Payments',
+      bio: 'Leads checkout and billing design.',
+      stats: [
+        FortalHoverCardStat(value: '12', label: 'Projects'),
+        FortalHoverCardStat(value: '148', label: 'Reviews'),
+      ],
+      meta: Text('Lisbon, 10:42 local time'),
+    ),
+    child: FortalButton.outline(label: 'Hover for card', onPressed: () {}),
+  ),
+);
+
+Widget _drawerMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['right'],
+  rows: noRowAxis,
+  cellWidth: 200,
+  cell: (row, column) => Builder(
+    builder: (context) => FortalButton.outline(
+      label: 'Open drawer',
+      onPressed: () => showFortalDrawer<void>(
+        context: context,
+        barrierLabel: 'Dismiss',
+        builder: (context) => FortalDrawer(
+          title: 'Filters',
+          description: 'Narrow the list of invoices.',
+          onClose: () => Navigator.of(context).pop(),
+          closeLabel: 'Close drawer',
+          child: const Text('Status, owner and date range.'),
+        ),
+      ),
+    ),
+  ),
+);
+
+Widget _timePickerMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['12h', '24h'],
+  rows: noRowAxis,
+  cellWidth: 240,
+  cell: (row, column) => FortalTimePicker(
+    label: 'Start time',
+    description: 'Every 15 minutes.',
+    value: const FortalTime(9, 0),
+    format: column == '24h'
+        ? FortalTimeFormat.twentyFourHour
+        : FortalTimeFormat.twelveHour,
+    onChanged: (_) {},
+  ),
+);
+
+Widget _scrollAreaMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['auto', 'always'],
+  rows: noRowAxis,
+  cellWidth: 240,
+  cell: (row, column) => _ScrollAreaCell(always: column == 1),
+);
+
+class _ScrollAreaCell extends StatefulWidget {
+  const _ScrollAreaCell({required this.always});
+
+  final bool always;
+
+  @override
+  State<_ScrollAreaCell> createState() => _ScrollAreaCellState();
+}
+
+class _ScrollAreaCellState extends State<_ScrollAreaCell> {
+  final _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 220,
+    height: 140,
+    child: FortalScrollArea(
+      controller: _controller,
+      scrollbars: widget.always ? .always : .auto,
+      child: ListView(
+        controller: _controller,
+        children: [
+          for (var i = 1; i <= 12; i++)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text('Invoice $i'),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+Widget _fileDropzoneMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['default'],
+  rows: const ['empty', 'files'],
+  cellWidth: 420,
+  cell: (row, column) => FortalFileDropzone(
+    onPressed: () {},
+    note: 'Up to 5 files',
+    onRemove: (_) {},
+    files: row == 0
+        ? const []
+        : const [
+            FortalDropzoneFile(
+              id: 'a',
+              name: 'brief.pdf',
+              size: '2.4 MB',
+              status: FortalDropzoneFileStatus.uploading,
+              progress: 0.4,
+            ),
+            FortalDropzoneFile(
+              id: 'b',
+              name: 'video.mov',
+              size: '48 MB',
+              status: FortalDropzoneFileStatus.failed,
+              error: 'Connection lost',
+            ),
+          ],
   ),
 );
 

@@ -313,6 +313,74 @@ segment; localize `menuSemanticLabel`. List the labels a segment will show
 later in `reserve` so it keeps one width. Each segment is its own button
 in the tab order; the group adds no group role or arrow-key movement.
 
+## Stepper
+
+`remix add stepper` installs `<Prefix>Stepper`, a read-only steps indicator.
+Pass `steps` (`<Prefix>Step(label:, description:, error:)`) and `current`,
+the index in progress; the app owns it, and `steps.length` completes the
+flow. `orientation: Axis.vertical` stacks the steps; `details: .current`
+keeps only the current description; `compact` shows markers only. A
+horizontal stepper needs a bounded width and folds into markers at 480px or
+narrower. Localize `completeLabel`, the four `*SemanticLabel` strings and
+`stepAnnouncement`. It takes no input: put your own buttons beside it.
+
+## Empty state
+
+`remix add empty_state` installs `<Prefix>EmptyState`. Pass `title` and
+`body`; `icon` defaults to the folder and `action` takes one control (wrap
+several in a `Wrap` with 12px spacing). It fills the width it is given, so
+centre it in the empty area. Change `title`, `body` or `icon` in place to
+show the result of an action: the copy swaps and the block resizes. Set
+`headingLevel` to fit the page outline and `semanticLabel` to name the
+region.
+
+## Hover card
+
+`remix add hover_card` installs `<Prefix>HoverCard` and
+`<Prefix>HoverCardProfile`. Wrap a trigger (`child`) and pass `content`; the
+card opens on a 500ms hover or keyboard focus and is read-only, so keep
+actions out of it. The trigger keeps its own tap, focus and name: use a link
+or a button when the trigger should be reachable by keyboard. For a person,
+pass `<Prefix>HoverCardProfile(name:, role:, image:, bio:, stats:, meta:)`.
+Restyle with `fortalHoverCardStyle` or the `style` parameter.
+
+## Drawer
+
+`remix add drawer` installs `<Prefix>Drawer`, `<Prefix>DrawerSide` and
+`show<Prefix>Drawer`. Open it with
+`show<Prefix>Drawer(context: context, barrierLabel: 'Dismiss', builder: (context) => <Prefix>Drawer(title:, onClose: () => Navigator.pop(context), closeLabel:, side:, child:))`.
+The title, close callback and close label are required. Sides are physical.
+There is no drag or swipe to dismiss. Restyle with `fortalDrawerStyle` or the
+`style` parameter.
+
+## Time picker
+
+`remix add time_picker` installs `<Prefix>TimePicker`, `<Prefix>Time` and
+`<Prefix>TimeFormat`. Pass `label`, `value` (a `<Prefix>Time(hour, minute)`
+or null) and `onChanged`; set `minuteStep` (1, 5, 10, 15 or 30) and
+`format`. Give it a bounded width. Restyle with `fortalTimePickerStyle` or
+the `style` parameter, a `SelectStyler`.
+
+## Scroll area
+
+`remix add scroll_area` installs `<Prefix>ScrollArea`. Wrap your scrollable
+and give both the same `ScrollController`:
+`<Prefix>ScrollArea(controller: c, child: ListView(controller: c, ...))`. For
+two axes, set `orientation: .both`, nest a horizontal scrollable inside the
+vertical one and pass its controller as `horizontalController`. Use
+`scrollbars: .always` where the bar is the only sign of more content, and
+`fade: 0` over content that must reach the edge.
+
+## File dropzone
+
+`remix add file_dropzone` installs `<Prefix>FileDropzone`. It draws the drop
+target and the list; bring the rest. Open your file picker in `onPressed`.
+Wire a drop plugin and set `dragging` while files hover (and `dragPosition`,
+a fraction of the zone, for the light under the pointer). Keep the files in
+your state and pass them as `files`, updating `status` and `progress` as
+uploads run; set `error` when you refuse files. Handle `onRetry` and
+`onRemove`. Set `compact` once the list needs the room.
+
 ## Surface
 
 `remix add surface` installs `<Prefix>Surface` and `<prefix>SurfaceStyle()`,
