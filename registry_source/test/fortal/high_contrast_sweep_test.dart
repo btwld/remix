@@ -351,6 +351,11 @@ final _cells = <String, Widget Function()>{
     lastDate: _last,
     onChanged: _noop,
   ),
+  'color_picker': () => FortalColorPicker(
+    semanticLabel: 'Accent color',
+    value: const HSVColor.fromAHSV(1, 210, .6, .8),
+    onChanged: _noop,
+  ),
 };
 
 const _scale = 4.0;

@@ -198,6 +198,7 @@ final _families = <_Family>[
     build: checkbox.buildCheckboxCatalogUseCase,
   ),
   (id: 'radio', group: 'Inputs', build: radio.buildRadioCatalogUseCase),
+  (id: 'color_picker', group: 'Inputs', build: _colorPickerMatrix),
   (
     id: 'switch',
     group: 'Inputs',
@@ -756,6 +757,23 @@ final _boardToday = DateTime(2026, 11, 6);
 final _boardRange = CivilDateRange(
   start: DateTime(2026, 11, 10),
   end: DateTime(2026, 11, 13),
+);
+CatalogMatrix _colorPickerMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['Default', 'High contrast'],
+  rows: const ['Opaque', 'Translucent'],
+  cellWidth: 320,
+  cell: (row, column) => FortalColorPicker(
+    semanticLabel: 'Color',
+    highContrast: column == 1,
+    value: HSVColor.fromAHSV(row == 0 ? 1 : 0.5, 223, 0.82, 1),
+    swatches: const [
+      Color(0xFF2F6BFF),
+      Color(0xFF16A34A),
+      Color(0xFFF59E0B),
+      Color(0xFFFFFFFF),
+    ],
+    onChanged: (_) {},
+  ),
 );
 CatalogMatrix _calendarMatrix(BuildContext context) => CatalogMatrix(
   columns: const ['Default'],

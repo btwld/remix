@@ -1,0 +1,1119 @@
+import 'package:flutter/widgets.dart';
+import 'package:mix_annotations/mix_annotations.dart';
+import 'package:remix/remix.dart';
+import 'package:remix_ui_icons/remix_ui_icons.dart';
+
+import '../motion/motion.dart';
+import '../theme/theme.dart';
+
+part 'color_picker.g.dart';
+
+const _width = 304.0;
+const _padding = 14.0;
+// The panel keeps 6px to the header; the controls sit 8px further in, so
+// every control is 14px from the panel's edge.
+const _edge = 6.0;
+const _inset = _padding - _edge;
+// The open panel's corner is rounder than the 20px panel radius.
+const _panelRadius = 26.0;
+const _areaHeight = 164.0;
+const _trackHeight = 14.0;
+const _thumbSize = 22.0;
+const _thumbRing = 3.0;
+const _thumbLift = 1.2;
+const _contrastRingWidth = 2.0;
+const _focusOffset = 2.0;
+const _focusWidth = 2.0;
+const _inputHeight = 40.0;
+const _inputPaddingX = 10.0;
+const _swatchSize = 30.0;
+const _swatchChipSize = 26.0;
+const _swatchGap = 6.0;
+const _swatchRowHeight = 32.0;
+const _selectedRing = 2.0;
+const _selectedChipScale = 0.78;
+const _checkerSize = 5.0;
+
+// A bar is 14px tall inside a 24px pointer target, so 5px of each target
+// already separates neighbours. These gaps bring every painted distance to
+// 14px, and to 16px above the input.
+const _barGap = 4.0;
+const _areaGap = 5.0;
+const _inputGap = 7.0;
+const _swatchesGap = 10.0;
+
+const _white = Color(0xFFFFFFFF);
+// The thumb's second ring under high contrast. With the white ring beside
+// it, one of the two stands 3:1 clear of any color underneath.
+const _ink = Color(0xFF0B0B0B);
+const _fillEdge = Color(0x14000000);
+const _thumbEdge = Color(0x1F000000);
+const _chipEdge = Color(0x1A000000);
+const _thumbShadow = BoxShadow(
+  color: Color(0x4D000000),
+  offset: Offset(0, 2),
+  blurRadius: 6.06,
+);
+
+/// The Fortal color picker recipe: a 304px panel on the raised surface with
+/// a 1px `gray7` edge and a 26px radius.
+///
+/// The saturation and brightness area is 164px tall with a 16px radius. The
+/// hue and opacity bars are 14px pills. Every thumb is a 22px circle of the
+/// color it reports inside a 3px white ring with a soft shadow, and grows to
+/// 1.2 times its size while held. The hex input is 40px tall on `gray3` with
+/// a `gray7` edge and a 14px radius, 12px tabular text in `gray12`; its edge
+/// turns `gray12` under the pointer or focus and `error8` when the text is
+/// not a color. Swatches are 26px chips in 30px targets, 6px apart in a 32px
+/// row; the
+/// current one shrinks inside a 2px `gray12` ring. Transparent colors show a
+/// 5px checker.
+///
+/// The panel floats on a soft shadow. Keyboard focus draws Fortal's 2px
+/// `focus8` ring 2px clear of the thumb's circle or of the swatch; the input
+/// shows focus with its `gray12` edge, as Fortal's text fields do.
+///
+/// [highContrast], or the theme's switch, moves the panel, area, bar, input
+/// and chip edges to `gray10` and adds a dark ring outside each thumb's white
+/// one, so a thumb stays visible on any color. The focus ring then sits 2px
+/// clear of the dark ring.
+///
+/// The panel pads 6px and each control sits 8px further in, 14px from the
+/// edge. The `header`, `details` and `swatchesLeading` builders take
+/// [UiColorPickerHeader], [UiColorPickerContrast] and
+/// [UiColorPickerAddSwatch]; [UiColorPickerPopover] opens the whole
+/// panel from a swatch trigger.
+@MixWidget(target: RemixColorPicker.new)
+ColorPickerStyler uiColorPickerStyle({
+  bool highContrast = false,
+  ColorPickerStyler style = const ColorPickerStyler.create(),
+}) {
+  final frame = highContrast ? UiTokens.gray10() : _frameEdge();
+  final fillEdge = highContrast ? UiTokens.gray10() : _edgeOver(_fillEdge)();
+  final chipEdge = highContrast ? UiTokens.gray10() : _edgeOver(_chipEdge)();
+  final border = UiTokens.borderWidth1();
+
+  BoxStyler thumb({required bool focused}) => BoxStyler()
+      .size(_thumbSize, _thumbSize)
+      .decoration(
+        BoxDecorationMix(
+          shape: BoxShape.circle,
+          boxShadow: _thumbShadows(
+            highContrast: highContrast,
+            focused: focused,
+          ),
+        ),
+      )
+      .foregroundDecoration(
+        BoxDecorationMix(
+          shape: BoxShape.circle,
+          border: BoxBorderMix.all(BorderSideMix(color: _thumbEdge)),
+        ),
+      );
+
+  return ColorPickerStyler()
+      .width(_width)
+      .padding(.only(left: _edge, top: _edge, right: _edge, bottom: _padding))
+      .border(.all(.color(frame).width(border)))
+      .borderRadius(.circular(_panelRadius))
+      .color(UiTokens.colorPanelSolid())
+      .shadows(_panelShadows())
+      .spacing(_barGap)
+      .area(
+        BoxStyler()
+            .height(_areaHeight)
+            .margin(
+              .only(left: _inset, top: _inset, right: _inset, bottom: _areaGap),
+            )
+            .borderRadius(.all(UiTokens.radius5()))
+            .foregroundDecoration(
+              BoxDecorationMix(
+                borderRadius: BorderRadiusMix.all(UiTokens.radius5()),
+                border: BoxBorderMix.all(
+                  BorderSideMix(color: fillEdge, width: border),
+                ),
+              ),
+            ),
+      )
+      .track(
+        BoxStyler()
+            .height(_trackHeight)
+            .margin(.only(left: _inset, right: _inset))
+            .borderRadius(.circular(_trackHeight / 2))
+            .foregroundDecoration(
+              BoxDecorationMix(
+                borderRadius: BorderRadiusMix.circular(_trackHeight / 2),
+                border: BoxBorderMix.all(
+                  BorderSideMix(color: fillEdge, width: border),
+                ),
+              ),
+            ),
+      )
+      .thumb(thumb(focused: false))
+      .input(
+        BoxStyler()
+            .height(_inputHeight)
+            .margin(.only(left: _inset, top: _inputGap, right: _inset))
+            .padding(.horizontal(_inputPaddingX))
+            .alignment(AlignmentDirectional.centerStart)
+            .borderRadius(.all(UiTokens.radius4()))
+            .border(.all(.color(frame).width(border)))
+            .color(UiTokens.gray3()),
+      )
+      .inputText(
+        TextStyler()
+            .style(UiTokens.text1.mix())
+            .fontFeatures(const [FontFeature.tabularFigures()])
+            .color(UiTokens.gray12()),
+      )
+      .swatches(
+        FlexBoxStyler()
+            .spacing(_swatchGap)
+            .minHeight(_swatchRowHeight)
+            .crossAxisAlignment(.center)
+            .margin(.only(left: _inset, top: _swatchesGap, right: _inset)),
+      )
+      .swatch(
+        BoxStyler()
+            .size(_swatchSize, _swatchSize)
+            .alignment(Alignment.center)
+            .decoration(BoxDecorationMix(shape: BoxShape.circle)),
+      )
+      .swatchChip(
+        BoxStyler()
+            .size(_swatchChipSize, _swatchChipSize)
+            .decoration(BoxDecorationMix(shape: BoxShape.circle))
+            .foregroundDecoration(
+              BoxDecorationMix(
+                shape: BoxShape.circle,
+                border: BoxBorderMix.all(
+                  BorderSideMix(color: chipEdge, width: border),
+                ),
+              ),
+            ),
+      )
+      .checkerColor(_checkerColor())
+      .checkerBackground(_checkerBackground())
+      .checkerSize(_checkerSize)
+      .onHovered(
+        ColorPickerStyler().input(
+          BoxStyler().border(.all(.color(UiTokens.gray12()).width(border))),
+        ),
+      )
+      .onPressed(ColorPickerStyler().thumb(BoxStyler().scale(_thumbLift)))
+      .onSelected(
+        ColorPickerStyler()
+            .swatch(
+              BoxStyler().decoration(
+                BoxDecorationMix(
+                  border: BoxBorderMix.all(
+                    BorderSideMix(
+                      color: UiTokens.gray12(),
+                      width: _selectedRing,
+                    ),
+                  ),
+                ),
+              ),
+            )
+            .swatchChip(BoxStyler().scale(_selectedChipScale)),
+      )
+      .onFocused(
+        ColorPickerStyler().input(
+          BoxStyler().border(.all(.color(UiTokens.gray12()).width(border))),
+        ),
+      )
+      .onFocusVisible(
+        ColorPickerStyler()
+            .thumb(thumb(focused: true))
+            .swatch(BoxStyler().decoration(_focusRing())),
+      )
+      .variant(
+        ContextVariant.widgetState(.error),
+        ColorPickerStyler().input(
+          BoxStyler().border(.all(.color(UiTokens.error8()).width(border))),
+        ),
+      )
+      .onDisabled(
+        ColorPickerStyler().inputText(TextStyler().color(UiTokens.gray9())),
+      )
+      .animate(
+        AnimationConfig.curve(
+          duration: UiSpringCurve.css.duration,
+          curve: UiSpringCurve.css,
+        ),
+      )
+      .merge(style);
+}
+
+/// Fortal's focus ring as shadows: 2px of `focus8`, 2px clear of the box,
+/// with the panel showing through the gap.
+BoxDecorationMix _focusRing() => BoxDecorationMix(
+  boxShadow: [
+    BoxShadowMix(
+      color: UiTokens.focus8(),
+      spreadRadius: _focusOffset + _focusWidth,
+    ),
+    BoxShadowMix(color: UiTokens.colorPanelSolid(), spreadRadius: _focusOffset),
+  ],
+);
+
+/// Painted bottom to top: the soft shadow, the focus ring, the gap that
+/// high contrast keeps inside it, the high contrast ring, then the white ring
+/// that every thumb has.
+///
+/// The focus ring sits where Fortal's outline would: 2px clear of the 22px
+/// circle, so it covers the outer pixel of the white ring. Under high
+/// contrast it moves 2px clear of the dark ring instead.
+List<BoxShadowMix> _thumbShadows({
+  required bool highContrast,
+  required bool focused,
+}) {
+  ContextToken<double> spread(double normal, double contrast) =>
+      ContextToken<double>(
+        (context) =>
+            highContrast || _themeHighContrast(context) ? contrast : normal,
+      );
+  final white = spread(focused ? _focusOffset : _thumbRing, _thumbRing)();
+
+  return [
+    BoxShadowMix.value(_thumbShadow),
+    // Always present, clear when unfocused, so the ring fades in place.
+    BoxShadowMix(
+      color: focused ? UiTokens.focus8() : _clearFocus(),
+      spreadRadius: spread(
+        _focusOffset + _focusWidth,
+        _thumbRing + _contrastRingWidth + _focusOffset + _focusWidth,
+      )(),
+    ),
+    BoxShadowMix(
+      color: _contrastGap(highContrast, focused)(),
+      spreadRadius: spread(
+        _focusOffset,
+        _thumbRing + _contrastRingWidth + _focusOffset,
+      )(),
+    ),
+    BoxShadowMix(
+      color: _contrastRing(highContrast)(),
+      spreadRadius: spread(
+        focused ? _focusOffset : _thumbRing,
+        _thumbRing + _contrastRingWidth,
+      )(),
+    ),
+    BoxShadowMix(color: _white, spreadRadius: white),
+  ];
+}
+
+/// The panel floats: two soft shadows in light, one deeper shadow in dark.
+/// Each is clear in the other mode.
+List<BoxShadowMix> _panelShadows() => [
+  BoxShadowMix(
+    color: _modeColor(light: const Color(0x1F000000))(),
+    offset: const Offset(0, 18),
+    blurRadius: 30.31,
+  ),
+  BoxShadowMix(
+    color: _modeColor(light: const Color(0x0F000000))(),
+    offset: const Offset(0, 2),
+    blurRadius: 4.33,
+  ),
+  BoxShadowMix(
+    color: _modeColor(dark: const Color(0x80000000))(),
+    offset: const Offset(0, 20),
+    blurRadius: 37.24,
+  ),
+];
+
+ContextToken<Color> _modeColor({
+  Color light = const Color(0x00000000),
+  Color dark = const Color(0x00000000),
+}) => ContextToken<Color>((context) => _isDark(context) ? dark : light);
+
+bool _themeHighContrast(BuildContext context) =>
+    UiTheme.maybeOf(context)?.highContrast ?? false;
+
+bool _isDark(BuildContext context) => UiTheme.maybeOf(context)?.isDark ?? false;
+
+final _frameEdge = ContextToken<Color>(
+  (context) => _themeHighContrast(context)
+      ? UiTokens.gray10.resolve(context)
+      : UiTokens.gray7.resolve(context),
+);
+
+/// A faint edge over a painted color, or `gray10` under the theme's switch.
+ContextToken<Color> _edgeOver(Color faint) => ContextToken<Color>(
+  (context) =>
+      _themeHighContrast(context) ? UiTokens.gray10.resolve(context) : faint,
+);
+
+/// The thumb's outer ring: dark under high contrast, else the white ring's
+/// own color so it adds nothing.
+ContextToken<Color> _contrastRing(bool flag) => ContextToken<Color>(
+  (context) => flag || _themeHighContrast(context) ? _ink : _white,
+);
+
+final _clearFocus = ContextToken<Color>(
+  (context) => UiTokens.focus8.resolve(context).withValues(alpha: 0),
+);
+
+/// The panel showing between the dark ring and the focus ring. Without high
+/// contrast the focus ring touches the white ring and there is no gap.
+ContextToken<Color> _contrastGap(bool flag, bool focused) =>
+    ContextToken<Color>((context) {
+      final panel = UiTokens.colorPanelSolid.resolve(context);
+
+      return focused && (flag || _themeHighContrast(context))
+          ? panel
+          : panel.withValues(alpha: 0);
+    });
+
+final _checkerColor = ContextToken<Color>(
+  (context) =>
+      _isDark(context) ? const Color(0xFF4D4D4D) : const Color(0xFFD7D7D7),
+);
+
+final _checkerBackground = ContextToken<Color>(
+  (context) => _isDark(context) ? const Color(0xFF2E2E2E) : _white,
+);
+
+/// The grade a contrast ratio earns for text, by the WCAG 2 thresholds.
+enum UiColorPickerGrade {
+  /// 7:1 or more.
+  aaa('AAA'),
+
+  /// 4.5:1 or more.
+  aa('AA'),
+
+  /// 3:1 or more: enough for large text only.
+  aaLarge('AA large'),
+
+  /// Under 3:1.
+  fails('Fails');
+
+  const UiColorPickerGrade(this.label);
+
+  /// The grade's English name.
+  final String label;
+
+  /// The grade [ratio] earns.
+  static UiColorPickerGrade of(double ratio) => ratio >= 7
+      ? aaa
+      : ratio >= 4.5
+      ? aa
+      : ratio >= 3
+      ? aaLarge
+      : fails;
+}
+
+const _chipSize = 32.0;
+const _headerHeight = 32.0;
+// With the panel's 4px row gap and the area's 8px inset, the area starts
+// 14px under the chip.
+const _headerGap = 2.0;
+const _headerSpacing = 10.0;
+const _partButtonSize = 32.0;
+const _partButtonRadius = 12.0;
+const _partIconSize = 18.0;
+const _pressedScale = 0.96;
+const _addIconSize = 16.0;
+const _dash = 3.0;
+const _sampleSize = Size(36, 28);
+const _sampleRadius = 9.0;
+const _readoutGap = 10.0;
+const _gradeHeight = 22.0;
+const _gradePaddingX = 8.0;
+const _triggerHeight = 44.0;
+const _titleLeading = 1.15;
+const _medium = FontWeight.w500;
+
+final _partMotion = AnimationConfig.curve(
+  duration: UiMotion.fast,
+  curve: UiMotion.easeStandard,
+);
+
+bool _contrastMode(BuildContext context, bool flag) =>
+    flag || _themeHighContrast(context);
+
+/// The name over the hex text, as the header and the trigger both show it.
+class _Title extends StatelessWidget {
+  const _Title({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: UiTokens.text1
+              .resolve(context)
+              .copyWith(
+                height: _titleLeading,
+                color: UiTokens.gray11.resolve(context),
+              ),
+        ),
+        Text(
+          RemixColorPicker.formatHex(color),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: UiTokens.text2
+              .resolve(context)
+              .copyWith(
+                height: _titleLeading,
+                fontWeight: _medium,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: UiTokens.gray12.resolve(context),
+              ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A 32px circle of [color] over the checker, inside a faint edge.
+class _Chip extends StatelessWidget {
+  const _Chip({required this.color, required this.highContrast});
+
+  final Color color;
+  final bool highContrast;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size.square(_chipSize),
+      painter: _ChipPainter(
+        color: color,
+        checker: _checkerColor.resolve(context),
+        checkerBackground: _checkerBackground.resolve(context),
+        edge: _contrastMode(context, highContrast)
+            ? UiTokens.gray10.resolve(context)
+            : _chipEdge,
+      ),
+    );
+  }
+}
+
+class _ChipPainter extends CustomPainter {
+  const _ChipPainter({
+    required this.color,
+    required this.checker,
+    required this.checkerBackground,
+    required this.edge,
+  });
+
+  final Color color;
+  final Color checker;
+  final Color checkerBackground;
+  final Color edge;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.save();
+    canvas.clipPath(Path()..addOval(rect));
+    if (color.a < 1) {
+      canvas.drawRect(rect, Paint()..color = checkerBackground);
+      final dark = Paint()..color = checker;
+      for (var y = 0; y * _checkerSize < size.height; y++) {
+        for (var x = 0; x * _checkerSize < size.width; x++) {
+          if ((x + y).isOdd) {
+            canvas.drawRect(
+              Rect.fromLTWH(
+                x * _checkerSize,
+                y * _checkerSize,
+                _checkerSize,
+                _checkerSize,
+              ),
+              dark,
+            );
+          }
+        }
+      }
+    }
+    canvas.drawRect(rect, Paint()..color = color);
+    canvas.restore();
+    canvas.drawCircle(
+      rect.center,
+      size.shortestSide / 2 - 0.5,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = edge,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ChipPainter old) =>
+      old.color != color ||
+      old.checker != checker ||
+      old.checkerBackground != checkerBackground ||
+      old.edge != edge;
+}
+
+/// The quiet square button the header uses, and the base of the add button.
+IconButtonStyler _partButtonStyle() => IconButtonStyler()
+    .animate(_partMotion)
+    .alignment(.center)
+    .scale(1)
+    .size(_partButtonSize, _partButtonSize)
+    .borderRadius(.circular(_partButtonRadius))
+    .icon(.size(_partIconSize).color(UiTokens.gray11()))
+    .onHovered(
+      IconButtonStyler()
+          .color(UiTokens.gray3())
+          .icon(.color(UiTokens.gray12())),
+    )
+    .onPressed(.scale(_pressedScale))
+    .onFocusVisible(.containerEffects(uiFocusOutline()))
+    .onDisabled(.icon(.color(UiTokens.gray9())));
+
+/// The row that opens a [UiColorPicker]: a 32px chip of the color, the
+/// name over the hex text, and a Done button.
+///
+/// Pass it to the picker's `header`. The name is 12px `gray11`; the hex text
+/// is 13px medium tabular `gray12`. The Done button is a 32px square with a
+/// 12px radius and an 18px check in `gray11`; under the pointer it fills
+/// with `gray3` and turns `gray12`, and it shrinks to 0.96 while held. A
+/// null [onDone] shows no button.
+class UiColorPickerHeader extends StatelessWidget {
+  /// Creates the header for [color].
+  const UiColorPickerHeader({
+    super.key,
+    required this.color,
+    this.label = 'Color',
+    this.onDone,
+    this.doneLabel = 'Done',
+    this.highContrast = false,
+  });
+
+  /// The picker's current color.
+  final Color color;
+
+  /// The color's name, such as "Accent".
+  final String label;
+
+  /// Called when the Done button is pressed. Null shows no button.
+  final VoidCallback? onDone;
+
+  /// The Done button's accessible name.
+  final String doneLabel;
+
+  /// Moves the chip's edge to `gray10`. The theme's switch does the same.
+  final bool highContrast;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: _headerGap),
+      child: SizedBox(
+        height: _headerHeight,
+        child: Row(
+          children: [
+            _Chip(color: color, highContrast: highContrast),
+            const SizedBox(width: _headerSpacing),
+            Expanded(
+              child: MergeSemantics(
+                child: _Title(label: label, color: color),
+              ),
+            ),
+            if (onDone != null)
+              RemixIconButton(
+                icon: RemixIcons.check,
+                semanticLabel: doneLabel,
+                onPressed: onDone,
+                style: _partButtonStyle(),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The contrast readout of a [UiColorPicker]: a sample of [color] on
+/// [background], their WCAG 2 contrast ratio, a caption and the grade.
+///
+/// Pass it to the picker's `details`. The sample is a 36 by 28px box with a
+/// 9px radius and a `gray7` edge. The ratio is 13px medium tabular `gray12`;
+/// the caption is 12px `gray11` and gives way first. The grade sits in a 22px
+/// pill: `success` for AAA and AA, `warning` for AA large, `error8` for
+/// Fails, each on a tint of itself. A color that is not opaque is measured
+/// as it shows over [background].
+///
+/// [highContrast], or the theme's switch, moves the sample's edge to
+/// `gray10` and the grade's text to `gray12`.
+class UiColorPickerContrast extends StatelessWidget {
+  /// Creates the readout for [color] on [background].
+  const UiColorPickerContrast({
+    super.key,
+    required this.color,
+    this.background = _white,
+    this.caption = 'against background',
+    this.gradeLabel = _gradeLabel,
+    this.semanticLabel = _contrastSemanticLabel,
+    this.highContrast = false,
+  });
+
+  /// The picker's current color.
+  final Color color;
+
+  /// The opaque surface the color is read against.
+  final Color background;
+
+  /// The words after the ratio.
+  final String caption;
+
+  /// Names a grade. Defaults to its English name.
+  final String Function(UiColorPickerGrade grade) gradeLabel;
+
+  /// The sentence given to assistive technology in place of the row's parts,
+  /// such as "Contrast 4.50 to 1, passes AA".
+  final String Function(double ratio, UiColorPickerGrade grade) semanticLabel;
+
+  /// Moves the sample's edge to `gray10` and the grade's text to `gray12`.
+  final bool highContrast;
+
+  /// The WCAG 2 contrast ratio of [color], as it shows over [background],
+  /// against [background].
+  static double ratioOf(Color color, Color background) =>
+      computeContrastRatio(Color.alphaBlend(color, background), background);
+
+  static String _gradeLabel(UiColorPickerGrade grade) => grade.label;
+
+  static String _contrastSemanticLabel(double ratio, UiColorPickerGrade grade) {
+    final verdict = grade == .fails ? 'fails' : 'passes ${grade.label}';
+
+    return 'Contrast ${ratio.toStringAsFixed(2)} to 1, $verdict';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final contrast = _contrastMode(context, highContrast);
+    final ratio = ratioOf(color, background);
+    final grade = UiColorPickerGrade.of(ratio);
+    final tone = switch (grade) {
+      .aaa || .aa => UiTokens.success.resolve(context),
+      .aaLarge => UiTokens.warning.resolve(context),
+      .fails => UiTokens.error8.resolve(context),
+    };
+    final tint = switch (grade) {
+      .aaa || .aa => 0.14,
+      .aaLarge => 0.16,
+      .fails => 0.12,
+    };
+    final ink = UiTokens.gray12.resolve(context);
+    final small = UiTokens.text1.resolve(context);
+    final body = UiTokens.text2.resolve(context).copyWith(fontWeight: _medium);
+
+    return Semantics(
+      container: true,
+      label: semanticLabel(ratio, grade),
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.only(
+            left: _inset,
+            top: _swatchesGap,
+            right: _inset,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: _sampleSize.width,
+                height: _sampleSize.height,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: background,
+                  borderRadius: BorderRadius.circular(_sampleRadius),
+                  border: Border.all(
+                    color: (contrast ? UiTokens.gray10 : UiTokens.gray7)
+                        .resolve(context),
+                  ),
+                ),
+                child: Text('Aa', style: body.copyWith(color: color)),
+              ),
+              const SizedBox(width: _readoutGap),
+              Text(
+                '${ratio.toStringAsFixed(2)}:1',
+                style: body.copyWith(
+                  color: ink,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(width: _readoutGap),
+              Expanded(
+                child: Text(
+                  caption,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: small.copyWith(
+                    color: UiTokens.gray11.resolve(context),
+                  ),
+                ),
+              ),
+              const SizedBox(width: _readoutGap),
+              AnimatedContainer(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : UiMotion.standard,
+                curve: UiMotion.easeStandard,
+                height: _gradeHeight,
+                padding: const EdgeInsets.symmetric(horizontal: _gradePaddingX),
+                alignment: Alignment.center,
+                decoration: ShapeDecoration(
+                  color: tone.withValues(alpha: tint),
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(
+                  gradeLabel(grade),
+                  maxLines: 1,
+                  style: small.copyWith(
+                    fontWeight: _medium,
+                    color: contrast ? ink : tone,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The button that asks the app to save the current color as a swatch: a
+/// 30px circle with a dashed `gray8` edge and a 16px plus in `gray11`.
+///
+/// Pass it to the picker's `swatchesLeading`. The app owns the swatch list:
+/// [onPressed] only reports the request. Under the pointer the plus turns
+/// `gray12`; the button shrinks to 0.96 while held. [highContrast], or the
+/// theme's switch, moves the dashed edge to `gray10`.
+class UiColorPickerAddSwatch extends StatelessWidget {
+  /// Creates the add button.
+  const UiColorPickerAddSwatch({
+    super.key,
+    required this.onPressed,
+    this.semanticLabel = 'Save color',
+    this.highContrast = false,
+  });
+
+  /// Called when the button is pressed. Null disables it.
+  final VoidCallback? onPressed;
+
+  /// The button's accessible name, such as "Save #2F6BFF".
+  final String semanticLabel;
+
+  /// Moves the dashed edge to `gray10`. The theme's switch does the same.
+  final bool highContrast;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      foregroundPainter: _DashedRingPainter(
+        (_contrastMode(context, highContrast)
+                ? UiTokens.gray10
+                : UiTokens.gray8)
+            .resolve(context),
+      ),
+      child: RemixIconButton(
+        icon: RemixIcons.plus,
+        semanticLabel: semanticLabel,
+        onPressed: onPressed,
+        style: _partButtonStyle()
+            .size(_swatchSize, _swatchSize)
+            .borderRadius(.circular(_swatchSize / 2))
+            .icon(.size(_addIconSize))
+            .onHovered(.color(const Color(0x00000000))),
+      ),
+    );
+  }
+}
+
+class _DashedRingPainter extends CustomPainter {
+  const _DashedRingPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ring = Path()..addOval((Offset.zero & size).deflate(0.5));
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = color;
+    for (final metric in ring.computeMetrics()) {
+      // A whole number of dashes, so the ring closes without a short one.
+      final count = (metric.length / (_dash * 2)).round();
+      final period = metric.length / count;
+      for (var i = 0; i < count; i++) {
+        canvas.drawPath(
+          metric.extractPath(i * period, i * period + period / 2),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedRingPainter old) => old.color != color;
+}
+
+/// A swatch trigger that opens the Fortal color picker in a popover.
+///
+/// The picker is the popover's panel: the popover adds no frame, padding or
+/// blur of its own.
+///
+/// The trigger is a 44px pill on the raised surface with a `gray7` edge: a
+/// 32px chip of the color, then [label] over the hex text. Its edge turns
+/// `gray8` under the pointer, and keyboard focus draws Fortal's focus ring.
+/// The popover owns the trigger's press, focus and semantics.
+///
+/// The panel opens over the trigger, corner on corner, and shows the header
+/// with a Done button that closes it, the picker's controls, the contrast
+/// readout against [contrastBackground], and the swatches. A null
+/// [contrastBackground] hides the readout. [onAddSwatch] shows the add
+/// button; the app owns [swatches] and decides what a request adds.
+class UiColorPickerPopover extends StatefulWidget {
+  /// Creates a swatch trigger for [value].
+  const UiColorPickerPopover({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.label = 'Color',
+    this.contrastBackground = _white,
+    this.swatches = const [],
+    this.onAddSwatch,
+    this.showAlpha = true,
+    this.showInput = true,
+    this.highContrast = false,
+    this.labels = const RemixColorPickerLabels(),
+    this.doneLabel = 'Done',
+    this.addSwatchLabel = 'Save color',
+    this.semanticLabel,
+    this.controller,
+    this.style = const ColorPickerStyler.create(),
+  });
+
+  /// The color the caller owns.
+  final HSVColor value;
+
+  /// Called with each requested color. Null makes the picker read-only.
+  final ValueChanged<HSVColor>? onChanged;
+
+  /// The color's name, shown on the trigger and in the header.
+  final String label;
+
+  /// The surface the contrast readout measures against. Null hides it.
+  final Color? contrastBackground;
+
+  /// Colors offered as one-press choices.
+  final List<Color> swatches;
+
+  /// Called when the add button is pressed. Null shows no add button.
+  final VoidCallback? onAddSwatch;
+
+  /// Whether to show the opacity bar.
+  final bool showAlpha;
+
+  /// Whether to show the hex input.
+  final bool showInput;
+
+  /// Raises the edges of the trigger and the panel to `gray10`.
+  final bool highContrast;
+
+  /// The picker's words for assistive technology.
+  final RemixColorPickerLabels labels;
+
+  /// The Done button's accessible name.
+  final String doneLabel;
+
+  /// The add button's accessible name.
+  final String addSwatchLabel;
+
+  /// The trigger's accessible name. Defaults to [label] and the hex text.
+  final String? semanticLabel;
+
+  /// Opens and closes the panel from code.
+  final MenuController? controller;
+
+  /// Merged onto the panel's style.
+  final ColorPickerStyler style;
+
+  @override
+  State<UiColorPickerPopover> createState() => _UiColorPickerPopoverState();
+}
+
+class _UiColorPickerPopoverState extends State<UiColorPickerPopover> {
+  final _ownController = MenuController();
+
+  MenuController get _controller => widget.controller ?? _ownController;
+
+  @override
+  Widget build(BuildContext context) {
+    final UiColorPickerPopover(
+      :value,
+      :label,
+      :contrastBackground,
+      :onAddSwatch,
+      :highContrast,
+    ) = widget;
+    final color = widget.showAlpha
+        ? value.toColor()
+        : value.withAlpha(1).toColor();
+    final border = UiTokens.borderWidth1.resolve(context);
+
+    return RemixPopover(
+      controller: _controller,
+      semanticLabel:
+          widget.semanticLabel ??
+          '$label, ${RemixColorPicker.formatHex(color)}',
+      // The panel covers the trigger, one pixel out on each side.
+      positioning: OverlayPositionConfig(
+        side: .bottom,
+        alignment: .start,
+        sideOffset: -_triggerHeight - border,
+        alignmentOffset: -border,
+      ),
+      // The picker is the panel, so the popover draws no frame of its own.
+      style: PopoverStyler().maxWidth(_width),
+      popoverChild: UiColorPicker(
+        highContrast: highContrast,
+        style: widget.style,
+        value: value,
+        onChanged: widget.onChanged,
+        showAlpha: widget.showAlpha,
+        showInput: widget.showInput,
+        swatches: widget.swatches,
+        labels: widget.labels,
+        semanticLabel: label,
+        header: (context, value) => UiColorPickerHeader(
+          color: color,
+          label: label,
+          doneLabel: widget.doneLabel,
+          highContrast: highContrast,
+          onDone: _controller.close,
+        ),
+        details: contrastBackground == null
+            ? null
+            : (context, value) => UiColorPickerContrast(
+                color: color,
+                background: contrastBackground,
+                highContrast: highContrast,
+              ),
+        swatchesLeading: onAddSwatch == null
+            ? null
+            : (context, value) => UiColorPickerAddSwatch(
+                onPressed: onAddSwatch,
+                semanticLabel: widget.addSwatchLabel,
+                highContrast: highContrast,
+              ),
+      ),
+      child: _Trigger(color: color, label: label, highContrast: highContrast),
+    );
+  }
+}
+
+/// What the trigger shows. The popover around it owns press and focus; this
+/// reads the states the popover publishes.
+class _Trigger extends StatelessWidget {
+  const _Trigger({
+    required this.color,
+    required this.label,
+    required this.highContrast,
+  });
+
+  final Color color;
+  final String label;
+  final bool highContrast;
+
+  @override
+  Widget build(BuildContext context) {
+    final states = NakedPopoverState.maybeOf(context)?.states ?? const {};
+    final ringed =
+        states.contains(WidgetState.focused) &&
+        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+    final outline = uiFocusOutline().resolve(context);
+    final edge = _contrastMode(context, highContrast)
+        ? UiTokens.gray10
+        : states.contains(WidgetState.hovered)
+        ? UiTokens.gray8
+        : UiTokens.gray7;
+
+    return CustomPaint(
+      foregroundPainter: ringed
+          ? _PillRingPainter(
+              color: outline.outline.color,
+              width: outline.outline.width,
+              offset: outline.outlineOffset,
+            )
+          : null,
+      child: AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : UiMotion.fast,
+        curve: UiMotion.easeStandard,
+        height: _triggerHeight,
+        // One pixel less than the header's inset above and below: with the
+        // 1px edge, the 32px chip fills the pill's 44px exactly.
+        padding: const EdgeInsets.fromLTRB(
+          _edge,
+          _edge - 1,
+          _padding + 2,
+          _edge - 1,
+        ),
+        decoration: BoxDecoration(
+          color: UiTokens.colorPanelSolid.resolve(context),
+          borderRadius: BorderRadius.circular(_triggerHeight / 2),
+          border: Border.all(
+            color: edge.resolve(context),
+            width: UiTokens.borderWidth1.resolve(context),
+          ),
+          boxShadow: UiTokens.shadow1.resolve(context),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _Chip(color: color, highContrast: highContrast),
+            const SizedBox(width: _headerSpacing),
+            Flexible(
+              child: _Title(label: label, color: color),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Fortal's focus ring around a pill, clear of its edge.
+class _PillRingPainter extends CustomPainter {
+  const _PillRingPainter({
+    required this.color,
+    required this.width,
+    required this.offset,
+  });
+
+  final Color color;
+  final double width;
+  final double offset;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).inflate(offset + width / 2);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PillRingPainter old) =>
+      old.color != color || old.width != width || old.offset != offset;
+}

@@ -812,6 +812,34 @@
       ]
     },
     {
+      "id": "color_picker",
+      "fortalType": "FortalColorPicker",
+      "enums": {},
+      "defaults": {
+        "highContrast": false,
+        "enabled": true,
+        "showAlpha": true,
+        "showInput": true
+      },
+      "supportedStyleProps": [
+        "highContrast"
+      ],
+      "states": [
+        "idle",
+        "hovered",
+        "pressed",
+        "focused",
+        "selected",
+        "error",
+        "disabled",
+        "rtl"
+      ],
+      "tests": [
+        "test/fortal/color_picker_parts_test.dart",
+        "test/fortal/color_picker_test.dart"
+      ]
+    },
+    {
       "id": "combobox",
       "fortalType": "FortalCombobox",
       "enums": {
