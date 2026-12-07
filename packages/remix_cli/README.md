@@ -42,6 +42,8 @@ window of page numbers with a mark that travels to the current page, and
 `password_field`, a `text_field` with a toggle that shows the password, and
 `button_group`, several `button` actions in one frame with a highlight that
 travels under them and an optional `menu` segment, and
+`tree_view`, nested rows that expand, collapse
+and select, and
 `color_picker`, a saturation and brightness
 area with hue and opacity bars, a hex input and swatches.
 Vanilla also provides `range_slider`, which installs

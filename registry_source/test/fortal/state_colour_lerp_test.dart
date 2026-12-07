@@ -120,6 +120,8 @@ List<(String, Style<Object?>)> _recipes(BuildContext context) => [
   for (final v in FortalToggleGroupVariant.values)
     ('toggle group/$v', fortalToggleGroupStyle(variant: v)),
   ('tooltip', fortalTooltipStyle()),
+  ('tree view', fortalTreeViewStyle()),
+  ('tree view/item', fortalTreeViewItemStyle()),
 ];
 
 /// The states a control animates between: rest to each state, the selected
