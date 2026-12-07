@@ -15,6 +15,7 @@ export 'src/components/date_picker/date_picker.dart';
 export 'src/components/callout/callout.dart';
 export 'src/components/card/card.dart';
 export 'src/components/checkbox/checkbox.dart';
+export 'src/components/color_picker/color_picker.dart';
 export 'src/components/combobox/combobox.dart';
 export 'src/components/data_list/data_list.dart';
 export 'src/components/data_table/data_table.dart';
@@ -50,6 +51,7 @@ export 'package:naked_ui/naked_ui.dart'
         CivilDateRange,
         NakedAccordionItemState,
         NakedAccordionTriggerBuilder,
+        NakedAreaSliderState,
         NakedCalendarState,
         NakedCalendarDayState,
         NakedDisclosureState,
@@ -57,6 +59,7 @@ export 'package:naked_ui/naked_ui.dart'
         NakedComboboxFieldBuilder,
         NakedDisclosureTransitionBuilder,
         NakedMenuState,
+        NakedPopoverState,
         NakedRangeCalendarState,
         NakedRangePosition,
         NakedScrollbar,

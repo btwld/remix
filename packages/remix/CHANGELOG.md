@@ -120,6 +120,22 @@
 - `RemixButton` and `RemixIconButton` keep their subtree mounted and their
   size under tight constraints when `loading` changes. A loading button in a
   fixed-width parent no longer shrinks to its content.
+- Color picker: add `RemixColorPicker` on `NakedAreaSlider`, `NakedSlider`,
+  `NakedTextField` and `NakedRadioGroup`: a saturation and brightness area, a
+  hue bar, an optional opacity bar, an optional hex input and optional
+  swatches. The value is an `HSVColor`, owned by the caller or kept by the
+  picker from `initialValue`. `ColorPickerSpec` styles the container, area,
+  bar track, thumb, input, swatches and transparency checker; each control
+  resolves the style under its own widget states. `RemixColorPickerLabels`
+  holds the words given to assistive technology. Re-export
+  `NakedAreaSliderState`. The `header`, `details` and `swatchesLeading`
+  builders place a caller's widgets above the area, under the input and at
+  the start of the swatch row. A horizontal margin on the bar track moves the
+  thumb's travel and the pointer map with the painted bar. The area exposes a
+  second, unfocusable "Brightness" slider node for screen readers without
+  custom actions.
+- Re-export `NakedPopoverState`, so a popover's trigger content can read the
+  trigger's hovered and focused states.
 
 ## 1.0.0-rc.7
 
