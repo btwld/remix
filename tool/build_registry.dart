@@ -520,6 +520,13 @@ const fortalPreset = PresetSpec(
       packages: {'remix'},
       exports: ['theme/theme.dart'],
     ),
+    SharedItemSpec(
+      name: 'motion',
+      directory: 'motion',
+      requiredFile: 'motion/motion.dart',
+      packages: {'remix'},
+      exports: ['motion/motion.dart'],
+    ),
   ],
   fileItems: [
     FileItemSpec(
@@ -537,8 +544,9 @@ const fortalPreset = PresetSpec(
     'build_runner',
     'mix_generator',
     'mix_chart',
+    'remix_ui_fonts',
   },
-  detectedPackages: ['mix_chart'],
+  detectedPackages: ['mix_chart', 'remix_ui_fonts'],
   composedRegistryDependencies: {
     'sidebar_layout': ['sidebar'],
   },

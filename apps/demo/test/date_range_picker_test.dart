@@ -25,11 +25,14 @@ void main() {
     await _pump(tester);
     expect(find.text('Nov 10–13, 2026'), findsOneWidget);
   });
-  testWidgets('range demo prints a single day once and keeps its field width', (
+  testWidgets('range demo prints a single day once and hugs each label', (
     tester,
   ) async {
     await _pump(tester);
-    final width = tester.getSize(find.byType(RemixButton).first).width;
+    double trigger() => tester.getSize(find.byType(RemixButton).first).width;
+    // 14px and 12px insets, two 16px icons, two 10px gaps.
+    double hug(String label) => tester.getSize(find.text(label)).width + 78;
+    expect(trigger(), hug('Nov 10–13, 2026'));
     await tester.tap(find.byType(RemixButton).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('24'));
@@ -37,7 +40,7 @@ void main() {
     await tester.tap(find.text('24'));
     await tester.pumpAndSettle();
     expect(find.text('Nov 24, 2026'), findsOneWidget);
-    expect(tester.getSize(find.byType(RemixButton).first).width, width);
+    expect(trigger(), hug('Nov 24, 2026'));
     expect(tester.takeException(), isNull);
   });
 }

@@ -1,11 +1,12 @@
+import 'package:flutter/widgets.dart';
 import 'package:remix/remix.dart';
 
 import 'theme_scope.dart' show UiTheme;
 
-/// Design tokens for the Fortal UI system and its paired color themes.
+/// Design tokens for the Fortal UI system.
 ///
-/// Provides color scales (12-step accent/gray), spacing (9-step), radius (6-step),
-/// shadows (6-level), typography (9-size), and functional colors.
+/// Provides color scales (12-step accent and gray), spacing, radius (7-step),
+/// shadows (6-level), typography (9-size), status tones and functional colors.
 ///
 /// Example:
 /// ```dart
@@ -117,16 +118,51 @@ abstract final class UiTokens {
     'ui.accent.indicator-contrast',
   );
 
-  /// Outline of a white switch or slider thumb: the track colour where white
-  /// stands out on the track, [controlBorder] where the track is too light
-  /// against the page, and a dark ink on bright tracks.
+  /// Outline of a switch or slider thumb. Transparent by default, because
+  /// thumbs carry [shadowThumb]; under the theme's high contrast switch the
+  /// track colour where white stands out on the track, [controlBorder] where
+  /// the track is too light against the page, and a dark ink on bright tracks.
   static const accentThumbRing = ColorToken('ui.accent.thumb-ring');
 
+  /// The slider's filled range; differs from [accentTrack] for dark orla.
+  static const accentRange = ColorToken('ui.accent.range');
+
+  /// Thumb of a selected switch; dark for dark orla, white elsewhere.
+  static const accentThumb = ColorToken('ui.accent.thumb');
+
+  /// Ink on a swatch filled with [accent9], such as a selected calendar day.
+  static const accentSwatchContrast = ColorToken('ui.accent.swatch-contrast');
+
   /// Neutral boundary of active empty controls (unchecked checkbox and radio,
-  /// off switch, surface text input), at least 3:1 against page and panel.
+  /// off switch, surface text input): the strong border, or under the theme's
+  /// high contrast switch a tone fitted to 3:1 against page and panel.
   static const controlBorder = ColorToken('ui.control.border');
 
-  /// Source accent step 8 fitted to the focus ring's 3:1 contrast contract.
+  /// Rail of an off switch and the empty slider track.
+  static const controlTrack = ColorToken('ui.control.track');
+
+  /// Hovered [controlTrack].
+  static const controlTrackHover = ColorToken('ui.control.track-hover');
+
+  /// Thumb of an off switch and of a slider.
+  static const controlThumb = ColorToken('ui.control.thumb');
+
+  /// Status colours, the same under every accent.
+  static const success = ColorToken('ui.success');
+  static const warning = ColorToken('ui.warning');
+  static const info = ColorToken('ui.info');
+
+  /// Categorical tones for tags, status and charts.
+  static const toneTeal = ColorToken('ui.tone.teal');
+  static const toneSky = ColorToken('ui.tone.sky');
+  static const toneOrchid = ColorToken('ui.tone.orchid');
+  static const toneViolet = ColorToken('ui.tone.violet');
+  static const toneRose = ColorToken('ui.tone.rose');
+  static const toneAmber = ColorToken('ui.tone.amber');
+  static const toneGreen = ColorToken('ui.tone.green');
+
+  /// The focus outline: the accent's strong tone at 72 percent, or under the
+  /// theme's high contrast switch step 8 fitted to 3:1 on page and panel.
   static const focus8 = ColorToken('ui.focus.8');
 
   /// Translucent text-selection color (accent alpha step 5).
@@ -329,6 +365,18 @@ abstract final class UiTokens {
   /// Space step 9 - 64px.
   static const space9 = SpaceToken('ui.space.9');
 
+  /// Off-ladder steps the foundation uses: 18px (the large button's inline
+  /// padding), 20px and 56px.
+  static const space18 = SpaceToken('ui.space.18px');
+  static const space20 = SpaceToken('ui.space.20px');
+  static const space56 = SpaceToken('ui.space.56px');
+
+  /// Control heights at sizes 1 to 4: 32, 40, 44 and 48px at 100% scaling.
+  static const controlHeight1 = DoubleToken('ui.control.height.1');
+  static const controlHeight2 = DoubleToken('ui.control.height.2');
+  static const controlHeight3 = DoubleToken('ui.control.height.3');
+  static const controlHeight4 = DoubleToken('ui.control.height.4');
+
   /// Spinner size 3 - 20px at 100% scaling.
   static const spinnerSize3 = DoubleToken('ui.spinner.size.3');
 
@@ -343,9 +391,13 @@ abstract final class UiTokens {
 
   static const badgePaddingY1 = DoubleToken('ui.badge.padding-y.1');
 
-  /// Checkbox dimensions expressed as scaled pixels by Fortal.
+  /// Checkbox square sides expressed as scaled pixels by Fortal.
   static const checkboxSize1 = DoubleToken('ui.checkbox.size.1');
+  static const checkboxSize2 = DoubleToken('ui.checkbox.size.2');
   static const checkboxSize3 = DoubleToken('ui.checkbox.size.3');
+
+  /// The box the checkbox fill and stroked mark are drawn in; it covers the
+  /// square, frame included.
   static const checkboxIndicatorSize1 = DoubleToken(
     'ui.checkbox.indicator-size.1',
   );
@@ -353,19 +405,23 @@ abstract final class UiTokens {
     'ui.checkbox.indicator-size.2',
   );
 
-  /// Radio indicators are 40% of their control size in Fortal.
+  /// Radio circles; odd circles keep an odd dot on whole pixels.
   ///
   /// These values need dedicated tokens because arithmetic on an unresolved
   /// token reference would destroy its identity before Mix can resolve it.
+  static const radioSize2 = DoubleToken('ui.radio.size.2');
+  static const radioSize3 = DoubleToken('ui.radio.size.3');
   static const radioIndicatorSize1 = DoubleToken('ui.radio.indicator-size.1');
   static const radioIndicatorSize2 = DoubleToken('ui.radio.indicator-size.2');
 
-  /// Checkbox radii derived from fractional radius-step expressions.
+  /// Checkbox corners, following the theme's radius setting.
   static const checkboxRadius1 = RadiusToken('ui.checkbox.radius.1');
+  static const checkboxRadius2 = RadiusToken('ui.checkbox.radius.2');
   static const checkboxRadius3 = RadiusToken('ui.checkbox.radius.3');
 
   /// Switch geometry that cannot be derived from unresolved token references.
   static const switchHeight2 = DoubleToken('ui.switch.height.2');
+  static const switchHeight3 = DoubleToken('ui.switch.height.3');
   static const switchWidth1 = DoubleToken('ui.switch.width.1');
   static const switchWidth2 = DoubleToken('ui.switch.width.2');
   static const switchWidth3 = DoubleToken('ui.switch.width.3');
@@ -379,8 +435,10 @@ abstract final class UiTokens {
   static const progressRadius3 = RadiusToken('ui.progress.radius.3');
 
   static const sliderTrackSize1 = DoubleToken('ui.slider.track-size.1');
+  static const sliderTrackSize2 = DoubleToken('ui.slider.track-size.2');
   static const sliderTrackSize3 = DoubleToken('ui.slider.track-size.3');
   static const sliderThumbSize1 = DoubleToken('ui.slider.thumb-size.1');
+  static const sliderThumbSize2 = DoubleToken('ui.slider.thumb-size.2');
   static const sliderThumbSize3 = DoubleToken('ui.slider.thumb-size.3');
   static const sliderTrackRadius1 = RadiusToken('ui.slider.track-radius.1');
   static const sliderTrackRadius2 = RadiusToken('ui.slider.track-radius.2');
@@ -457,23 +515,26 @@ abstract final class UiTokens {
   static const selectGhostMarginX3 = DoubleToken('ui.select.ghost-margin-x.3');
   static const selectGhostMarginY3 = DoubleToken('ui.select.ghost-margin-y.3');
 
-  /// Radius step 1 - 3px.
+  /// Radius step 1 - 6px: small marks.
   static const radius1 = RadiusToken('ui.radius.1');
 
-  /// Radius step 2 - 4px.
+  /// Radius step 2 - 10px: items inside a control.
   static const radius2 = RadiusToken('ui.radius.2');
 
-  /// Radius step 3 - 6px.
+  /// Radius step 3 - 12px: small controls.
   static const radius3 = RadiusToken('ui.radius.3');
 
-  /// Radius step 4 - 8px.
+  /// Radius step 4 - 14px: controls.
   static const radius4 = RadiusToken('ui.radius.4');
 
-  /// Radius step 5 - 12px.
+  /// Radius step 5 - 16px: large controls.
   static const radius5 = RadiusToken('ui.radius.5');
 
-  /// Radius step 6 - 16px.
+  /// Radius step 6 - 20px: panels.
   static const radius6 = RadiusToken('ui.radius.6');
+
+  /// Radius step 7 - 24px: dialogs and large surfaces.
+  static const radius7 = RadiusToken('ui.radius.7');
 
   /// Theme-level full radius, enabled only by [UiRadius.full].
   static const radiusFull = RadiusToken('ui.radius.full');
@@ -508,7 +569,7 @@ abstract final class UiTokens {
   /// Radius step 2 promoted to the control-thumb radius when larger.
   static const radius2OrThumb = RadiusToken('ui.radius.2-or-thumb');
 
-  /// Shadow level 1 - Subtle elevation.
+  /// Shadow level 1 - Resting: hovered buttons.
   static const shadow1 = BoxShadowToken('ui.shadow.1');
 
   /// Shadow level 1 as a [RemixBoxShadow] list.
@@ -517,17 +578,20 @@ abstract final class UiTokens {
   /// Shadow level 2 - Low elevation.
   static const shadow2 = BoxShadowToken('ui.shadow.2');
 
-  /// Shadow level 3 - Medium elevation.
+  /// Shadow level 3 - Raised: tooltips and hovered cards.
   static const shadow3 = BoxShadowToken('ui.shadow.3');
 
   /// Shadow level 4 - High elevation.
   static const shadow4 = BoxShadowToken('ui.shadow.4');
 
-  /// Shadow level 5 - Very high elevation.
+  /// Shadow level 5 - Floating: menus, popovers, dialogs and toasts.
   static const shadow5 = BoxShadowToken('ui.shadow.5');
 
   /// Shadow level 6 - Maximum elevation.
   static const shadow6 = BoxShadowToken('ui.shadow.6');
+
+  /// Three-layer shadow of switch and slider thumbs.
+  static const shadowThumb = BoxShadowToken('ui.shadow.thumb');
 
   static const baseButtonGhostMarginX12 = DoubleToken(
     'ui.base-button.ghost.margin-x.1-2',
@@ -577,32 +641,35 @@ abstract final class UiTokens {
   /// Focus ring offset distance from element edge.
   static const focusRingOffset = SpaceToken('ui.focus.ring.offset');
 
-  /// Text size 1 - 12px (Small labels and metadata).
+  /// Text size 1 - 12px (hints, captions and badges).
   static const text1 = TextStyleToken('ui.text.1');
 
-  /// Text size 2 - 14px (Standard UI text).
+  /// Text size 2 - 13px (control labels: buttons, tabs, menu items).
   static const text2 = TextStyleToken('ui.text.2');
 
-  /// Text size 3 - 16px (Body text and primary content).
+  /// Text size 3 - 15px (body text, the page default).
   static const text3 = TextStyleToken('ui.text.3');
 
-  /// Text size 4 - 18px (Prominent body text).
+  /// Text size 4 - 17px (dialog and card titles).
   static const text4 = TextStyleToken('ui.text.4');
 
-  /// Text size 5 - 20px (Small headings).
+  /// Text size 5 - 20px (small headings).
   static const text5 = TextStyleToken('ui.text.5');
 
-  /// Text size 6 - 24px (Medium headings).
+  /// Text size 6 - 22px (medium headings).
   static const text6 = TextStyleToken('ui.text.6');
 
-  /// Text size 7 - 28px (Large headings).
+  /// Text size 7 - 28px (large headings, display family).
   static const text7 = TextStyleToken('ui.text.7');
 
-  /// Text size 8 - 36px (Extra large headings).
+  /// Text size 8 - 34px (extra large headings, display family).
   static const text8 = TextStyleToken('ui.text.8');
 
-  /// Text size 9 - 60px (Display text).
+  /// Text size 9 - 40px (display text, display family).
   static const text9 = TextStyleToken('ui.text.9');
+
+  /// Typed text in fields: 14px, between [text2] and [text3].
+  static const textField = TextStyleToken('ui.text.field');
 
   /// Light font weight (300).
   static const fontWeightLight = FontWeightToken('ui.font.weight.light');
@@ -637,3 +704,35 @@ abstract final class UiTokens {
     'ui.skeleton.pulse-duration',
   );
 }
+
+/// Whether the nearest [UiTheme] asks for high contrast. False outside one.
+bool uiThemeHighContrast(BuildContext context) =>
+    UiTheme.maybeOf(context)?.highContrast ?? false;
+
+/// [rest], or [lifted] once the theme asks for high contrast. [force] is a
+/// recipe's own `highContrast` flag and picks [lifted] under any theme.
+///
+/// One token per pair, so equal recipes stay equal.
+MixToken<Color> uiContrastLift(
+  MixToken<Color> rest,
+  MixToken<Color> lifted, {
+  bool force = false,
+}) => force
+    ? lifted
+    : _lifts.putIfAbsent(
+        (rest, lifted),
+        () => ContextToken<Color>(
+          (context) =>
+              (uiThemeHighContrast(context) ? lifted : rest).resolve(context),
+        ),
+      );
+
+final _lifts = <(MixToken<Color>, MixToken<Color>), ContextToken<Color>>{};
+
+/// Muted ink for placeholders, captions and resting labels: gray 10, which
+/// reads near 4:1 on the page, or gray 11 under high contrast.
+final uiMutedInk = uiContrastLift(UiTokens.gray10, UiTokens.gray11);
+
+/// The quiet edge of frames, rules and dividers: gray 7, which sits near
+/// 1.2:1 on the page, or gray 10 under high contrast.
+final uiHairline = uiContrastLift(UiTokens.gray7, UiTokens.gray10);

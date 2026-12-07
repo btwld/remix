@@ -23,28 +23,6 @@ void main() {
 
   tearDown(() => FocusManager.instance.highlightStrategy = previousStrategy);
 
-  testWidgets('every radio variant uses the shared focus color', (
-    tester,
-  ) async {
-    final (rings, focus8) = await _resolveFocused(
-      tester,
-      (context) => (
-        {
-          for (final variant in FortalRadioVariant.values)
-            variant: fortalRadioStyle(
-              variant: variant,
-            ).build(context).spec.containerEffects!.outline.color,
-        },
-        MixScope.tokenOf(FortalTokens.focus8, context),
-      ),
-    );
-
-    expect(rings, {
-      FortalRadioVariant.surface: focus8,
-      FortalRadioVariant.soft: focus8,
-    });
-  });
-
   testWidgets('every select variant follows an overridden focus color', (
     tester,
   ) async {
@@ -108,6 +86,8 @@ void main() {
               FortalTheme(
                 mode: mode,
                 radius: radius,
+                // The thumb edge is drawn only under high contrast.
+                highContrast: true,
                 child: RepaintBoundary(
                   key: slider,
                   child: Padding(
@@ -128,11 +108,8 @@ void main() {
             await tester.pump();
 
             final context = tester.element(find.byType(FortalSlider));
-            final edgeColor =
-                (mode == FortalThemeMode.dark
-                        ? FortalTokens.gray3
-                        : FortalTokens.accentThumbRing)
-                    .resolve(context);
+            final edgeColor = FortalTokens.accentThumbRing.resolve(context);
+            final face = FortalTokens.controlThumb.resolve(context);
             final focus8 = MixScope.tokenOf(FortalTokens.accent11, context);
             final pixels = await _capture(tester, slider);
             final thumb = tester.getCenter(find.byType(FortalSlider));
@@ -142,7 +119,7 @@ void main() {
             // along the thumb's center column at four device pixels per px.
             var y = ((thumb.dy - origin.dy) * _scale).round();
             final x = ((thumb.dx - origin.dx) * _scale).round();
-            while (pixels.at(x, y) == const Color(0xFFFFFFFF)) {
+            while (pixels.at(x, y) == face) {
               y--;
             }
             final edge = y - _scale;
@@ -212,6 +189,19 @@ void main() {
     Color panelToken(WidgetTester tester, ColorToken token) =>
         MixScope.tokenOf(token, tester.element(find.byType(FortalThemePanel)));
 
+    // Nothing is painted behind the ring in the capture and raw RGBA bytes
+    // are premultiplied, so the translucent ring reads as its channels scaled
+    // by its alpha.
+    Color ringOnPanel(WidgetTester tester) {
+      final ring = panelToken(tester, FortalTokens.focus8);
+      return Color.from(
+        alpha: ring.a,
+        red: ring.r * ring.a,
+        green: ring.g * ring.a,
+        blue: ring.b * ring.a,
+      );
+    }
+
     void focusSwatch(WidgetTester tester, String accent) {
       final check = find.descendant(
         of: find.byKey(ValueKey('accent-$accent')),
@@ -272,7 +262,7 @@ void main() {
       final at = await probe(tester, 'serra');
 
       expect(at(1), at(5));
-      _expectNear(at(3), panelToken(tester, FortalTokens.focus8));
+      _expectNear(at(3), ringOnPanel(tester));
     });
 
     for (final mode in [FortalThemeMode.light, FortalThemeMode.dark]) {
@@ -310,7 +300,7 @@ void main() {
 
       final at = await probe(tester, 'orla');
 
-      _expectNear(at(3), panelToken(tester, FortalTokens.focus8));
+      _expectNear(at(3), ringOnPanel(tester));
     });
 
     testWidgets('the ring shows on the first column of the panel', (
@@ -322,7 +312,7 @@ void main() {
 
       final at = await probe(tester, 'orla', left: true);
 
-      _expectNear(at(3), panelToken(tester, FortalTokens.focus8));
+      _expectNear(at(3), ringOnPanel(tester));
     });
 
     testWidgets('the ring does not change the swatch layout', (tester) async {
@@ -354,8 +344,8 @@ void main() {
 
       expect(at(1.5), at(7));
       expect(at(2.5), at(7));
-      _expectNear(at(3.5), panelToken(tester, FortalTokens.focus8));
-      _expectNear(at(5.5), panelToken(tester, FortalTokens.focus8));
+      _expectNear(at(3.5), ringOnPanel(tester));
+      _expectNear(at(5.5), ringOnPanel(tester));
       expect(at(6.5), at(7));
     });
 

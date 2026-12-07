@@ -4,6 +4,7 @@ items:
   theme:
     dependencies:
       remix: ^1.0.0-rc.7
+      remix_ui_fonts: ^0.1.0
     files:
       - source: templates/theme/computed.dart.tmpl
         target: "@ui/theme/computed.dart"
@@ -11,6 +12,8 @@ items:
         target: "@ui/theme/control_styles.dart"
       - source: templates/theme/fortal_colors.dart.tmpl
         target: "@ui/theme/fortal_colors.dart"
+      - source: templates/theme/motion.dart.tmpl
+        target: "@ui/theme/motion.dart"
       - source: templates/theme/palette.dart.tmpl
         target: "@ui/theme/palette.dart"
       - source: templates/theme/surface_frame.dart.tmpl
@@ -26,6 +29,31 @@ items:
     exports:
       - theme/theme.dart
 
+  motion:
+    registryDependencies:
+      - theme
+    dependencies:
+      remix: ^1.0.0-rc.7
+    files:
+      - source: templates/motion/indicator.dart.tmpl
+        target: "@ui/motion/indicator.dart"
+      - source: templates/motion/motion.dart.tmpl
+        target: "@ui/motion/motion.dart"
+      - source: templates/motion/rolling_text.dart.tmpl
+        target: "@ui/motion/rolling_text.dart"
+      - source: templates/motion/size_morph.dart.tmpl
+        target: "@ui/motion/size_morph.dart"
+      - source: templates/motion/swap.dart.tmpl
+        target: "@ui/motion/swap.dart"
+      - source: templates/motion/timing.dart.tmpl
+        target: "@ui/motion/timing.dart"
+      - source: templates/motion/underline.dart.tmpl
+        target: "@ui/motion/underline.dart"
+      - source: templates/motion/visual.dart.tmpl
+        target: "@ui/motion/visual.dart"
+    exports:
+      - motion/motion.dart
+
   icons:
     registryDependencies:
       - theme
@@ -38,16 +66,10 @@ items:
   accordion:
     registryDependencies:
       - theme
-    dependencies:
-      mix_annotations: ^2.2.0-beta.1
-    devDependencies:
-      build_runner: ^2.10.1
-      mix_generator: ^2.3.0
+      - motion
     files:
       - source: templates/accordion/accordion.dart.tmpl
         target: "@ui/components/accordion.dart"
-    generated:
-      - "@ui/components/accordion.g.dart"
     exports:
       - components/accordion.dart
 
@@ -90,6 +112,7 @@ items:
   avatar:
     registryDependencies:
       - theme
+      - motion
     dependencies:
       mix_annotations: ^2.2.0-beta.1
     devDependencies:
@@ -106,6 +129,7 @@ items:
   avatar_group:
     registryDependencies:
       - theme
+      - motion
       - avatar
     files:
       - source: templates/avatar_group/avatar_group.dart.tmpl
@@ -153,6 +177,7 @@ items:
   button:
     registryDependencies:
       - theme
+      - motion
       - base_button
     dependencies:
       mix_annotations: ^2.2.0-beta.1
@@ -170,7 +195,7 @@ items:
   calendar:
     registryDependencies:
       - theme
-      - icon_button
+      - motion
       - select
     files:
       - source: templates/calendar/calendar.dart.tmpl
@@ -230,6 +255,7 @@ items:
   checkbox:
     registryDependencies:
       - theme
+      - motion
     dependencies:
       mix_annotations: ^2.2.0-beta.1
     devDependencies:
@@ -256,6 +282,7 @@ items:
   combobox:
     registryDependencies:
       - theme
+      - motion
       - text_field
     dependencies:
       mix_annotations: ^2.2.0-beta.1
@@ -426,26 +453,19 @@ items:
   data_table:
     registryDependencies:
       - theme
+      - motion
       - checkbox
       - icon_button
       - select
-    dependencies:
-      mix_annotations: ^2.2.0-beta.1
-    devDependencies:
-      build_runner: ^2.10.1
-      mix_generator: ^2.3.0
     files:
       - source: templates/data_table/data_table.dart.tmpl
         target: "@ui/components/data_table.dart"
-    generated:
-      - "@ui/components/data_table.g.dart"
     exports:
       - components/data_table.dart
 
   date_picker:
     registryDependencies:
       - theme
-      - button
       - calendar
       - popover
     files:
@@ -457,7 +477,6 @@ items:
   date_range_picker:
     registryDependencies:
       - theme
-      - button
       - calendar
       - popover
       - range_calendar
@@ -470,6 +489,7 @@ items:
   dialog:
     registryDependencies:
       - theme
+      - motion
     dependencies:
       mix_annotations: ^2.2.0-beta.1
     devDependencies:
@@ -565,6 +585,8 @@ items:
   menu:
     registryDependencies:
       - theme
+      - motion
+      - icons
     dependencies:
       mix_annotations: ^2.2.0-beta.1
     devDependencies:
@@ -591,16 +613,10 @@ items:
   popover:
     registryDependencies:
       - theme
-    dependencies:
-      mix_annotations: ^2.2.0-beta.1
-    devDependencies:
-      build_runner: ^2.10.1
-      mix_generator: ^2.3.0
+      - motion
     files:
       - source: templates/popover/popover.dart.tmpl
         target: "@ui/components/popover.dart"
-    generated:
-      - "@ui/components/popover.g.dart"
     exports:
       - components/popover.dart
 
@@ -665,6 +681,7 @@ items:
   search_field:
     registryDependencies:
       - theme
+      - motion
       - icon_button
       - text_field
     files:
@@ -692,6 +709,7 @@ items:
   select:
     registryDependencies:
       - theme
+      - motion
     dependencies:
       mix_annotations: ^2.2.0-beta.1
     devDependencies:
@@ -753,6 +771,7 @@ items:
   slider:
     registryDependencies:
       - theme
+      - motion
     dependencies:
       mix_annotations: ^2.2.0-beta.1
     devDependencies:
@@ -826,6 +845,7 @@ items:
   switch:
     registryDependencies:
       - theme
+      - motion
     dependencies:
       mix_annotations: ^2.2.0-beta.1
     devDependencies:
@@ -842,6 +862,7 @@ items:
   tabs:
     registryDependencies:
       - theme
+      - motion
     dependencies:
       mix_annotations: ^2.2.0-beta.1
     devDependencies:
@@ -875,6 +896,7 @@ items:
   text_field:
     registryDependencies:
       - theme
+      - motion
     dependencies:
       mix_annotations: ^2.2.0-beta.1
     devDependencies:
@@ -891,8 +913,8 @@ items:
   toast:
     registryDependencies:
       - theme
+      - motion
       - button
-      - icon_button
     dependencies:
       mix_annotations: ^2.2.0-beta.1
     devDependencies:

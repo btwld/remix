@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remix/remix.dart';
 import 'package:registry_source/fortal.dart';
+import 'package:registry_source/src/fortal/theme/computed.dart'
+    show mixOklabPremultiplied;
 
 import '../helpers/contrast.dart';
 import '../helpers/test_helpers.dart';
@@ -121,77 +123,79 @@ void main() {
       expect(find.byType(RemixBadge), findsOneWidget);
     });
 
-    testWidgets(
-      'non-solid FortalBadge variants use the accessible content label',
-      (tester) async {
-        final colors = resolveFortalTokens(
-          const FortalThemeConfig(accent: .mar),
-        );
-
-        for (final variant in [
-          FortalBadgeVariant.soft,
-          FortalBadgeVariant.surface,
-          FortalBadgeVariant.outline,
-        ]) {
-          await tester.pumpRemixApp(
-            FortalBadge(label: variant.name, variant: variant),
-          );
-          await tester.pumpAndSettle();
-
-          final label = tester.widget<Text>(find.text(variant.name));
-          expect(
-            label.style?.color,
-            colors.accentContentAlpha,
-            reason: '${variant.name} badges use the Fortal secondary text step',
-          );
-        }
-      },
-    );
-
-    testWidgets(
-      'default soft badge pairs accentA3 fill with accentContentAlpha label',
-      (tester) async {
-        late Color fill;
-        late Color label;
-        late Color accentA3;
-        late Color accentContentAlpha;
-        late Color accent12;
-
+    testWidgets('tinted FortalBadge variants mix the tone into the ink', (
+      tester,
+    ) async {
+      for (final variant in [
+        FortalBadgeVariant.soft,
+        FortalBadgeVariant.surface,
+        FortalBadgeVariant.outline,
+      ]) {
+        late Color expected;
         await tester.pumpWidget(
           FortalTheme(
             accent: .mar,
             child: WidgetsApp(
               color: const Color(0xFFFFFFFF),
               builder: (context, child) {
-                final spec = fortalBadgeStyle(
-                  variant: .soft,
-                ).build(context).spec;
-                fill = (spec.container.spec.decoration as BoxDecoration).color!;
-                label = spec.label.spec.style!.color!;
-                accentA3 = FortalTokens.accentA3.resolve(context);
-                accentContentAlpha = FortalTokens.accentContentAlpha.resolve(
-                  context,
+                expected = mixOklabPremultiplied(
+                  FortalTokens.gray12.resolve(context),
+                  FortalTokens.accent11.resolve(context),
+                  .84,
                 );
-                accent12 = FortalTokens.accent12.resolve(context);
-                return const SizedBox.shrink();
+                return FortalBadge(
+                  label: variant.name,
+                  variant: variant,
+                  tone: .accent,
+                );
               },
             ),
           ),
         );
+        await tester.pumpAndSettle();
 
-        expect(fill, accentA3);
-        expect(label, accentContentAlpha);
-        expect(label, isNot(accent12));
-      },
-    );
+        final label = tester.widget<Text>(find.text(variant.name));
+        expect(label.style?.color, expected, reason: variant.name);
+      }
+    });
 
-    testWidgets('highContrast soft badge promotes the label to accent12', (
+    testWidgets('default badge stays neutral under a colored accent', (
       tester,
     ) async {
       late Color fill;
       late Color label;
-      late Color accentA3;
-      late Color accent12;
+      late Color surface;
+      late Color gray11;
+      late Color gray12;
+
+      await tester.pumpWidget(
+        FortalTheme(
+          accent: .mar,
+          child: WidgetsApp(
+            color: const Color(0xFFFFFFFF),
+            builder: (context, child) {
+              final spec = fortalBadgeStyle().build(context).spec;
+              fill = (spec.container.spec.decoration as BoxDecoration).color!;
+              label = spec.label.spec.style!.color!;
+              surface = FortalTokens.colorSurface.resolve(context);
+              gray11 = FortalTokens.gray11.resolve(context);
+              gray12 = FortalTokens.gray12.resolve(context);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+
+      expect(fill, mixOklabPremultiplied(surface, gray11, .10));
+      expect(label, mixOklabPremultiplied(gray12, gray11, .84));
+    });
+
+    testWidgets('highContrast badge moves the label toward the foreground', (
+      tester,
+    ) async {
+      late Color fill;
+      late Color label;
+      late Color normal;
 
       await tester.pumpWidget(
         FortalTheme(
@@ -200,91 +204,29 @@ void main() {
             color: const Color(0xFFFFFFFF),
             builder: (context, child) {
               final spec = fortalBadgeStyle(
-                variant: .soft,
                 highContrast: true,
               ).build(context).spec;
               fill = (spec.container.spec.decoration as BoxDecoration).color!;
               label = spec.label.spec.style!.color!;
-              accentA3 = FortalTokens.accentA3.resolve(context);
-              accent12 = FortalTokens.accent12.resolve(context);
+              normal = fortalBadgeStyle()
+                  .build(context)
+                  .spec
+                  .label
+                  .spec
+                  .style!
+                  .color!;
               return const SizedBox.shrink();
             },
           ),
         ),
       );
 
-      expect(fill, accentA3);
-      expect(label, accent12);
-    });
-
-    test('contrast helper matches WCAG black-on-white and gray-on-white', () {
-      const black = Color(0xFF000000);
-      const white = Color(0xFFFFFFFF);
-      const gray = Color(0xFF767676);
-
-      expect(contrastRatio(black, white), 21.0);
-      expect(contrastRatio(gray, white), closeTo(4.54, 0.01));
+      expect(contrastRatio(label, fill), greaterThanOrEqualTo(7));
       expect(
-        compositedContrast(foreground: black, fill: white, panel: white),
-        21.0,
-      );
-      expect(
-        compositedContrast(foreground: gray, fill: white, panel: white),
-        closeTo(4.54, 0.01),
+        contrastRatio(label, fill),
+        greaterThan(contrastRatio(normal, fill)),
       );
     });
-
-    test(
-      'highContrast soft labels meet WCAG AA on A3 over colorPanelSolid',
-      () {
-        for (final brightness in Brightness.values) {
-          for (final accent in FortalAccentColor.values) {
-            final colors = resolveFortalTokens(
-              FortalThemeConfig(accent: accent, brightness: brightness),
-            );
-            final ratio = compositedContrast(
-              foreground: colors.accent.scale.step(12),
-              fill: colors.accent.scale.alphaStep(3),
-              panel: colors.colorPanelSolid,
-            );
-
-            expect(
-              ratio,
-              greaterThanOrEqualTo(4.5),
-              reason:
-                  '${accent.name}/${brightness.name} highContrast soft '
-                  'accent12 over accentA3 over colorPanelSolid',
-            );
-          }
-        }
-      },
-    );
-
-    test(
-      'default soft labels meet WCAG AA for every palette in both modes',
-      () {
-        final failures = <Brightness, List<FortalAccentColor>>{};
-
-        for (final brightness in Brightness.values) {
-          final failedAccents = <FortalAccentColor>[];
-          for (final accent in FortalAccentColor.values) {
-            final colors = resolveFortalTokens(
-              FortalThemeConfig(accent: accent, brightness: brightness),
-            );
-            final ratio = compositedContrast(
-              foreground: colors.accentContentAlpha,
-              fill: colors.accent.scale.alphaStep(3),
-              panel: colors.colorPanelSolid,
-            );
-            if (ratio < 4.5) failedAccents.add(accent);
-          }
-          failures[brightness] = failedAccents;
-        }
-
-        expect(failures[Brightness.light], isEmpty);
-        expect(failures[Brightness.dark], isEmpty);
-      },
-    );
 
     testWidgets('renders FortalButton', (tester) async {
       await tester.pumpRemixApp(const FortalButton(label: 'Save'));

@@ -1145,7 +1145,11 @@ class {{typePrefix}}TeamCard extends StatelessWidget {
                 if (member.online)
                   const {{typePrefix}}AccentScope(
                     accent: .mar,
-                    child: {{typePrefix}}Badge(highContrast: true, label: 'Online'),
+                    child: {{typePrefix}}Badge(
+                      tone: .accent,
+                      highContrast: true,
+                      label: 'Online',
+                    ),
                   )
                 else
                   const {{typePrefix}}Badge.outline(label: 'Away'),

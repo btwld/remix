@@ -86,7 +86,7 @@ IconStyler _glyph({Color? color}) => IconStyler()
     .size(FortalTokens.space4())
     .color(color ?? FortalTokens.gray11());
 
-/// A disclosure with no frame, fill or padding of its own, 12px above the rail.
+/// A disclosure with no frame, fill or inset of its own, 12px above the rail.
 DisclosureStyler _quietDisclosure() => fortalDisclosureStyle(
   style: DisclosureStyler()
       .container(
@@ -99,6 +99,7 @@ DisclosureStyler _quietDisclosure() => fortalDisclosureStyle(
       .content(
         BoxStyler()
             .padding(.all(0).top(FortalTokens.space3()))
+            .wrap(.padding(EdgeInsetsGeometryMix.end(0)))
             .foregroundDecoration(BoxDecorationMix.border(.style(.none))),
       )
       .onHovered(.trigger(.color(const Color(0x00000000))))

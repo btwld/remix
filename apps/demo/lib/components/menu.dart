@@ -35,10 +35,7 @@ Widget buildMenuUseCase(BuildContext context) {
                 side: .bottom,
                 alignment: .center,
               ),
-              trigger: const RemixMenuTrigger(
-                label: 'Menu',
-                icon: Icons.keyboard_arrow_down,
-              ),
+              trigger: const RemixMenuTrigger(label: 'Menu'),
               variant: variant,
               size: size,
               items: [

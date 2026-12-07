@@ -6,114 +6,140 @@ import '../theme/theme.dart';
 
 part 'progress.g.dart';
 
-/// The sizes a progress bar comes in. Pixel values are at 100% theme scaling.
+/// The heights a progress bar comes in, its 1px border included. Pixel values
+/// are at 100% theme scaling.
 enum UiProgressSize {
-  /// 4px tall.
+  /// A 5px bar.
   size1,
 
-  /// 6px tall. The default.
+  /// A 7px bar. The default.
   size2,
 
-  /// 8px tall.
+  /// A 9px bar.
   size3,
 }
 
-/// The looks a progress bar comes in.
+/// The fills a progress bar comes in.
 enum UiProgressVariant {
-  /// A gray track with a 1px frame, and a solid accent fill.
+  /// The accent's solid fill. The default.
   surface,
 
-  /// A gray track with a 1px frame, and a softer accent fill.
+  /// A lighter accent fill.
   soft,
 }
 
-/// The Fortal Progress recipe.
+/// The Fortal Progress recipe: a pill track in a 1px border, with a fill that
+/// slides in from the start at full width, so its rounded end keeps its shape
+/// at every value.
 ///
-/// It reads top to bottom: the size, then the variant's track and fill.
+/// [highContrast], or the theme's high contrast, darkens the fill to accent
+/// step 12 and the border to gray 10, so both hold 3:1.
 ///
-/// A bare progress bar carries its value in two extents: the whole track (the
-/// total) and the filled indicator (the value). The track is edged in
-/// controlBorder, which keeps 3:1 on the page and panels, so the total stays
-/// readable at 0. The fill keeps 3:1 against those surroundings through its
-/// own color or, for the surface variant, an inset outline in accentThumbRing:
-/// seamless on fills that already contrast, a dark ink on bright fills.
-///
-/// [highContrast] moves the fill to accent step 12.
-@MixWidget(target: RemixProgress.new)
+/// A [UiProgress] at a value of 1 fills in the success color instead.
+@MixWidget(target: _CompletionAwareProgress.new)
 ProgressStyler uiProgressStyle({
   UiProgressVariant variant = .surface,
   UiProgressSize size = .size2,
   bool highContrast = false,
   ProgressStyler style = const ProgressStyler.create(),
-}) => _bar(size)
-    .merge(switch (variant) {
-      .surface => _surface(highContrast),
-      .soft => _soft(highContrast),
-    })
+}) => _bar(size, highContrast)
+    .indicatorColor(
+      _whenComplete(
+        UiTokens.success,
+        otherwise: uiContrastLift(
+          switch (variant) {
+            .surface => UiTokens.accent9,
+            .soft => UiTokens.accent8,
+          },
+          UiTokens.accent12,
+          force: highContrast,
+        ),
+      )(),
+    )
     .merge(style);
 
-/// The height and corners of each step, with empty effect layers for the
-/// variant to fill in.
-ProgressStyler _bar(UiProgressSize size) {
-  final (:height, :radius) = switch (size) {
-    .size1 => (height: UiTokens.space1(), radius: UiTokens.progressRadius1()),
-    .size2 => (
-      height: UiTokens.progressHeight2(),
-      radius: UiTokens.progressRadius2(),
+/// Picks [complete] inside a full [UiProgress].
+ContextToken<Color> _whenComplete(
+  MixToken<Color> complete, {
+  required MixToken<Color> otherwise,
+}) => ContextToken<Color>(
+  (context) =>
+      (_ProgressCompletion.of(context) ? complete : otherwise).resolve(context),
+);
+
+/// Draws [RemixProgress] and tells the recipe when the bar is full: the
+/// recipe is built without the value, so it reads completion from here.
+class _CompletionAwareProgress extends StatelessWidget {
+  const _CompletionAwareProgress({
+    super.key,
+    required this.style,
+    required this.value,
+    this.semanticsLabel,
+    this.semanticsValue,
+  });
+
+  final ProgressStyler style;
+  final double value;
+  final String? semanticsLabel;
+  final String? semanticsValue;
+
+  @override
+  Widget build(BuildContext context) => _ProgressCompletion(
+    complete: value >= 1,
+    child: RemixProgress(
+      style: style,
+      value: value,
+      semanticsLabel: semanticsLabel,
+      semanticsValue: semanticsValue,
     ),
-    .size3 => (height: UiTokens.space2(), radius: UiTokens.progressRadius3()),
+  );
+}
+
+class _ProgressCompletion extends InheritedWidget {
+  const _ProgressCompletion({required this.complete, required super.child});
+
+  final bool complete;
+
+  static bool of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<_ProgressCompletion>()
+          ?.complete ??
+      false;
+
+  @override
+  bool updateShouldNotify(_ProgressCompletion old) => complete != old.complete;
+}
+
+ProgressStyler _bar(UiProgressSize size, bool highContrast) {
+  final (:height, :radius) = switch (size) {
+    .size1 => (height: 5.0, radius: UiTokens.progressRadius1()),
+    .size2 => (height: 7.0, radius: UiTokens.progressRadius2()),
+    .size3 => (height: 9.0, radius: UiTokens.progressRadius3()),
   };
+  // A literal: arithmetic on a token reference would not see its value.
+  const border = 1.0;
+  final inner = height - 2 * border;
+  // A pill at the default theme radius; square when the theme asks for none.
+  final pill = BorderRadiusMix.all(radius);
 
   return ProgressStyler(
-    container: .width(
-      .infinity,
-    ).height(height).borderRadius(.all(radius)).clipBehavior(.antiAlias),
-    track: .width(.infinity).height(height),
-    indicator: .height(height).borderRadius(.all(radius)),
-    trackEffects: RemixBoxEffectsMix(
-      behindContent: RemixBoxEffectLayerMix(),
-      overContent: RemixBoxEffectLayerMix(),
-    ),
-    indicatorEffects: RemixBoxEffectsMix(
-      behindContent: RemixBoxEffectLayerMix(),
-      overContent: RemixBoxEffectLayerMix(),
-    ),
-  );
-}
-
-ProgressStyler _surface(bool highContrast) {
-  final progress = ProgressStyler()
-      .trackColor(UiTokens.grayA3())
-      .trackEffects(.overContent(_insetRing(UiTokens.controlBorder())))
-      .indicatorColor(
-        highContrast ? UiTokens.accent12() : UiTokens.accentTrack(),
-      );
-
-  return progress.merge(
-    highContrast
-        ? null
-        : ProgressStyler().indicatorEffects(
-            .overContent(_insetRing(UiTokens.accentThumbRing())),
+    container: .width(.infinity)
+        .height(height)
+        .borderRadius(pill)
+        .border(
+          .all(
+            .color(
+              uiContrastLift(
+                UiTokens.gray7,
+                UiTokens.gray10,
+                force: highContrast,
+              )(),
+            ).width(border),
           ),
+        )
+        .clipBehavior(.antiAlias),
+    track: .width(.infinity).height(inner).color(UiTokens.gray3()),
+    indicator: .height(inner).borderRadius(pill),
+    indicatorFill: .slide,
   );
 }
-
-// Step 8 already keeps 3:1 on the page and panels. No accent alpha is layered
-// over it: alpha steps reconstruct their tint over the page and can be opaque,
-// which would replace the fill.
-ProgressStyler _soft(bool highContrast) => ProgressStyler()
-    .trackColor(UiTokens.grayA4())
-    .track(.foregroundDecoration(BoxDecorationMix(color: UiTokens.whiteA1())))
-    .trackEffects(.overContent(_insetRing(UiTokens.controlBorder())))
-    .indicatorColor(highContrast ? UiTokens.accent12() : UiTokens.focus8());
-
-/// A 1px inset ring that follows the bar's radius.
-RemixBoxEffectLayerMix _insetRing(Color color) => RemixBoxEffectLayerMix(
-  shadows: [
-    RemixBoxShadowMix(
-      kind: .inset,
-      color: color,
-      spreadRadius: UiTokens.borderWidth1(),
-    ),
-  ],
-);

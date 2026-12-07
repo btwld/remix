@@ -318,7 +318,7 @@ class _ProfileSectionState extends State<_ProfileSection> {
   );
 
   Future<void> _confirmDelete() async {
-    final confirmed = await showRemixDialog<bool>(
+    final confirmed = await showFortalDialog<bool>(
       context: context,
       barrierLabel: 'Dismiss',
       builder: (context) => FortalDialog(

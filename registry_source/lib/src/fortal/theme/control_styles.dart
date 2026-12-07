@@ -209,3 +209,46 @@ RemixBoxEffectLayerMix fortalInsetSurface({required List<Color> strokes}) =>
           ),
       ],
     );
+
+/// [fill] with no alpha: the rest colour of a control whose states fill with
+/// [fill].
+///
+/// Colours interpolate without premultiplying, so a fill animating in from
+/// transparent black passes through a gray darker (or, in dark mode, lighter)
+/// than both of its ends. From this colour only the alpha changes.
+Color fortalClear(MixToken<Color> fill) => _clears.putIfAbsent(
+  fill,
+  () => ContextToken<Color>(
+    (context) => fill.resolve(context).withValues(alpha: 0),
+  ),
+)();
+
+// One token per fill, so a style rebuilt with the same clear stays equal.
+final _clears = <MixToken<Color>, ContextToken<Color>>{};
+
+/// [transition] inside the inherited themes between [context] and the
+/// navigator the route is pushed on, the way Flutter's `showDialog` carries
+/// its `Theme`.
+///
+/// A route on a navigator above the caller's [FortalTheme] (the root
+/// navigator, with the theme inside `home`) is built outside that theme, so
+/// its scrim and panel could not resolve Fortal's tokens. Capturing the
+/// themes here keeps them, the Mix tokens and the ambient text style the same
+/// as at the call site.
+RouteTransitionsBuilder fortalRouteTransition(
+  BuildContext context, {
+  required bool useRootNavigator,
+  required RouteTransitionsBuilder transition,
+}) {
+  final themes = InheritedTheme.capture(
+    from: context,
+    to: Navigator.of(context, rootNavigator: useRootNavigator).context,
+  );
+
+  return (context, animation, secondaryAnimation, child) => themes.wrap(
+    Builder(
+      builder: (context) =>
+          transition(context, animation, secondaryAnimation, child),
+    ),
+  );
+}
