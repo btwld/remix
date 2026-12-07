@@ -32,6 +32,12 @@ void main() {
       semanticLabel: 'Delete project confirmation',
       builder: (_) => const FortalDialog(title: 'Delete project?'),
     ),
+    'bottom sheet': (context) => showFortalBottomSheet<void>(
+      context: context,
+      barrierLabel: 'Dismiss',
+      builder: (_) =>
+          const FortalBottomSheet(semanticLabel: 'Sheet', child: Text('Sheet')),
+    ),
   };
 
   for (final MapEntry(key: name, value: open) in routes.entries) {
@@ -43,6 +49,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       final content = switch (name) {
+        'bottom sheet' => find.text('Sheet'),
         _ => find.byType(FortalDialog),
       };
       expect(content, findsOneWidget);

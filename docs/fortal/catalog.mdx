@@ -11,7 +11,7 @@ This is the API reference. Start with the [Fortal overview](/fortal) for install
 
 A `—` value means the widget does not expose that axis. When values are listed but their default is `—`, the parameter is nullable with no pinned value. That is the typography path: an omitted size or weight resolves from the active scope's tokens (`text3`, regular) rather than from an enum, so a host text run cannot resize Fortal text. See [Typography](/fortal/typography).
 
-<CatalogSearch items={["FortalAccordion","FortalActionButton","FortalAppBar","FortalAvatar","FortalAvatarGroup","FortalBadge","FortalBreadcrumbs","FortalButton","FortalButtonGroup","FortalCalendar","FortalCallout","FortalCard","FortalCheckbox","FortalCode","FortalColorPicker","FortalCombobox","FortalContextMenu","FortalCopyButton","FortalDataList","FortalDataTable","FortalDatePicker","FortalDateRangePicker","FortalDialog","FortalDisclosure","FortalDivider","FortalHeading","FortalIconButton","FortalKbd","FortalLineChart","FortalLink","FortalMenu","FortalMultiSelect","FortalNumberField","FortalPagination","FortalPasswordField","FortalPopover","FortalProgress","FortalRadio","FortalRangeCalendar","FortalRangeSlider","FortalRating","FortalSearchField","FortalSegmentedControl","FortalSelect","FortalSidebar","FortalSidebarLayout","FortalSkeleton","FortalSlider","FortalSpinner","FortalSplitButton","FortalSurface","FortalSwitch","FortalTabBar","FortalTagInput","FortalText","FortalTextArea","FortalTextField","FortalToast","FortalToggle","FortalToggleGroup","FortalTooltip","FortalTreeView"]} />
+<CatalogSearch items={["FortalAccordion","FortalActionButton","FortalAppBar","FortalAvatar","FortalAvatarGroup","FortalBadge","FortalBottomSheet","FortalBreadcrumbs","FortalButton","FortalButtonGroup","FortalCalendar","FortalCallout","FortalCard","FortalCheckbox","FortalCode","FortalColorPicker","FortalCombobox","FortalContextMenu","FortalCopyButton","FortalDataList","FortalDataTable","FortalDatePicker","FortalDateRangePicker","FortalDialog","FortalDisclosure","FortalDivider","FortalHeading","FortalIconButton","FortalKbd","FortalLineChart","FortalLink","FortalMenu","FortalMultiSelect","FortalNumberField","FortalPagination","FortalPasswordField","FortalPopover","FortalProgress","FortalRadio","FortalRangeCalendar","FortalRangeSlider","FortalRating","FortalSearchField","FortalSegmentedControl","FortalSelect","FortalSidebar","FortalSidebarLayout","FortalSkeleton","FortalSlider","FortalSpinner","FortalSplitButton","FortalSurface","FortalSwitch","FortalTabBar","FortalTagInput","FortalText","FortalTextArea","FortalTextField","FortalToast","FortalToggle","FortalToggleGroup","FortalTooltip","FortalTreeView"]} />
 
 ## At a glance
 
@@ -23,6 +23,7 @@ A `—` value means the widget does not expose that axis. When values are listed
 | `FortalAvatar` | `size1`, `size2`, `size3`, `size4`, `size5`, `size6`, `size7`, `size8`, `size9` | `size3` | `soft`, `solid` | `soft` |
 | `FortalAvatarGroup` | `size1`, `size2`, `size3`, `size4` | `size2` | — | — |
 | `FortalBadge` | `size1`, `size2`, `size3` | `size2` | `solid`, `soft`, `surface`, `outline` | `soft` |
+| `FortalBottomSheet` | — | — | — | — |
 | `FortalBreadcrumbs` | `size1`, `size2`, `size3` | `size2` | — | — |
 | `FortalButton` | `size1`, `size2`, `size3`, `size4` | `size2` | `solid`, `soft`, `surface`, `outline`, `ghost` | `solid` |
 | `FortalButtonGroup` | `size1`, `size2` | `size2` | `outline`, `solid` | `outline` |
@@ -667,6 +668,16 @@ Recipe `registry_source/lib/src/fortal/components/toast.dart`
 | `variant` | `surface`, `classic` | `classic` |
 
 **Named constructors:** `FortalToast.classic`, `FortalToast.surface`
+
+### FortalBottomSheet
+
+Recipe `registry_source/lib/src/fortal/components/bottom_sheet.dart`
+
+**Other defaults:** `highContrast: false`, `modal: true`, `showHandle: true`
+
+**Style props:** `color`, `radius`
+
+**States:** `open`, `closed`, `scrolled`, `hovered`, `pressed`, `focused`, `escape`, `outsideTap`, `focusRestored`, `highContrast`
 
 ## Feedback
 

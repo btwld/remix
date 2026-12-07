@@ -44,6 +44,8 @@ window of page numbers with a mark that travels to the current page, and
 travels under them and an optional `menu` segment, and
 `tree_view`, nested rows that expand, collapse
 and select, and
+`bottom_sheet`, a modal sheet that rises from
+the bottom edge, and
 `color_picker`, a saturation and brightness
 area with hue and opacity bars, a hex input and swatches.
 Vanilla also provides `range_slider`, which installs
