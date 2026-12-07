@@ -426,6 +426,26 @@ final _cells = <String, Widget Function()>{
       child: const FortalText('Departs 09:10.'),
     ),
   ),
+  'resizable_panels': () => const SizedBox(
+    width: 280,
+    height: 120,
+    child: FortalResizablePanels(
+      semanticLabel: 'Panels',
+      initialSizes: [1, 2],
+      panels: [
+        RemixResizablePanel(
+          semanticLabel: 'Folders',
+          minSize: 60,
+          child: SizedBox.expand(),
+        ),
+        RemixResizablePanel(
+          semanticLabel: 'Messages',
+          minSize: 60,
+          child: SizedBox.expand(),
+        ),
+      ],
+    ),
+  ),
   'color_picker': () => FortalColorPicker(
     semanticLabel: 'Accent color',
     value: const HSVColor.fromAHSV(1, 210, .6, .8),

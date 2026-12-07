@@ -1,0 +1,148 @@
+---
+title: NakedResizablePanels
+description: Panes that share one axis and resize through focusable handles, with caller-owned sizes and the window splitter keyboard map.
+keywords: [flutter, headless, splitter, resizable, panels, keyboard, accessibility]
+---
+
+Use `NakedResizablePanels` when people trade room between side-by-side
+content, such as a folder list next to a message list. You own the panes and,
+when you want to, their sizes. The group owns layout, the handles' focus,
+keys, drag and semantics. It draws nothing: `handleBuilder` builds each
+handle from its state.
+
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:naked_ui/naked_ui.dart';
+
+class MailLayout extends StatefulWidget {
+  const MailLayout({super.key});
+
+  @override
+  State<MailLayout> createState() => _MailLayoutState();
+}
+
+class _MailLayoutState extends State<MailLayout> {
+  List<double> _sizes = const [1, 3];
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 640,
+      height: 320,
+      child: NakedResizablePanels(
+        semanticLabel: 'Mail',
+        sizes: _sizes,
+        onSizesChanged: (next) => setState(() => _sizes = next),
+        panels: const [
+          NakedResizablePanel(
+            semanticLabel: 'Folders',
+            minSize: 120,
+            collapsible: true,
+            child: Center(child: Text('Folders')),
+          ),
+          NakedResizablePanel(
+            semanticLabel: 'Messages',
+            minSize: 200,
+            child: Center(child: Text('Messages')),
+          ),
+        ],
+        handleBuilder: (context, handle) => Center(
+          child: ColoredBox(
+            color: handle.isFocused || handle.isDragging
+                ? const Color(0xFF0059B3)
+                : const Color(0xFFCCCCCC),
+            child: const SizedBox(width: 1, height: double.infinity),
+          ),
+        ),
+      ),
+    );
+  }
+}
+```
+
+## Sizes and ownership
+
+- A size is a pane's relative share of the group. Shares need not add up to
+  1, and they survive a change of the group's own size.
+- Pass `sizes` and handle `onSizesChanged` to own the layout. Leave `sizes`
+  null and the group keeps it, starting from `initialSizes` or equal shares.
+- `onSizesChanged` receives every pane's share, adding up to 1, once per
+  proposed layout: each pointer move of a drag, each key press, each assistive
+  action. A rebuild never calls it. If you decline a proposal, the layout
+  stays where it is and a drag keeps measuring from where it started.
+- `minSize` and `maxSize` are logical pixels along `direction`. Shares are
+  fitted to them on every layout. When the group is too small for every
+  minimum, the minimums shrink in proportion.
+- A resize moves room only between the two panes next to the handle.
+- `onResizeStart` and `onResizeEnd` bracket a pointer drag, from the first
+  movement to the release; a press that never moves calls neither. Keys and assistive
+  actions call only `onSizesChanged`. `onResizeEnd` is not called when the
+  group leaves the tree in the middle of a drag.
+- A changed number of panes starts again from `initialSizes`.
+- The group needs a bounded extent along `direction` and reports an error
+  without one.
+
+## Hiding a pane
+
+A `collapsible` pane hides when its size is zero. Its content stays mounted at
+its minimum extent behind a clip, and leaves focus traversal, pointer input
+and semantics. The group remembers the extent the pane had and restores it.
+A pane only hides when its neighbor can take the room.
+
+## Interaction
+
+| Input | Result |
+| --- | --- |
+| Tab or Shift+Tab | Visits pane content and handles in reading order. |
+| Arrow along `direction` | Moves the handle by `keyboardStep` (16), or by `largeKeyboardStep` (64) with Shift. Left and Right swap under right-to-left text. Up and Down drive a vertical group. Held keys repeat. |
+| Arrow at a limit | Hides the pane the handle runs into, when it is collapsible. |
+| Arrow away from a hidden pane | Shows it at its minimum. |
+| Home / End | Moves the handle to the smallest or largest size of the pane before it. |
+| Enter | Hides the collapsible pane next to the handle (the one before it first), or shows the hidden one at its remembered extent. A held Enter toggles once. |
+| Pointer drag | The handle follows the pointer between the limits. A hidden pane opens once the pointer reaches its minimum. A drag never hides a pane. |
+| Tap on the handle of a hidden pane | Shows the pane. |
+| Assistive increase / decrease | The same as one arrow step. |
+| Assistive expand / collapse | The same as Enter. |
+
+Arrows across `direction`, Enter when neither neighbor is collapsible, and
+keys with Control, Alt or Meta are not claimed. Pane content ignores the
+pointer while a handle is dragged. The behavior follows the
+[WAI-ARIA window splitter pattern](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/),
+without the optional F6 pane cycling.
+
+## Handles
+
+`handleExtent` (1) is the gap the layout reserves between two panes.
+`handleHitExtent` (24) is the pointer target centred on that gap; it overlaps
+both panes, and the `handleBuilder` result fills it. Draw the line in its
+centre. Next to a hidden pane the hit area starts at the gap and lies over
+the shown pane only, so a restore affordance has room there. `NakedResizableHandleState` reports hover, focus, press,
+`isDragging`, the handle's `value`, `minValue` and `maxValue` as shares of the
+group, and which neighbor is `collapsed`. Descendants read it with
+`NakedState.of<NakedResizableHandleState>(context)`.
+
+## Animating
+
+The group itself never animates. A styling layer that glides panes after a
+key press passes the in-between shares as `layoutSizes`. They are laid out as
+given, without fitting, so a pane can pass below its minimum on its way to or
+from zero. Interaction and semantics keep reading `sizes`. `panelBuilder`
+wraps each pane's content with its current extent, for example to fade it
+while it closes.
+
+## Accessible naming and roles
+
+Supply a localized `semanticLabel` for the group and for each pane. Each
+handle is one adjustable control named after the pane before it. Its value is
+that pane's share as a percentage, with the minimum and maximum, the
+increased and decreased values, and increase and decrease actions. A handle
+next to a collapsible pane also carries expanded state and an expand or
+collapse action. `semanticFormatter` replaces the percentage, for example to
+announce a hidden pane in words. `excludeSemantics` drops the handles and the
+group node and keeps the panes' own semantics.
+
+[Flutter 3.44.0's roles](https://github.com/flutter/flutter/blob/3.44.0/engine/src/flutter/lib/ui/semantics.dart)
+do not include `separator`, and Flutter semantics has no property that links
+a control to the region it resizes. The handle is a Flutter slider node, not
+native ARIA separator markup or a promise of identical screen reader
+announcements.

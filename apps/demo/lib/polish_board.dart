@@ -334,6 +334,7 @@ final _families = <_Family>[
   (id: 'sidebar', group: 'Layout', build: _sidebarMatrix),
   (id: 'tree_view', group: 'Layout', build: _treeViewMatrix),
   (id: 'sidebar_layout', group: 'Layout', build: _sidebarLayoutMatrix),
+  (id: 'resizable_panels', group: 'Layout', build: _resizablePanelsMatrix),
   (id: 'chart', group: 'Layout', build: _chartMatrix),
 ];
 
@@ -552,6 +553,36 @@ Widget _buttonGroupMatrix(BuildContext context) => CatalogMatrix(
       FortalButtonGroupItem(label: 'Rebase', onPressed: () {}),
     ],
     menuItems: const [RemixMenuItem(value: 'squash', label: 'Squash')],
+  ),
+);
+
+Widget _resizablePanelsMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['default', 'high contrast'],
+  rows: const ['open', 'hidden pane'],
+  cellWidth: 280,
+  cell: (row, column) => SizedBox(
+    height: 120,
+    child: FortalResizablePanels(
+      highContrast: column == 1,
+      semanticLabel:
+          '${FortalTheme.of(context).brightness.name} panels '
+          '${row == 0 ? 'open' : 'hidden'} '
+          '${column == 0 ? 'default' : 'high contrast'}',
+      initialSizes: row == 0 ? const [1, 2] : const [0, 1],
+      panels: const [
+        RemixResizablePanel(
+          semanticLabel: 'Folders',
+          minSize: 60,
+          collapsible: true,
+          child: SizedBox.expand(),
+        ),
+        RemixResizablePanel(
+          semanticLabel: 'Messages',
+          minSize: 60,
+          child: SizedBox.expand(),
+        ),
+      ],
+    ),
   ),
 );
 

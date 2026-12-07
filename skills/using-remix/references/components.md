@@ -322,6 +322,18 @@ HeroUI ships `app_bar`, `sidebar`, `sidebar_layout`, `dashboard_shell`, and
   a filled box that sets its text color. Fortal's is the card at four levels of
   emphasis (`surface`, `soft`, `quiet`, `inverse`), optionally one pressable
   button. See [Fortal](fortal.md#surface).
+- **RemixResizablePanels** — a split view over `NakedResizablePanels`. Panes
+  are `RemixResizablePanel(child, semanticLabel, {minSize, maxSize,
+  collapsible})`. Sizes are relative shares: pass `sizes` with
+  `onSizesChanged` to own them, or `initialSizes`. `direction` is
+  `Axis.horizontal` or `Axis.vertical`; the group needs a bounded extent
+  along it. Handles are focusable: arrows resize, Home/End go to the limits,
+  Enter hides or shows a collapsible pane, a drag follows the pointer. Style
+  handles through `.handle(...)` (a `ResizableHandleStyler`, resolved per
+  handle; `onCollapsed` is an extra variant) with `.grip(...)`,
+  `.restore(...)`, `.restoreGap(...)` and `.restoreIcon(...)`. Panes glide
+  after a key press only when `.resizeMotion(...)` or `.collapseMotion(...)`
+  is set.
 
 ## Agent surfaces
 
