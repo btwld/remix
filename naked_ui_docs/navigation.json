@@ -106,6 +106,10 @@
           "href": "/widget/slider"
         },
         {
+          "title": "NakedAreaSlider",
+          "href": "/widget/area-slider"
+        },
+        {
           "title": "Switch (NakedToggle)",
           "href": "/widget/switch"
         },
