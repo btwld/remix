@@ -40,6 +40,12 @@ List<(String, Style<Object?>)> _recipes(BuildContext context) => [
     ('text field/$v', fortalTextFieldStyle(variant: v)),
     ('text area/$v', fortalTextAreaStyle(variant: v)),
   ],
+  ('context menu', fortalContextMenuStyle()),
+  for (final destructive in [false, true])
+    (
+      'context menu/item/$destructive',
+      fortalContextMenuItemStyle(destructive: destructive),
+    ),
   ('data list', fortalDataListStyle()),
   for (final v in FortalDataTableVariant.values)
     ('data table/$v', fortalDataTableStyle(variant: v)),

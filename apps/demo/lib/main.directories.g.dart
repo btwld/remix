@@ -30,6 +30,8 @@ import 'package:demo/components/code.dart' as _demo_components_code;
 import 'package:demo/components/color_picker.dart'
     as _demo_components_color_picker;
 import 'package:demo/components/combobox.dart' as _demo_components_combobox;
+import 'package:demo/components/context_menu.dart'
+    as _demo_components_context_menu;
 import 'package:demo/components/data_list.dart' as _demo_components_data_list;
 import 'package:demo/components/data_table.dart' as _demo_components_data_table;
 import 'package:demo/components/date_picker.dart'
@@ -331,6 +333,15 @@ final directories = <_widgetbook.WidgetbookNode>[
           _widgetbook.WidgetbookUseCase(
             name: 'Combobox Component',
             builder: _demo_components_combobox.buildComboboxUseCase,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'RemixContextMenu',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Context Menu Component',
+            builder: _demo_components_context_menu.buildContextMenuUseCase,
           ),
         ],
       ),

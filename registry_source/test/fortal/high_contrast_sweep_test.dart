@@ -147,6 +147,11 @@ final _cells = <String, Widget Function()>{
     onSelected: _noop,
     items: const [RemixMenuItem(value: 'a', label: 'A')],
   ),
+  'context_menu': () => FortalContextMenu<String>(
+    onSelected: _noop,
+    items: const [RemixMenuItem(value: 'copy', label: 'Copy')],
+    child: const FortalText('Target'),
+  ),
   'icon_button': () => FortalIconButton(
     icon: RemixIcons.plus,
     semanticLabel: 'Add',
