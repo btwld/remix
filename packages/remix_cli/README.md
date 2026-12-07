@@ -28,7 +28,7 @@ The Fortal
 preset also includes `base_button`, `code`, `heading`, `kbd`, `text`,
 `typography`, `avatar_group`, a spaced row of `avatar`s, `breadcrumbs`,
 a one-line trail of `link`s, `search_field`, a `text_field` with a search
-glyph and clear button, `surface`, a `card` at four levels of emphasis, `context_menu`, the
+glyph and clear button, `rating`, a star rating over a radio group, `surface`, a `card` at four levels of emphasis, `context_menu`, the
 `menu` panel opened at the pointer, and
 `color_picker`, a saturation and brightness
 area with hue and opacity bars, a hex input and swatches.
