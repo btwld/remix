@@ -244,6 +244,7 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
   Offset? _pointerStartValue;
   ValueChanged<Offset>? _pointerEndCallback;
   ValueChanged<bool>? _pointerDragCallback;
+  bool _pointerInside = false;
 
   bool get _isEnabled => widget.enabled && widget.onChanged != null;
 
@@ -263,12 +264,26 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
   void didUpdateWidget(covariant NakedAreaSlider oldWidget) {
     super.didUpdateWidget(oldWidget);
     updateDisabledState(!_isEnabled);
+    updateState(WidgetState.hovered, _pointerInside && _isEnabled);
     if (!_isEnabled) {
-      updateState(WidgetState.hovered, false);
       // The framework is mid-build here, so the end callbacks wait a frame.
       _finishPointerInteraction(deferCallbacks: true);
     }
+    if (oldWidget.focusNode != widget.focusNode) {
+      // A replaced node can leave without notifying, for example when the
+      // area is disabled in the same update and the hand-off is refused.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        FocusManager.instance.applyFocusChangesIfNeeded();
+        _syncFocus();
+      });
+    }
   }
+
+  void _syncFocus() => updateFocusState(
+    effectiveFocusNode.hasPrimaryFocus,
+    widget.onFocusChange,
+  );
 
   @override
   void dispose() {
@@ -286,13 +301,13 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     widget.onChanged?.call(value);
   }
 
-  Offset? _valueForPosition(Offset localPosition) {
+  Offset? _valueForPosition(Offset globalPosition) {
     final areaBox = context.findRenderObject() as RenderBox?;
     if (areaBox == null || !areaBox.hasSize) return null;
     final track = _trackKey.currentContext?.findRenderObject() as RenderBox?;
     final box = track != null && track.hasSize ? track : areaBox;
     if (box.size.isEmpty) return null;
-    final position = box.globalToLocal(areaBox.localToGlobal(localPosition));
+    final position = box.globalToLocal(globalPosition);
     final x = position.dx / box.size.width;
 
     return _clamp(
@@ -300,9 +315,9 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     );
   }
 
-  void _beginPointerInteraction(Offset localPosition) {
+  void _beginPointerInteraction(Offset globalPosition) {
     if (!_isEnabled || _isDragging) return;
-    final pointerValue = _valueForPosition(localPosition);
+    final pointerValue = _valueForPosition(globalPosition);
     if (pointerValue == null) return;
     _workingValue = _value;
     _isDragging = true;
@@ -317,9 +332,9 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     _emit(pointerValue);
   }
 
-  void _updatePointerInteraction(Offset localPosition) {
+  void _updatePointerInteraction(Offset globalPosition) {
     if (!_isEnabled || !_isDragging) return;
-    final value = _valueForPosition(localPosition);
+    final value = _valueForPosition(globalPosition);
     if (value != null) _emit(value);
   }
 
@@ -356,9 +371,10 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     return (((from + delta) / grid).roundToDouble() * grid).clamp(0.0, 1.0);
   }
 
+  /// Requests [value] for a key or semantic action. It compares against the
+  /// caller's value and leaves an active drag's history alone.
   void _request(Offset value) {
-    _workingValue = _value;
-    _emit(value);
+    if (value != _value) widget.onChanged?.call(value);
   }
 
   KeyEventResult _handleKey(FocusNode _, KeyEvent event) {
@@ -478,30 +494,44 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
           widget.builder?.call(context, state, widget.child) ?? widget.child!,
     );
 
-    if (!widget.excludeSemantics) result = _buildSemantics(result);
+    // The widget shape stays fixed across semantics changes so a rebuild
+    // mid-drag keeps the gesture recognizer and its pointer.
+    result = _buildSemantics(result);
     result = Focus(
       focusNode: effectiveFocusNode,
       autofocus: widget.autofocus,
       canRequestFocus: _isEnabled,
       skipTraversal: !_isEnabled,
       includeSemantics: false,
-      onFocusChange: (focused) =>
-          updateFocusState(focused, widget.onFocusChange),
+      onFocusChange: (_) => _syncFocus(),
+      child: result,
+    );
+    // Focus would install the handler on a caller-owned node and leave it
+    // there after unmount, so it lives on a node this widget owns.
+    result = Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
       onKeyEvent: _handleKey,
       child: result,
     );
     result = NakedStateScope<NakedAreaSliderState>(value: state, child: result);
     result = _NakedAreaSliderTrackScope(trackKey: _trackKey, child: result);
-    if (widget.excludeSemantics) result = ExcludeSemantics(child: result);
+    result = ExcludeSemantics(
+      excluding: widget.excludeSemantics,
+      child: result,
+    );
 
     return MouseRegion(
       cursor: _isEnabled ? widget.mouseCursor : SystemMouseCursors.basic,
-      onEnter: _isEnabled
-          ? (_) => updateHoverState(true, widget.onHoverChange)
-          : null,
-      onExit: _isEnabled
-          ? (_) => updateHoverState(false, widget.onHoverChange)
-          : null,
+      onEnter: (_) {
+        _pointerInside = true;
+        if (_isEnabled) updateHoverState(true, widget.onHoverChange);
+      },
+      onExit: (_) {
+        _pointerInside = false;
+        updateHoverState(false, widget.onHoverChange);
+      },
       child: result,
     );
   }
@@ -536,7 +566,7 @@ class _AreaDragRecognizer extends OneSequenceGestureRecognizer {
   void addAllowedPointer(PointerDownEvent event) {
     super.addAllowedPointer(event);
     _pointer = event.pointer;
-    _downPosition = event.localPosition;
+    _downPosition = event.position;
     resolve(GestureDisposition.accepted);
   }
 
@@ -556,7 +586,7 @@ class _AreaDragRecognizer extends OneSequenceGestureRecognizer {
   void handleEvent(PointerEvent event) {
     if (event.pointer != _pointer) return;
     if (event is PointerMoveEvent) {
-      if (_accepted) onUpdate?.call(event.localPosition);
+      if (_accepted) onUpdate?.call(event.position);
     } else if (event is PointerUpEvent || event is PointerCancelEvent) {
       stopTrackingPointer(event.pointer);
     }

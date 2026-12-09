@@ -55,8 +55,8 @@ void main() {
                     setState(() => current = next);
                   }
                 },
-          onChangeStart: (v) => log?.add('start $v'),
-          onChangeEnd: (v) => log?.add('end $v'),
+          onChangeStart: (v) => log?.add('start ${v.dx}, ${v.dy}'),
+          onChangeEnd: (v) => log?.add('end ${v.dx}, ${v.dy}'),
           onDragChange: (dragging) => log?.add('drag $dragging'),
           onFocusChange: (focused) => log?.add('focus $focused'),
           builder: (context, state, child) {
@@ -281,13 +281,13 @@ void main() {
       expect(state.isDragging, isFalse);
       expect(log, [
         'drag true',
-        'start Offset(0.4, 0.8)',
+        'start 0.4, 0.8',
         'changed',
         'focus true',
         'changed',
         'changed',
         'drag false',
-        'end Offset(1.0, 1.0)',
+        'end 1.0, 1.0',
       ]);
     });
 
@@ -477,11 +477,11 @@ void main() {
       expect(state.isDragging, isFalse);
       expect(log, [
         'drag true',
-        'start Offset(0.4, 0.8)',
+        'start 0.4, 0.8',
         'changed',
         'focus true',
         'drag false',
-        'end Offset(0.25, 0.75)',
+        'end 0.25, 0.75',
       ]);
     });
 
