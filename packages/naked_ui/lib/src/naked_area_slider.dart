@@ -238,13 +238,14 @@ class NakedAreaSlider extends StatefulWidget {
 class _NakedAreaSliderState extends State<NakedAreaSlider>
     with WidgetStatesMixin<NakedAreaSlider>, FocusNodeMixin<NakedAreaSlider> {
   final _trackKey = GlobalKey();
-  bool _isDragging = false;
   late Offset _workingValue;
   Offset? _lastRequestedValue;
   Offset? _pointerStartValue;
   ValueChanged<Offset>? _pointerEndCallback;
   ValueChanged<bool>? _pointerDragCallback;
   bool _pointerInside = false;
+
+  bool get _isDragging => _pointerStartValue != null;
 
   bool get _isEnabled => widget.enabled && widget.onChanged != null;
 
@@ -285,12 +286,6 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     widget.onFocusChange,
   );
 
-  @override
-  void dispose() {
-    _isDragging = false;
-    super.dispose();
-  }
-
   static Offset _clamp(Offset value) =>
       Offset(value.dx.clamp(0.0, 1.0), value.dy.clamp(0.0, 1.0));
 
@@ -320,7 +315,6 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     final pointerValue = _valueForPosition(globalPosition);
     if (pointerValue == null) return;
     _workingValue = _value;
-    _isDragging = true;
     _lastRequestedValue = null;
     _pointerStartValue = _value;
     _pointerEndCallback = widget.onChangeEnd;
@@ -343,7 +337,6 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     final result = _lastRequestedValue ?? _pointerStartValue!;
     final onDragChange = _pointerDragCallback;
     final onChangeEnd = _pointerEndCallback;
-    _isDragging = false;
     _lastRequestedValue = null;
     _pointerStartValue = null;
     _pointerEndCallback = null;
