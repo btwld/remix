@@ -461,11 +461,14 @@ white ring over a `0 2px 8px` 30 percent shadow, with a 1px 12 percent inner
 edge. A held thumb grows to 1.2 times on the 440ms spring curve. The area and
 the bars carry a 1px 8 percent inner edge. The input is gray 3 in a gray-7
 frame with a 14px (`radius4`) corner, 10px side insets and 12px tabular gray-12
-text; hover and focus move the frame to gray 12, and text that is not a color
-moves it to `error8`. Swatches are 26px chips in 30px targets, 6px apart in a
-32px row, with
-a 1px 10 percent inner edge; the current one is drawn at 78 percent inside a
-2px gray-12 ring. Transparent colors show a 5px checker: `#d7d7d7` on white,
+text; hover and focus move the frame to gray 12. Text that is not a color,
+such as `#12`, keeps that frame while it is typed and moves it to `error8`
+when Enter submits it. Swatches are 26px chips in 30px targets, 6px apart in a
+32px row, with a 1px 10 percent inner edge; the current one is drawn at 78
+percent inside a 2px gray-12 ring. More swatches than the row holds scroll
+sideways; the row paints out to the panel's frame, so a swatch at either end
+keeps its whole focus ring, and Tab scrolls the focused swatch or the add
+button into view. Transparent colors show a 5px checker: `#d7d7d7` on white,
 `#4d4d4d` on `#2e2e2e` in dark.
 
 The panel floats on `0 18px 36px` 12 percent and `0 2px 6px` 6 percent
@@ -484,7 +487,8 @@ semantics, right-to-left and caller insets.
 Three optional parts fill the picker's `header`, `details` and
 `swatchesLeading` builders. `FortalColorPickerHeader` is a 32px chip of the
 color with a 1px 10 percent inner edge, the name in 12px gray 11 over the hex
-text in 13px medium tabular gray 12, and a Done button: a 32px square with a
+text in 13px medium tabular gray 12, and a Done button. The row is at least
+32px tall and grows with larger text. The Done button is a 32px square with a
 12px corner and an 18px check in gray 11 that fills with gray 3 and turns
 gray 12 under the pointer and shrinks to 0.96 while held. The chip sits 6px
 from the panel's edge and the area 14px under it. `FortalColorPickerContrast`
@@ -493,7 +497,8 @@ a 9px corner and a gray-7 frame, the WCAG 2 ratio in 13px medium tabular
 gray 12, a 12px gray-11 caption that gives way first, and the grade in a 22px
 pill: `success` on a 14 percent tint of itself for AAA (7:1) and AA (4.5:1),
 `warning` on 16 percent for AA large (3:1), `error8` on 12 percent for Fails.
-A color that is not opaque is measured as it shows over the background.
+A color that is not opaque is measured as it shows over the background, and
+a Display P3 color or background is measured as the sRGB color it shows.
 Assistive technology gets the row as one sentence.
 `FortalColorPickerAddSwatch` is a 30px circle with a dashed gray-8 edge and a
 16px plus in gray 11; it reports a press and stores nothing, so the app owns
@@ -501,18 +506,27 @@ the swatch list. Both buttons take Fortal's focus ring.
 
 `FortalColorPickerPopover` opens the whole panel from a swatch trigger: a 44px
 pill on `colorPanelSolid` with a gray-7 frame, the resting shadow, the 32px
-chip 6px in, and the name over the hex text with 16px after it. The frame
-turns gray 8 under the pointer and keyboard focus draws the focus ring. The
-popover owns the trigger's press, focus and semantics and draws no frame of
-its own; the panel opens at once over the trigger, one pixel out on each
-side, and Done closes it. Under `highContrast`, or the theme's switch, the
-chip, sample, dashed and trigger edges move to gray 10 and the grade's text
-to gray 12. Format switching, saved-swatch editing, an eyedropper and a reveal
+chip 6px from its start edge, and the name over the hex text with 16px after
+it. Larger text makes the trigger taller. The frame turns gray 8 under the
+pointer and keyboard focus draws the focus ring; a touch or click anywhere
+hides the ring again. The trigger's frame and the grade pill change at once
+under reduced motion, iOS Reduce Motion included. The popover owns the
+trigger's press, focus and semantics and draws no frame of its own. The panel
+opens at once over the trigger, measured from the trigger's laid-out height,
+and prefers to sit one pixel out on each side; against a viewport edge,
+collision handling shifts it inside, so that side's offset becomes zero. The
+panel stays inside the safe area and above the keyboard, scrolls when it is
+taller than the space it has, and takes its width from the picker's style, so
+a caller's width wins. Done closes it. Under `highContrast`, or the theme's
+switch, the panel frame, chip, sample, dashed and trigger edges move to gray
+10 and the grade's text to gray 12. Format switching, saved-swatch editing, an eyedropper and a reveal
 animation are not built. Tests cover the full cell's geometry, text values,
 the grade thresholds and tones, presses, first-frame semantics with and
 without reduced motion, focus rings, 24px targets, the popover's open, close
-and placement, and contrast ratios in both modes under the flag and the theme
-switch.
+and placement, a short viewport, the keyboard, 200% text, right-to-left, a
+caller's width, eight swatches, iOS Reduce Motion, a Display P3 surface, and
+contrast ratios in both modes under the flag and the theme switch with the
+panel open.
 
 ## Combobox
 

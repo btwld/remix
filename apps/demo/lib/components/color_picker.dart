@@ -63,7 +63,7 @@ class _ColorPickerStoryState extends State<_ColorPickerStory> {
         value: _value,
         onChanged: widget.enabled ? _change : null,
         swatches: _swatches,
-        onAddSwatch: _saveSwatch,
+        onAddSwatch: widget.enabled ? _saveSwatch : null,
         showAlpha: widget.showAlpha,
         showInput: widget.showInput,
         highContrast: widget.highContrast,
