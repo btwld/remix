@@ -468,20 +468,27 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
           final thickness = _boxSize(spec.track.spec, 12).height;
           final inset = thumb.width / 2;
 
+          final track = spec.track.spec;
           // The gradient, the thumb's travel and the pointer map share the
-          // track's content box, inside its margin, border and padding.
+          // track's content box, inside its margin, border and padding. The
+          // thumb sits outside the track box so the track's foreground
+          // decoration paints under it.
+          final content = (track.margin ?? EdgeInsets.zero)
+              .add(track.decoration?.padding ?? EdgeInsets.zero)
+              .add(track.padding ?? EdgeInsets.zero);
+
           return SizedBox(
             height: math.max(_minHitExtent, math.max(thumb.height, thickness)),
             child: Center(
-              child: Box(
-                styleSpec: spec.track,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned.fill(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Box(
+                    styleSpec: spec.track,
+                    child: SizedBox.expand(
                       child: CustomPaint(
                         painter: _TrackPainter(
-                          spec.track.spec,
+                          track,
                           Directionality.of(context),
                           colors: colors,
                           inset: inset,
@@ -489,9 +496,12 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
                         ),
                       ),
                     ),
-                    Positioned.fill(
-                      left: inset,
-                      right: inset,
+                  ),
+                  Positioned.fill(
+                    child: Padding(
+                      padding: content.add(
+                        EdgeInsets.symmetric(horizontal: inset),
+                      ),
                       child: NakedSliderTrack(
                         child: _centeredOn(
                           Alignment(state.visualPercentageAt(0) * 2 - 1, 0),
@@ -499,8 +509,8 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           );
