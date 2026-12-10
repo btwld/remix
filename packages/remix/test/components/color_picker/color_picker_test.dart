@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -178,6 +179,34 @@ void main() {
       );
     });
 
+    testWidgets('the thumb follows asymmetric padding in either direction '
+        'and may outgrow the area', (tester) async {
+      for (final direction in TextDirection.values) {
+        await tester.pumpWidget(
+          controlled(
+            value: const HSVColor.fromAHSV(1, 210, 0.25, 0.8),
+            direction: direction,
+            style: ColorPickerStyler(
+              area: BoxStyler()
+                  .height(100)
+                  .padding(.only(left: 10, top: 4, right: 30, bottom: 16)),
+              thumb: BoxStyler().size(120, 120),
+            ),
+          ),
+        );
+        final rtl = direction == TextDirection.rtl;
+
+        expect(
+          tester.getCenter(thumbOf(area)),
+          offsetMoreOrLessEquals(
+            tester.getTopLeft(area) + Offset(rtl ? 130 : 50, 20),
+          ),
+          reason: '$direction',
+        );
+        expect(tester.getSize(thumbOf(area)), const Size.square(120));
+      }
+    });
+
     testWidgets('right-to-left starts saturation on the right', (tester) async {
       final requests = <HSVColor>[];
       await tester.pumpWidget(
@@ -314,6 +343,39 @@ void main() {
       expect(requests.last.hue, closeTo(90, 1e-6));
       await tester.pump();
       expect(tester.getCenter(thumbOf(bars.first)).dx, hue.left + 18 + 40);
+    });
+
+    testWidgets('a narrow, padded track keeps the pointer and thumb on its '
+        'painted rail', (tester) async {
+      for (final direction in TextDirection.values) {
+        final requests = <HSVColor>[];
+        await tester.pumpWidget(
+          controlled(
+            value: const HSVColor.fromAHSV(1, 0, 1, 1),
+            requests: requests,
+            direction: direction,
+            style: _style.track(
+              BoxStyler().width(100).padding(.only(left: 6, right: 14)),
+            ),
+          ),
+        );
+        final rtl = direction == TextDirection.rtl;
+        // The rail paints from 56 to 136; the thumb center travels 66 to 126.
+        final start = rtl ? 126.0 : 66.0;
+        final y = tester.getRect(bars.first).center.dy;
+        expect(tester.getCenter(thumbOf(bars.first)).dx, start);
+
+        await tester.tapAt(Offset(start + (rtl ? -15 : 15), y));
+        await tester.pump();
+        expect(requests.last.hue, closeTo(90, 1e-6), reason: '$direction');
+        expect(
+          tester.getCenter(thumbOf(bars.first)).dx,
+          start + (rtl ? -15 : 15),
+        );
+
+        await tester.tapAt(Offset(start, y));
+        expect(requests.last.hue, closeTo(0, 1e-6), reason: '$direction');
+      }
     });
 
     testWidgets('showAlpha false removes the opacity bar', (tester) async {
@@ -636,6 +698,21 @@ void main() {
       expect(requests, const [HSVColor.fromAHSV(1, 0, 1, 1)]);
     });
 
+    testWidgets('a declined submission shows the owner color again', (
+      tester,
+    ) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(controlled(requests: requests, accept: false));
+
+      await enter(tester, '#ff0000');
+
+      expect(requests, const [HSVColor.fromAHSV(1, 0, 1, 1)]);
+      expect(tester.widget<EditableText>(input).controller.text, '#6699CC');
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(requests, hasLength(1));
+    });
+
     testWidgets('a touch outside the field commits its edit before the '
         "touched button's callback", (tester) async {
       final requests = <HSVColor>[];
@@ -672,8 +749,8 @@ void main() {
       expect(seen, const [red]);
     });
 
-    testWidgets('a mouse press outside the field unfocuses it; a touch '
-        'leaves focus on mobile', (tester) async {
+    testWidgets('a press outside the field keeps the platform focus rule: '
+        'a mouse unfocuses, a touch only on the web', (tester) async {
       await tester.pumpWidget(
         host(
           Column(
@@ -697,7 +774,10 @@ void main() {
       await tester.pump();
       await tester.tap(outside);
       await tester.pump();
-      expect(focus.hasFocus, isTrue);
+      expect(focus.hasFocus, !kIsWeb);
+
+      await tester.tap(input);
+      await tester.pump();
 
       await tester.tap(outside, kind: ui.PointerDeviceKind.mouse);
       await tester.pump();
@@ -739,6 +819,23 @@ void main() {
       await enter(tester, '#ff000080');
       expect(requests.last.alpha, 0.4);
       expect(requests.last.hue, 0);
+    });
+
+    testWidgets('pasted text that is not a whole hex color changes nothing', (
+      tester,
+    ) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(controlled(requests: requests));
+
+      for (final text in ['rgb(255, 0, 0)', '#0000FF800']) {
+        await enter(tester, text);
+        expect(requests, isEmpty, reason: text);
+        expect(
+          tester.widget<EditableText>(input).controller.text,
+          '#6699CC',
+          reason: text,
+        );
+      }
     });
 
     test('formatHex and tryParseHex round-trip', () {
@@ -891,6 +988,76 @@ void main() {
       expect(seen['details'], seen['header']);
     });
 
+    testWidgets('focus stays on a swatch when the list reorders', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      const red = Color(0xFFFF0000);
+      const blue = Color(0xFF0000FF);
+      final swatches = ValueNotifier(const [red, blue, red]);
+      addTearDown(swatches.dispose);
+      await tester.pumpWidget(
+        host(
+          ValueListenableBuilder(
+            valueListenable: swatches,
+            builder: (context, swatches, _) => RemixColorPicker(
+              value: _blue,
+              onChanged: (_) {},
+              showAlpha: false,
+              showInput: false,
+              swatches: swatches,
+              style: _style,
+            ),
+          ),
+        ),
+      );
+      String focused() => find.semantics
+          .byPredicate(
+            (node) =>
+                node
+                    .getSemanticsData()
+                    .flagsCollection
+                    .isFocused
+                    .toBoolOrNull() ==
+                true,
+          )
+          .evaluate()
+          .map((node) => node.getSemanticsData().label)
+          .firstWhere((label) => label.isNotEmpty);
+      await tester.tapAt(tester.getCenter(area));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(focused(), '#0000FF');
+
+      swatches.value = const [blue, red, red];
+      await tester.pump();
+      expect(focused(), '#0000FF');
+      handle.dispose();
+    });
+
+    testWidgets('a leading part keeps the swatch row direction', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          RemixColorPicker(
+            value: _blue,
+            swatches: _swatches,
+            style: _style.swatches(FlexBoxStyler().textDirection(.rtl)),
+            swatchesLeading: (context, value) =>
+                const SizedBox.square(dimension: 28),
+          ),
+        ),
+      );
+
+      expect(
+        tester.getRect(find.bySemanticsLabel('#FF0000')).left,
+        greaterThan(tester.getRect(find.bySemanticsLabel('#808080')).left),
+      );
+    });
+
     testWidgets('no swatches, no group', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(controlled(swatches: const []));
@@ -1041,6 +1208,70 @@ void main() {
         tester.getSize(find.bySemanticsLabel('#FF0000')),
         const Size.square(36),
       );
+    });
+
+    testWidgets('a bare resolved spec lays out with the default sizes', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          const RemixColorPicker(
+            styleSpec: ColorPickerSpec(),
+            swatches: _swatches,
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(area), const Size(200, 160));
+      expect(tester.getSize(bars.first), const Size(200, 24));
+      expect(tester.getSize(thumbOf(area)), const Size.square(20));
+      expect(tester.getSize(thumbOf(bars.first)), const Size.square(20));
+      expect(
+        tester.getSize(find.bySemanticsLabel('#FF0000')),
+        const Size.square(28),
+      );
+    });
+
+    testWidgets('an inherited style overrides the defaults and yields to the '
+        'local style', (tester) async {
+      Widget picker(ColorPickerStyler local) => host(
+        StyleProvider<ColorPickerSpec>(
+          style: ColorPickerStyler(area: BoxStyler().height(80)),
+          child: RemixColorPicker(style: local),
+        ),
+      );
+
+      await tester.pumpWidget(picker(ColorPickerStyler()));
+      expect(tester.getSize(area).height, 80);
+
+      await tester.pumpWidget(
+        picker(ColorPickerStyler(area: BoxStyler().height(60))),
+      );
+      expect(tester.getSize(area).height, 60);
+    });
+
+    testWidgets('a focus variant reaches the input text and cursor', (
+      tester,
+    ) async {
+      const idle = Color(0xFF000000);
+      const focused = Color(0xFFFF0000);
+      await tester.pumpWidget(
+        controlled(
+          style: _style
+              .inputText(TextStyler().color(idle))
+              .onFocused(
+                ColorPickerStyler(inputText: TextStyler().color(focused)),
+              ),
+        ),
+      );
+      expect(tester.widget<EditableText>(input).style.color, idle);
+
+      await tester.tap(input);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<EditableText>(input).style.color, focused);
+      expect(tester.widget<EditableText>(input).cursorColor, focused);
     });
 
     testWidgets('a focus variant styles only the focused control', (
