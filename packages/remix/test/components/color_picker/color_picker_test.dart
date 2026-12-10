@@ -5,7 +5,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:naked_ui/naked_ui.dart' show NakedAreaSlider, NakedSlider;
+import 'package:naked_ui/naked_ui.dart'
+    show NakedAreaSlider, NakedRadio, NakedSlider;
 import 'package:remix/remix.dart';
 
 const _blue = HSVColor.fromAHSV(1, 210, 0.5, 0.8);
@@ -990,6 +991,44 @@ void main() {
       await tester.pump();
       expect(seen['header'], const HSVColor.fromAHSV(1, 0, 1, 1));
       expect(seen['details'], seen['header']);
+    });
+
+    testWidgets('arrow keys scroll a hidden swatch into view', (tester) async {
+      final swatches = [
+        for (var hue = 0; hue < 360; hue += 30)
+          HSVColor.fromAHSV(1, hue.toDouble(), 1, 1).toColor(),
+      ];
+      await tester.pumpWidget(
+        host(
+          RemixColorPicker(
+            value: _blue,
+            onChanged: (_) {},
+            showAlpha: false,
+            showInput: false,
+            swatches: swatches,
+            style: _style.swatches(
+              FlexBoxStyler().wrap(
+                WidgetModifierConfig.scrollView(scrollDirection: .horizontal),
+              ),
+            ),
+          ),
+        ),
+      );
+      final viewport = tester.getRect(find.byType(Scrollable));
+      final last = find.byType(NakedRadio<int>).last;
+      expect(viewport.contains(tester.getRect(last).centerRight), isFalse);
+
+      await tester.tapAt(tester.getCenter(area));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      for (var i = 1; i < swatches.length; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      }
+      await tester.pumpAndSettle();
+
+      final lastRect = tester.getRect(last);
+      expect(viewport.contains(lastRect.centerLeft), isTrue);
+      expect(lastRect.right, lessThanOrEqualTo(viewport.right + 0.01));
     });
 
     testWidgets('focus stays on a swatch when the list reorders', (
