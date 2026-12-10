@@ -12,8 +12,6 @@ const _hueStops = <Color>[
 
 @immutable
 class _Checker {
-  const _Checker(this.color, this.background, this.size);
-
   _Checker.of(ColorPickerSpec spec)
     : color = spec.checkerColor ?? const Color(0xFFE0E0E0),
       background = spec.checkerBackground ?? const Color(0xFFFFFFFF),

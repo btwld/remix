@@ -171,7 +171,14 @@ ColorPickerStyler uiColorPickerStyle({
             .spacing(_swatchGap)
             .minHeight(_swatchRowHeight)
             .crossAxisAlignment(.center)
-            .margin(.only(left: _inset, top: _swatchesGap, right: _inset)),
+            .margin(.only(left: _inset, top: _swatchesGap, right: _inset))
+            // More swatches than fit scroll. The strip paints out to the
+            // frame, so a swatch at either end keeps its whole focus ring.
+            .wrap(
+              WidgetModifierConfig.clipRect(
+                clipper: const _StripClip(),
+              ).scrollView(scrollDirection: .horizontal, clipBehavior: .none),
+            ),
       )
       .swatch(
         BoxStyler()
@@ -243,6 +250,17 @@ ColorPickerStyler uiColorPickerStyle({
         ),
       )
       .merge(style);
+}
+
+/// The swatch strip's bounds, grown by the panel's padding on every side.
+class _StripClip extends CustomClipper<Rect> {
+  const _StripClip();
+
+  @override
+  Rect getClip(Size size) => (Offset.zero & size).inflate(_edge);
+
+  @override
+  bool shouldReclip(_StripClip oldClipper) => false;
 }
 
 /// Fortal's focus ring as shadows: 2px of `focus8`, 2px clear of the box,
@@ -610,8 +628,8 @@ class UiColorPickerHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: _headerGap),
-      child: SizedBox(
-        height: _headerHeight,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: _headerHeight),
         child: Row(
           children: [
             _Chip(color: color, highContrast: highContrast),
@@ -680,8 +698,14 @@ class UiColorPickerContrast extends StatelessWidget {
 
   /// The WCAG 2 contrast ratio of [color], as it shows over [background],
   /// against [background].
-  static double ratioOf(Color color, Color background) =>
-      computeContrastRatio(Color.alphaBlend(color, background), background);
+  static double ratioOf(Color color, Color background) {
+    final surface = background.withValues(colorSpace: .sRGB);
+
+    return computeContrastRatio(
+      Color.alphaBlend(color.withValues(colorSpace: .sRGB), surface),
+      surface,
+    );
+  }
 
   static String _gradeLabel(UiColorPickerGrade grade) => grade.label;
 
@@ -696,16 +720,12 @@ class UiColorPickerContrast extends StatelessWidget {
     final contrast = _contrastMode(context, highContrast);
     final ratio = ratioOf(color, background);
     final grade = UiColorPickerGrade.of(ratio);
-    final tone = switch (grade) {
-      .aaa || .aa => UiTokens.success.resolve(context),
-      .aaLarge => UiTokens.warning.resolve(context),
-      .fails => UiTokens.error8.resolve(context),
+    final (toneToken, tint) = switch (grade) {
+      .aaa || .aa => (UiTokens.success, 0.14),
+      .aaLarge => (UiTokens.warning, 0.16),
+      .fails => (UiTokens.error8, 0.12),
     };
-    final tint = switch (grade) {
-      .aaa || .aa => 0.14,
-      .aaLarge => 0.16,
-      .fails => 0.12,
-    };
+    final tone = toneToken.resolve(context);
     final ink = UiTokens.gray12.resolve(context);
     final small = UiTokens.text1.resolve(context);
     final body = UiTokens.text2.resolve(context).copyWith(fontWeight: _medium);
@@ -756,24 +776,26 @@ class UiColorPickerContrast extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: _readoutGap),
-              AnimatedContainer(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : UiMotion.standard,
-                curve: UiMotion.easeStandard,
-                height: _gradeHeight,
-                padding: const EdgeInsets.symmetric(horizontal: _gradePaddingX),
-                alignment: Alignment.center,
-                decoration: ShapeDecoration(
-                  color: tone.withValues(alpha: tint),
-                  shape: const StadiumBorder(),
-                ),
-                child: Text(
-                  gradeLabel(grade),
-                  maxLines: 1,
-                  style: small.copyWith(
-                    fontWeight: _medium,
-                    color: contrast ? ink : tone,
+              RemixReducedMotionBuilder(
+                builder: (context, reduceMotion) => AnimatedContainer(
+                  duration: reduceMotion ? Duration.zero : UiMotion.standard,
+                  curve: UiMotion.easeStandard,
+                  height: _gradeHeight,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: _gradePaddingX,
+                  ),
+                  alignment: Alignment.center,
+                  decoration: ShapeDecoration(
+                    color: tone.withValues(alpha: tint),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    gradeLabel(grade),
+                    maxLines: 1,
+                    style: small.copyWith(
+                      fontWeight: _medium,
+                      color: contrast ? ink : tone,
+                    ),
                   ),
                 ),
               ),
@@ -868,13 +890,16 @@ class _DashedRingPainter extends CustomPainter {
 /// blur of its own.
 ///
 /// The trigger is a 44px pill on the raised surface with a `gray7` edge: a
-/// 32px chip of the color, then [label] over the hex text. Its edge turns
-/// `gray8` under the pointer, and keyboard focus draws Fortal's focus ring.
-/// The popover owns the trigger's press, focus and semantics.
+/// 32px chip of the color, then [label] over the hex text. Larger text makes
+/// it taller. Its edge turns `gray8` under the pointer, and keyboard focus
+/// draws Fortal's focus ring. The popover owns the trigger's press, focus and
+/// semantics.
 ///
 /// The panel opens over the trigger, corner on corner, and shows the header
 /// with a Done button that closes it, the picker's controls, the contrast
-/// readout against [contrastBackground], and the swatches. A null
+/// readout against [contrastBackground], and the swatches. It stays above the
+/// keyboard and inside the view, and scrolls when it is taller than the space
+/// it has. A null
 /// [contrastBackground] hides the readout. [onAddSwatch] shows the add
 /// button; the app owns [swatches] and decides what a request adds.
 class UiColorPickerPopover extends StatefulWidget {
@@ -949,8 +974,19 @@ class UiColorPickerPopover extends StatefulWidget {
 
 class _UiColorPickerPopoverState extends State<UiColorPickerPopover> {
   final _ownController = MenuController();
+  final _triggerKey = GlobalKey();
+  // Larger text makes the trigger taller than its 44px minimum.
+  double _openTriggerHeight = _triggerHeight;
 
   MenuController get _controller => widget.controller ?? _ownController;
+
+  void _openOverTrigger(Offset? _, VoidCallback showOverlay) {
+    final trigger = _triggerKey.currentContext?.findRenderObject();
+    if (trigger is RenderBox && trigger.size.height != _openTriggerHeight) {
+      setState(() => _openTriggerHeight = trigger.size.height);
+    }
+    showOverlay();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -971,48 +1007,59 @@ class _UiColorPickerPopoverState extends State<UiColorPickerPopover> {
       semanticLabel:
           widget.semanticLabel ??
           '$label, ${RemixColorPicker.formatHex(color)}',
-      // The panel covers the trigger, one pixel out on each side.
+      onOpenRequested: _openOverTrigger,
+      // The panel covers the trigger, one pixel out on each side, unless the
+      // viewport edge clamps it.
       positioning: OverlayPositionConfig(
         side: .bottom,
         alignment: .start,
-        sideOffset: -_triggerHeight - border,
+        sideOffset: -_openTriggerHeight - border,
         alignmentOffset: -border,
       ),
-      // The picker is the panel, so the popover draws no frame of its own.
-      style: PopoverStyler().maxWidth(_width),
-      popoverChild: UiColorPicker(
-        highContrast: highContrast,
-        style: widget.style,
-        value: value,
-        onChanged: widget.onChanged,
-        showAlpha: widget.showAlpha,
-        showInput: widget.showInput,
-        swatches: widget.swatches,
-        labels: widget.labels,
-        semanticLabel: label,
-        header: (context, value) => UiColorPickerHeader(
+      constrainToAvailableSpace: true,
+      avoidViewInsets: true,
+      popoverChild: SingleChildScrollView(
+        child: UiColorPicker(
+          highContrast: highContrast,
+          style: widget.style,
+          value: value,
+          onChanged: widget.onChanged,
+          showAlpha: widget.showAlpha,
+          showInput: widget.showInput,
+          swatches: widget.swatches,
+          labels: widget.labels,
+          semanticLabel: label,
+          header: (context, value) => UiColorPickerHeader(
+            color: color,
+            label: label,
+            doneLabel: widget.doneLabel,
+            highContrast: highContrast,
+            onDone: _controller.close,
+          ),
+          details: contrastBackground == null
+              ? null
+              : (context, value) => UiColorPickerContrast(
+                  color: color,
+                  background: contrastBackground,
+                  highContrast: highContrast,
+                ),
+          swatchesLeading: onAddSwatch == null
+              ? null
+              : (context, value) => UiColorPickerAddSwatch(
+                  onPressed: onAddSwatch,
+                  semanticLabel: widget.addSwatchLabel,
+                  highContrast: highContrast,
+                ),
+        ),
+      ),
+      child: FocusVisibilityScope(
+        child: _Trigger(
+          key: _triggerKey,
           color: color,
           label: label,
-          doneLabel: widget.doneLabel,
           highContrast: highContrast,
-          onDone: _controller.close,
         ),
-        details: contrastBackground == null
-            ? null
-            : (context, value) => UiColorPickerContrast(
-                color: color,
-                background: contrastBackground,
-                highContrast: highContrast,
-              ),
-        swatchesLeading: onAddSwatch == null
-            ? null
-            : (context, value) => UiColorPickerAddSwatch(
-                onPressed: onAddSwatch,
-                semanticLabel: widget.addSwatchLabel,
-                highContrast: highContrast,
-              ),
       ),
-      child: _Trigger(color: color, label: label, highContrast: highContrast),
     );
   }
 }
@@ -1021,6 +1068,7 @@ class _UiColorPickerPopoverState extends State<UiColorPickerPopover> {
 /// reads the states the popover publishes.
 class _Trigger extends StatelessWidget {
   const _Trigger({
+    super.key,
     required this.color,
     required this.label,
     required this.highContrast,
@@ -1034,8 +1082,7 @@ class _Trigger extends StatelessWidget {
   Widget build(BuildContext context) {
     final states = NakedPopoverState.maybeOf(context)?.states ?? const {};
     final ringed =
-        states.contains(WidgetState.focused) &&
-        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+        states.contains(WidgetState.focused) && FocusVisibility.of(context);
     final outline = uiFocusOutline().resolve(context);
     final edge = _contrastMode(context, highContrast)
         ? UiTokens.gray10
@@ -1051,45 +1098,46 @@ class _Trigger extends StatelessWidget {
               offset: outline.outlineOffset,
             )
           : null,
-      child: AnimatedContainer(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : UiMotion.fast,
-        curve: UiMotion.easeStandard,
-        height: _triggerHeight,
-        // One pixel less than the header's inset above and below: with the
-        // 1px edge, the 32px chip fills the pill's 44px exactly.
-        padding: const EdgeInsets.fromLTRB(
-          _edge,
-          _edge - 1,
-          _padding + 2,
-          _edge - 1,
-        ),
-        decoration: BoxDecoration(
-          color: UiTokens.colorPanelSolid.resolve(context),
-          borderRadius: BorderRadius.circular(_triggerHeight / 2),
-          border: Border.all(
-            color: edge.resolve(context),
-            width: UiTokens.borderWidth1.resolve(context),
+      child: RemixReducedMotionBuilder(
+        builder: (context, reduceMotion) => AnimatedContainer(
+          duration: reduceMotion ? Duration.zero : UiMotion.fast,
+          curve: UiMotion.easeStandard,
+          constraints: const BoxConstraints(minHeight: _triggerHeight),
+          // One pixel less than the header's inset above and below: with the
+          // 1px edge, the 32px chip fills the pill's 44px exactly.
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            _edge,
+            _edge - 1,
+            _padding + 2,
+            _edge - 1,
           ),
-          boxShadow: UiTokens.shadow1.resolve(context),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _Chip(color: color, highContrast: highContrast),
-            const SizedBox(width: _headerSpacing),
-            Flexible(
-              child: _Title(label: label, color: color),
+          decoration: BoxDecoration(
+            color: UiTokens.colorPanelSolid.resolve(context),
+            borderRadius: BorderRadius.circular(_triggerHeight / 2),
+            border: Border.all(
+              color: edge.resolve(context),
+              width: UiTokens.borderWidth1.resolve(context),
             ),
-          ],
+            boxShadow: UiTokens.shadow1.resolve(context),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _Chip(color: color, highContrast: highContrast),
+              const SizedBox(width: _headerSpacing),
+              Flexible(
+                child: _Title(label: label, color: color),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Fortal's focus ring around a pill, clear of its edge.
+/// Fortal's focus ring around the trigger, clear of its edge and concentric
+/// with its corners when larger text makes it taller.
 class _PillRingPainter extends CustomPainter {
   const _PillRingPainter({
     required this.color,
@@ -1103,9 +1151,12 @@ class _PillRingPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = (Offset.zero & size).inflate(offset + width / 2);
+    final grow = offset + width / 2;
     canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2)),
+      RRect.fromRectAndRadius(
+        (Offset.zero & size).inflate(grow),
+        Radius.circular(_triggerHeight / 2 + grow),
+      ),
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = width

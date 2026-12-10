@@ -38,22 +38,31 @@ class _SaturationBrightnessState extends State<SaturationBrightness> {
           increase: 'Increase brightness',
           decrease: 'Decrease brightness',
         ),
-        builder: (context, state, child) => ColoredBox(
-          color: const Color(0xFFE8E8E8),
-          child: Align(
-            alignment: state.thumbAlignment,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFF0059B3),
-                border: state.isFocused
-                    ? Border.all(color: const Color(0xFF000000), width: 2)
-                    : null,
+        builder: (context, state, child) {
+          final alignment = state.thumbAlignment;
+
+          return ColoredBox(
+            color: const Color(0xFFE8E8E8),
+            child: Align(
+              alignment: alignment,
+              // Shift the 20 px thumb outward by its radius so its center
+              // sits on the value, even at the edges.
+              child: Transform.translate(
+                offset: Offset(alignment.x * 10, alignment.y * 10),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFF0059B3),
+                    border: state.isFocused
+                        ? Border.all(color: const Color(0xFF000000), width: 2)
+                        : null,
+                  ),
+                  child: const SizedBox.square(dimension: 20),
+                ),
               ),
-              child: const SizedBox.square(dimension: 20),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -69,11 +78,19 @@ class _SaturationBrightnessState extends State<SaturationBrightness> {
   it takes no focus and no input. If you decline a request, the area keeps
   showing your value.
 - One pointer gesture calls `onDragChange(true)`, `onChangeStart`, any number
-  of `onChanged`, then `onDragChange(false)` and `onChangeEnd` once. A rebuild
-  never calls them.
-- `state.thumbAlignment` places a thumb with `Align`. The thumb's center
-  reaches the edges of the area, so half of it overhangs at the extremes
-  unless you pad the area.
+  of `onChanged`, then `onDragChange(false)` and `onChangeEnd` once. The
+  gesture ends when the pointer lifts, when the platform cancels it, or when
+  the area stops being interactive (`enabled` turns false or `onChanged`
+  becomes null). In the last case the end callbacks run after that frame.
+  `onChangeEnd` receives the last requested value, or the starting value
+  when nothing was requested. A rebuild that only changes `value` does not
+  call these callbacks or replay a request.
+- `state.thumbAlignment` places a thumb with `Align`. `Align` alone keeps
+  the thumb inside the area, so at an edge the thumb's center sits one
+  radius in from the point the pointer maps to. To center the thumb on the
+  value, shift it outward by its radius times the alignment on each axis,
+  as the example does. The thumb then overhangs the area by half its size
+  at the edges.
 - Positions map across the widget's full bounds. When the painted area is
   inset by a margin, padding or border, wrap it in `NakedAreaSliderTrack`
   inside the builder; positions then map across the marker, and presses
@@ -107,13 +124,6 @@ The area is one slider node. Give it a localized `semanticLabel` and a
 percentages. The node's increase and decrease actions move the horizontal
 axis. A semantics node has only one such pair, so `verticalSemanticActionLabels`
 adds two custom actions for the vertical axis. Custom actions reach Android
-and iOS screen readers; Flutter web does not expose them.
-
-For web, set `verticalSemanticLabel` (for example "Brightness"). It adds a
-second slider node over the area that adjusts the vertical axis alone, with
-its value formatted by `verticalSemanticFormatterCallback` (a percentage by
-default). That node is not a focus stop: keyboard focus stays on the one
-area. A screen reader reaches it by its own navigation, after or before the
-main node. The second node's behavior with a browser screen reader has not
-been confirmed on a device; the tests cover the semantics tree on the VM and
-in Chrome. `excludeSemantics` hides both nodes.
+and iOS screen readers. Flutter web does not expose them, so a web screen
+reader can adjust only the horizontal axis; keyboard users still reach both
+axes with the arrow keys. `excludeSemantics` hides the node.
