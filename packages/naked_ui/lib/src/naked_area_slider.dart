@@ -90,6 +90,10 @@ class NakedAreaSliderState extends NakedState {
 
   /// Where [value] sits inside the area, for placing a thumb with [Align].
   ///
+  /// [Align] keeps the thumb inside the area, so at an edge the thumb's center
+  /// sits one radius in from the value. Shift the thumb outward by its radius
+  /// times this alignment to center it on the value.
+  ///
   /// Right-to-left text mirrors the horizontal axis.
   Alignment get thumbAlignment {
     final visualX = textDirection == TextDirection.rtl
@@ -123,9 +127,6 @@ class NakedAreaSliderState extends NakedState {
 /// [semanticFormatterCallback]. Its increase and decrease actions move the
 /// horizontal axis; [verticalSemanticActionLabels] adds custom actions for
 /// the vertical axis on platforms that support custom semantic actions.
-/// Flutter web has no custom actions, so [verticalSemanticLabel] adds a second
-/// slider node for the vertical axis alone. That node takes no focus: the
-/// area stays one focus stop.
 ///
 /// ```dart
 /// NakedAreaSlider(
@@ -163,8 +164,6 @@ class NakedAreaSlider extends StatefulWidget {
     this.semanticLabel,
     this.semanticFormatterCallback,
     this.verticalSemanticActionLabels,
-    this.verticalSemanticLabel,
-    this.verticalSemanticFormatterCallback,
     this.excludeSemantics = false,
   }) : assert(step > 0 && step <= 1, 'step must be in (0, 1]'),
        assert(
@@ -233,17 +232,6 @@ class NakedAreaSlider extends StatefulWidget {
   /// Null adds no custom actions.
   final NakedAreaSliderVerticalActionLabels? verticalSemanticActionLabels;
 
-  /// Names a second slider node that adjusts the vertical axis alone, such as
-  /// "Brightness".
-  ///
-  /// The node covers the area, takes no focus, and offers increase and
-  /// decrease on the vertical axis. It reaches screen readers that have no
-  /// custom actions, as on Flutter web. Null adds no second node.
-  final String? verticalSemanticLabel;
-
-  /// Formats the second node's spoken value. Defaults to a percentage.
-  final String Function(double value)? verticalSemanticFormatterCallback;
-
   /// Whether to remove the area from the semantics tree.
   final bool excludeSemantics;
 
@@ -254,12 +242,14 @@ class NakedAreaSlider extends StatefulWidget {
 class _NakedAreaSliderState extends State<NakedAreaSlider>
     with WidgetStatesMixin<NakedAreaSlider>, FocusNodeMixin<NakedAreaSlider> {
   final _trackKey = GlobalKey();
-  bool _isDragging = false;
   late Offset _workingValue;
   Offset? _lastRequestedValue;
   Offset? _pointerStartValue;
   ValueChanged<Offset>? _pointerEndCallback;
   ValueChanged<bool>? _pointerDragCallback;
+  bool _pointerInside = false;
+
+  bool get _isDragging => _pointerStartValue != null;
 
   bool get _isEnabled => widget.enabled && widget.onChanged != null;
 
@@ -279,18 +269,26 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
   void didUpdateWidget(covariant NakedAreaSlider oldWidget) {
     super.didUpdateWidget(oldWidget);
     updateDisabledState(!_isEnabled);
+    updateState(WidgetState.hovered, _pointerInside && _isEnabled);
     if (!_isEnabled) {
-      updateState(WidgetState.hovered, false);
       // The framework is mid-build here, so the end callbacks wait a frame.
       _finishPointerInteraction(deferCallbacks: true);
     }
+    if (oldWidget.focusNode != widget.focusNode) {
+      // A replaced node can leave without notifying, for example when the
+      // area is disabled in the same update and the hand-off is refused.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        FocusManager.instance.applyFocusChangesIfNeeded();
+        _syncFocus();
+      });
+    }
   }
 
-  @override
-  void dispose() {
-    _isDragging = false;
-    super.dispose();
-  }
+  void _syncFocus() => updateFocusState(
+    effectiveFocusNode.hasPrimaryFocus,
+    widget.onFocusChange,
+  );
 
   static Offset _clamp(Offset value) =>
       Offset(value.dx.clamp(0.0, 1.0), value.dy.clamp(0.0, 1.0));
@@ -302,13 +300,13 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     widget.onChanged?.call(value);
   }
 
-  Offset? _valueForPosition(Offset localPosition) {
+  Offset? _valueForPosition(Offset globalPosition) {
     final areaBox = context.findRenderObject() as RenderBox?;
     if (areaBox == null || !areaBox.hasSize) return null;
     final track = _trackKey.currentContext?.findRenderObject() as RenderBox?;
     final box = track != null && track.hasSize ? track : areaBox;
     if (box.size.isEmpty) return null;
-    final position = box.globalToLocal(areaBox.localToGlobal(localPosition));
+    final position = box.globalToLocal(globalPosition);
     final x = position.dx / box.size.width;
 
     return _clamp(
@@ -316,12 +314,11 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     );
   }
 
-  void _beginPointerInteraction(Offset localPosition) {
+  void _beginPointerInteraction(Offset globalPosition) {
     if (!_isEnabled || _isDragging) return;
-    final pointerValue = _valueForPosition(localPosition);
+    final pointerValue = _valueForPosition(globalPosition);
     if (pointerValue == null) return;
     _workingValue = _value;
-    _isDragging = true;
     _lastRequestedValue = null;
     _pointerStartValue = _value;
     _pointerEndCallback = widget.onChangeEnd;
@@ -333,9 +330,9 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     _emit(pointerValue);
   }
 
-  void _updatePointerInteraction(Offset localPosition) {
+  void _updatePointerInteraction(Offset globalPosition) {
     if (!_isEnabled || !_isDragging) return;
-    final value = _valueForPosition(localPosition);
+    final value = _valueForPosition(globalPosition);
     if (value != null) _emit(value);
   }
 
@@ -344,7 +341,6 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     final result = _lastRequestedValue ?? _pointerStartValue!;
     final onDragChange = _pointerDragCallback;
     final onChangeEnd = _pointerEndCallback;
-    _isDragging = false;
     _lastRequestedValue = null;
     _pointerStartValue = null;
     _pointerEndCallback = null;
@@ -367,14 +363,18 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
   /// Moves [from] by whole steps and lands on the step grid, so repeated key
   /// presses do not accumulate floating-point drift.
   double _stepped(double from, double delta) {
-    final grid = widget.step;
+    final target = from + delta;
+    final steps = (target / widget.step).roundToDouble();
+    // A tiny step overflows the quotient; snapping it would jump to a bound.
+    if (!steps.isFinite) return target.clamp(0.0, 1.0);
 
-    return (((from + delta) / grid).roundToDouble() * grid).clamp(0.0, 1.0);
+    return (steps * widget.step).clamp(0.0, 1.0);
   }
 
+  /// Requests [value] for a key or semantic action. It compares against the
+  /// caller's value and leaves an active drag's history alone.
   void _request(Offset value) {
-    _workingValue = _value;
-    _emit(value);
+    if (value != _value) widget.onChanged?.call(value);
   }
 
   KeyEventResult _handleKey(FocusNode _, KeyEvent event) {
@@ -466,39 +466,6 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     );
   }
 
-  String _verticalSemanticValue(double value) {
-    final formatter = widget.verticalSemanticFormatterCallback;
-    if (formatter != null) return formatter(value);
-
-    return '${(value * 100).round()}%';
-  }
-
-  /// A slider node for the vertical axis alone. It is not focusable, so the
-  /// area keeps one focus stop, and it sits under the main node so a touch
-  /// on the area lands on the main node.
-  Widget _buildVerticalSemantics(String label) {
-    final value = _value;
-    final up = _stepped(value.dy, widget.step);
-    final down = _stepped(value.dy, -widget.step);
-
-    return Semantics(
-      container: true,
-      enabled: _isEnabled,
-      slider: true,
-      label: label,
-      value: _verticalSemanticValue(value.dy),
-      increasedValue: up == value.dy ? null : _verticalSemanticValue(up),
-      decreasedValue: down == value.dy ? null : _verticalSemanticValue(down),
-      onIncrease: _isEnabled && up != value.dy
-          ? () => _request(Offset(value.dx, up))
-          : null,
-      onDecrease: _isEnabled && down != value.dy
-          ? () => _request(Offset(value.dx, down))
-          : null,
-      child: const SizedBox.expand(),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final state = NakedAreaSliderState(
@@ -527,42 +494,44 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
           widget.builder?.call(context, state, widget.child) ?? widget.child!,
     );
 
-    if (!widget.excludeSemantics) {
-      result = _buildSemantics(result);
-      final verticalLabel = widget.verticalSemanticLabel;
-      if (verticalLabel != null) {
-        result = Stack(
-          fit: StackFit.passthrough,
-          children: [
-            Positioned.fill(child: _buildVerticalSemantics(verticalLabel)),
-            result,
-          ],
-        );
-      }
-    }
+    // The widget shape stays fixed across semantics changes so a rebuild
+    // mid-drag keeps the gesture recognizer and its pointer.
+    result = _buildSemantics(result);
     result = Focus(
       focusNode: effectiveFocusNode,
       autofocus: widget.autofocus,
       canRequestFocus: _isEnabled,
       skipTraversal: !_isEnabled,
       includeSemantics: false,
-      onFocusChange: (focused) =>
-          updateFocusState(focused, widget.onFocusChange),
+      onFocusChange: (_) => _syncFocus(),
+      child: result,
+    );
+    // Focus would install the handler on a caller-owned node and leave it
+    // there after unmount, so it lives on a node this widget owns.
+    result = Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
       onKeyEvent: _handleKey,
       child: result,
     );
     result = NakedStateScope<NakedAreaSliderState>(value: state, child: result);
     result = _NakedAreaSliderTrackScope(trackKey: _trackKey, child: result);
-    if (widget.excludeSemantics) result = ExcludeSemantics(child: result);
+    result = ExcludeSemantics(
+      excluding: widget.excludeSemantics,
+      child: result,
+    );
 
     return MouseRegion(
       cursor: _isEnabled ? widget.mouseCursor : SystemMouseCursors.basic,
-      onEnter: _isEnabled
-          ? (_) => updateHoverState(true, widget.onHoverChange)
-          : null,
-      onExit: _isEnabled
-          ? (_) => updateHoverState(false, widget.onHoverChange)
-          : null,
+      onEnter: (_) {
+        _pointerInside = true;
+        if (_isEnabled) updateHoverState(true, widget.onHoverChange);
+      },
+      onExit: (_) {
+        _pointerInside = false;
+        updateHoverState(false, widget.onHoverChange);
+      },
       child: result,
     );
   }
@@ -597,7 +566,7 @@ class _AreaDragRecognizer extends OneSequenceGestureRecognizer {
   void addAllowedPointer(PointerDownEvent event) {
     super.addAllowedPointer(event);
     _pointer = event.pointer;
-    _downPosition = event.localPosition;
+    _downPosition = event.position;
     resolve(GestureDisposition.accepted);
   }
 
@@ -617,7 +586,7 @@ class _AreaDragRecognizer extends OneSequenceGestureRecognizer {
   void handleEvent(PointerEvent event) {
     if (event.pointer != _pointer) return;
     if (event is PointerMoveEvent) {
-      if (_accepted) onUpdate?.call(event.localPosition);
+      if (_accepted) onUpdate?.call(event.position);
     } else if (event is PointerUpEvent || event is PointerCancelEvent) {
       stopTrackingPointer(event.pointer);
     }
