@@ -708,8 +708,14 @@ class FortalColorPickerContrast extends StatelessWidget {
 
   /// The WCAG 2 contrast ratio of [color], as it shows over [background],
   /// against [background].
-  static double ratioOf(Color color, Color background) =>
-      computeContrastRatio(Color.alphaBlend(color, background), background);
+  static double ratioOf(Color color, Color background) {
+    final surface = background.withValues(colorSpace: .sRGB);
+
+    return computeContrastRatio(
+      Color.alphaBlend(color.withValues(colorSpace: .sRGB), surface),
+      surface,
+    );
+  }
 
   static String _gradeLabel(FortalColorPickerGrade grade) => grade.label;
 
@@ -727,16 +733,12 @@ class FortalColorPickerContrast extends StatelessWidget {
     final contrast = _contrastMode(context, highContrast);
     final ratio = ratioOf(color, background);
     final grade = FortalColorPickerGrade.of(ratio);
-    final tone = switch (grade) {
-      .aaa || .aa => FortalTokens.success.resolve(context),
-      .aaLarge => FortalTokens.warning.resolve(context),
-      .fails => FortalTokens.error8.resolve(context),
+    final (toneToken, tint) = switch (grade) {
+      .aaa || .aa => (FortalTokens.success, 0.14),
+      .aaLarge => (FortalTokens.warning, 0.16),
+      .fails => (FortalTokens.error8, 0.12),
     };
-    final tint = switch (grade) {
-      .aaa || .aa => 0.14,
-      .aaLarge => 0.16,
-      .fails => 0.12,
-    };
+    final tone = toneToken.resolve(context);
     final ink = FortalTokens.gray12.resolve(context);
     final small = FortalTokens.text1.resolve(context);
     final body = FortalTokens.text2
@@ -789,24 +791,28 @@ class FortalColorPickerContrast extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: _readoutGap),
-              AnimatedContainer(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : FortalMotion.standard,
-                curve: FortalMotion.easeStandard,
-                height: _gradeHeight,
-                padding: const EdgeInsets.symmetric(horizontal: _gradePaddingX),
-                alignment: Alignment.center,
-                decoration: ShapeDecoration(
-                  color: tone.withValues(alpha: tint),
-                  shape: const StadiumBorder(),
-                ),
-                child: Text(
-                  gradeLabel(grade),
-                  maxLines: 1,
-                  style: small.copyWith(
-                    fontWeight: _medium,
-                    color: contrast ? ink : tone,
+              RemixReducedMotionBuilder(
+                builder: (context, reduceMotion) => AnimatedContainer(
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : FortalMotion.standard,
+                  curve: FortalMotion.easeStandard,
+                  height: _gradeHeight,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: _gradePaddingX,
+                  ),
+                  alignment: Alignment.center,
+                  decoration: ShapeDecoration(
+                    color: tone.withValues(alpha: tint),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    gradeLabel(grade),
+                    maxLines: 1,
+                    style: small.copyWith(
+                      fontWeight: _medium,
+                      color: contrast ? ink : tone,
+                    ),
                   ),
                 ),
               ),
@@ -1064,11 +1070,13 @@ class _FortalColorPickerPopoverState extends State<FortalColorPickerPopover> {
                 ),
         ),
       ),
-      child: _Trigger(
-        key: _triggerKey,
-        color: color,
-        label: label,
-        highContrast: highContrast,
+      child: FocusVisibilityScope(
+        child: _Trigger(
+          key: _triggerKey,
+          color: color,
+          label: label,
+          highContrast: highContrast,
+        ),
       ),
     );
   }
@@ -1092,8 +1100,7 @@ class _Trigger extends StatelessWidget {
   Widget build(BuildContext context) {
     final states = NakedPopoverState.maybeOf(context)?.states ?? const {};
     final ringed =
-        states.contains(WidgetState.focused) &&
-        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+        states.contains(WidgetState.focused) && FocusVisibility.of(context);
     final outline = fortalFocusOutline().resolve(context);
     final edge = _contrastMode(context, highContrast)
         ? FortalTokens.gray10
@@ -1109,38 +1116,38 @@ class _Trigger extends StatelessWidget {
               offset: outline.outlineOffset,
             )
           : null,
-      child: AnimatedContainer(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : FortalMotion.fast,
-        curve: FortalMotion.easeStandard,
-        constraints: const BoxConstraints(minHeight: _triggerHeight),
-        // One pixel less than the header's inset above and below: with the
-        // 1px edge, the 32px chip fills the pill's 44px exactly.
-        padding: const EdgeInsetsDirectional.fromSTEB(
-          _edge,
-          _edge - 1,
-          _padding + 2,
-          _edge - 1,
-        ),
-        decoration: BoxDecoration(
-          color: FortalTokens.colorPanelSolid.resolve(context),
-          borderRadius: BorderRadius.circular(_triggerHeight / 2),
-          border: Border.all(
-            color: edge.resolve(context),
-            width: FortalTokens.borderWidth1.resolve(context),
+      child: RemixReducedMotionBuilder(
+        builder: (context, reduceMotion) => AnimatedContainer(
+          duration: reduceMotion ? Duration.zero : FortalMotion.fast,
+          curve: FortalMotion.easeStandard,
+          constraints: const BoxConstraints(minHeight: _triggerHeight),
+          // One pixel less than the header's inset above and below: with the
+          // 1px edge, the 32px chip fills the pill's 44px exactly.
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            _edge,
+            _edge - 1,
+            _padding + 2,
+            _edge - 1,
           ),
-          boxShadow: FortalTokens.shadow1.resolve(context),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _Chip(color: color, highContrast: highContrast),
-            const SizedBox(width: _headerSpacing),
-            Flexible(
-              child: _Title(label: label, color: color),
+          decoration: BoxDecoration(
+            color: FortalTokens.colorPanelSolid.resolve(context),
+            borderRadius: BorderRadius.circular(_triggerHeight / 2),
+            border: Border.all(
+              color: edge.resolve(context),
+              width: FortalTokens.borderWidth1.resolve(context),
             ),
-          ],
+            boxShadow: FortalTokens.shadow1.resolve(context),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _Chip(color: color, highContrast: highContrast),
+              const SizedBox(width: _headerSpacing),
+              Flexible(
+                child: _Title(label: label, color: color),
+              ),
+            ],
+          ),
         ),
       ),
     );

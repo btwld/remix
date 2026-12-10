@@ -439,6 +439,60 @@ void main() {
     expect(tester.getSize(_trigger).width, greaterThan(44));
   });
 
+  testWidgets('iOS Reduce Motion: the grade takes its new tint on the next '
+      'frame', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(reduceMotion: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    Future<void> show(Color color) => tester.pumpRemixApp(
+      FortalColorPickerContrast(color: color),
+      accent: .orla,
+    );
+    await show(const Color(0xFF000000));
+    await tester.pumpAndSettle();
+
+    await show(const Color(0xFFFFFF00));
+    final badge = find.ancestor(
+      of: _text('Fails'),
+      matching: find.byType(AnimatedContainer),
+    );
+    final painted = tester.widget<DecoratedBox>(
+      find.descendant(of: badge, matching: find.byType(DecoratedBox)).first,
+    );
+    expect(
+      (painted.decoration as ShapeDecoration).color,
+      (tester.widget<AnimatedContainer>(badge).decoration! as ShapeDecoration)
+          .color,
+    );
+  });
+
+  test('a Display P3 surface is measured as the sRGB color it shows', () {
+    const p3White = Color.from(
+      alpha: 1,
+      red: 1,
+      green: 1,
+      blue: 1,
+      colorSpace: ui.ColorSpace.displayP3,
+    );
+    final p3Blue = _blue.withValues(colorSpace: ui.ColorSpace.displayP3);
+    final srgb = FortalColorPickerContrast.ratioOf(
+      _blue,
+      const Color(0xFFFFFFFF),
+    );
+
+    expect(
+      FortalColorPickerContrast.ratioOf(_blue, p3White),
+      closeTo(srgb, 0.01),
+    );
+    expect(
+      FortalColorPickerContrast.ratioOf(p3Blue, const Color(0xFFFFFFFF)),
+      FortalColorPickerContrast.ratioOf(
+        p3Blue.withValues(colorSpace: ui.ColorSpace.sRGB),
+        const Color(0xFFFFFFFF),
+      ),
+    );
+  });
+
   testWidgets('eight swatches and the add button scroll in the strip; Tab '
       'reveals the current swatch with its whole ring', (tester) async {
     _useKeyboardHighlight();
@@ -717,6 +771,58 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.getSize(_panel).width, 360);
+    });
+
+    testWidgets('touching elsewhere hides the ring keyboard focus drew', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpRemixApp(const _Popover(), accent: .orla);
+      await tester.pumpAndSettle();
+      final rect = tester.getRect(_trigger);
+      final page = await _ringPixel(tester, rect);
+      await _tabTo(tester, () => _focused(tester, 'Color, #2F6BFF'));
+      expect(
+        await _ringPixel(tester, rect),
+        _shows(_token(tester, FortalTokens.focus8), page),
+      );
+
+      await tester.tapAt(const Offset(700, 500));
+      await tester.pumpAndSettle();
+      expect(_focused(tester, 'Color, #2F6BFF'), isTrue);
+      expect(await _ringPixel(tester, rect), page);
+      handle.dispose();
+    });
+
+    testWidgets('iOS Reduce Motion: the trigger edge changes on the next '
+        'frame', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpRemixApp(const _Popover(), accent: .orla);
+      await tester.pumpAndSettle();
+      final mouse = await tester.createGesture(
+        kind: ui.PointerDeviceKind.mouse,
+      );
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+
+      await mouse.moveTo(tester.getCenter(_trigger));
+      await tester.pump();
+      final painted = tester.widget<DecoratedBox>(
+        find
+            .descendant(
+              of: find.byType(FortalColorPickerPopover),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      expect(
+        (painted.decoration as BoxDecoration).border!.top.color,
+        _token(tester, FortalTokens.gray8),
+      );
     });
 
     testWidgets('a null background and no add callback drop those parts', (
