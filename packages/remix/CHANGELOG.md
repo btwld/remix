@@ -131,9 +131,7 @@
   `NakedAreaSliderState`. The `header`, `details` and `swatchesLeading`
   builders place a caller's widgets above the area, under the input and at
   the start of the swatch row. A horizontal margin on the bar track moves the
-  thumb's travel and the pointer map with the painted bar. The area exposes a
-  second, unfocusable "Brightness" slider node for screen readers without
-  custom actions.
+  thumb's travel and the pointer map with the painted bar.
 - Re-export `NakedPopoverState`, so a popover's trigger content can read the
   trigger's hovered and focused states.
 

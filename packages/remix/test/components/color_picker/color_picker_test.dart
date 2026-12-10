@@ -1129,9 +1129,7 @@ void main() {
         data('Saturation and brightness').flagsCollection.isSlider,
         isTrue,
       );
-      expect(data('Brightness').value, '80%');
-      expect(data('Brightness').flagsCollection.isSlider, isTrue);
-      expect(data('Brightness').hasAction(ui.SemanticsAction.focus), isFalse);
+      expect(find.semantics.byLabel('Brightness'), findsNothing);
       expect(data('Hue').value, '210 degrees');
       expect(data('Hue').flagsCollection.isSlider, isTrue);
       expect(data('Opacity').value, '100%');
@@ -1144,10 +1142,16 @@ void main() {
       await tester.pump();
       expect(data('Hue').value, '211 degrees');
 
-      final brightness = find.semantics.byLabel('Brightness').evaluate().single;
-      brightness.owner!.performAction(
-        brightness.id,
-        ui.SemanticsAction.decrease,
+      final areaNode = find.semantics
+          .byLabel('Saturation and brightness')
+          .evaluate()
+          .single;
+      areaNode.owner!.performAction(
+        areaNode.id,
+        ui.SemanticsAction.customAction,
+        CustomSemanticsAction.getIdentifier(
+          const CustomSemanticsAction(label: 'Decrease brightness'),
+        ),
       );
       await tester.pump();
       expect(

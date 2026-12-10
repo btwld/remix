@@ -12,8 +12,6 @@ class RemixColorPickerLabels {
     this.areaValue = RemixColorPickerLabels.defaultAreaValue,
     this.increaseBrightness = 'Increase brightness',
     this.decreaseBrightness = 'Decrease brightness',
-    this.brightness = 'Brightness',
-    this.brightnessValue = RemixColorPickerLabels.defaultAlphaValue,
     this.hue = 'Hue',
     this.hueValue = RemixColorPickerLabels.defaultHueValue,
     this.alpha = 'Opacity',
@@ -35,15 +33,6 @@ class RemixColorPickerLabels {
 
   /// Names the assistive action that lowers brightness by one step.
   final String decreaseBrightness;
-
-  /// Names the area's second slider node, which adjusts brightness alone.
-  ///
-  /// The node gives a screen reader without custom actions, as on the web, a
-  /// way to change brightness. It takes no focus.
-  final String brightness;
-
-  /// Speaks the brightness from a fraction between 0 and 1.
-  final String Function(double brightness) brightnessValue;
 
   /// Names the hue bar.
   final String hue;
@@ -406,8 +395,6 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
         increase: labels.increaseBrightness,
         decrease: labels.decreaseBrightness,
       ),
-      verticalSemanticLabel: labels.brightness,
-      verticalSemanticFormatterCallback: labels.brightnessValue,
       builder: (context, state, _) => _part(state.states, (context, spec) {
         // The marker keeps pointer positions on the painted area when the
         // box carries a margin, padding or border.
