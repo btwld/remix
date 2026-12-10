@@ -338,6 +338,16 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
     return KeyEventResult.handled;
   }
 
+  static void _reveal(BuildContext context) {
+    if (!context.mounted) return;
+    for (final policy in const [
+      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    ]) {
+      Scrollable.ensureVisible(context, alignmentPolicy: policy);
+    }
+  }
+
   Widget _fill(
     BuildContext context,
     ColorPickerSpec spec,
@@ -581,25 +591,32 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
     final repeats = <Color, int>{};
     final radios = [
       for (final (index, swatch) in swatches.indexed)
-        NakedRadio<int>(
+        Builder(
           // Keyed by color and repeat, so focus stays on a swatch that moves.
           key: ValueKey((
             swatch,
             repeats.update(swatch, (n) => n + 1, ifAbsent: () => 0),
           )),
-          value: index,
-          semanticLabel: widget.labels.swatch(_shown(swatch)),
-          builder: (context, state, _) => _part(
-            state.states,
-            (context, spec) => Box(
-              styleSpec: spec.swatch,
-              child: Box(
-                styleSpec: spec.swatchChip,
-                child: _fill(
-                  context,
-                  spec,
-                  spec.swatchChip.spec,
-                  _shown(swatch),
+          builder: (radioContext) => NakedRadio<int>(
+            value: index,
+            semanticLabel: widget.labels.swatch(_shown(swatch)),
+            // Arrow keys move focus without scrolling, so a swatch row that
+            // scrolls brings the focused swatch into view itself.
+            onFocusChange: (focused) {
+              if (focused) _reveal(radioContext);
+            },
+            builder: (context, state, _) => _part(
+              state.states,
+              (context, spec) => Box(
+                styleSpec: spec.swatch,
+                child: Box(
+                  styleSpec: spec.swatchChip,
+                  child: _fill(
+                    context,
+                    spec,
+                    spec.swatchChip.spec,
+                    _shown(swatch),
+                  ),
                 ),
               ),
             ),
