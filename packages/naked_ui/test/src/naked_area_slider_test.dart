@@ -16,6 +16,10 @@ void main() {
       'Saturation ${(value.dx * 100).round()}%, '
       'brightness ${(value.dy * 100).round()}%';
 
+  // Doubles print differently on the web, where 1.0 prints as 1.
+  String fixed(Offset v) =>
+      '${v.dx.toStringAsFixed(3)}, ${v.dy.toStringAsFixed(3)}';
+
   Widget harness({
     required Offset value,
     required List<Offset> requests,
@@ -59,8 +63,8 @@ void main() {
                     setState(() => current = next);
                   }
                 },
-          onChangeStart: (v) => log?.add('start ${v.dx}, ${v.dy}'),
-          onChangeEnd: (v) => log?.add('end ${v.dx}, ${v.dy}'),
+          onChangeStart: (v) => log?.add('start ${fixed(v)}'),
+          onChangeEnd: (v) => log?.add('end ${fixed(v)}'),
           onDragChange: (dragging) => log?.add('drag $dragging'),
           onFocusChange: (focused) => log?.add('focus $focused'),
           builder: (context, state, child) {
@@ -318,13 +322,13 @@ void main() {
       expect(state.isDragging, isFalse);
       expect(log, [
         'drag true',
-        'start 0.4, 0.8',
+        'start 0.400, 0.800',
         'changed',
         'focus true',
         'changed',
         'changed',
         'drag false',
-        'end 1.0, 1.0',
+        'end 1.000, 1.000',
       ]);
     });
 
@@ -450,11 +454,11 @@ void main() {
 
       expect(enabledLog, [
         'drag true',
-        'start 0.4, 0.8',
+        'start 0.400, 0.800',
         'changed',
         'focus true',
         'drag false',
-        'end 0.25, 0.75',
+        'end 0.250, 0.750',
       ]);
       expect(disabledLog, ['focus false']);
 
@@ -503,12 +507,12 @@ void main() {
       expect(state.value, const Offset(0.27, 0.75));
       expect(log, [
         'drag true',
-        'start 0.4, 0.8',
+        'start 0.400, 0.800',
         'changed',
         'focus true',
         'changed',
         'drag false',
-        'end 0.265, 0.75',
+        'end 0.265, 0.750',
       ]);
     });
   });
@@ -577,11 +581,11 @@ void main() {
       expect(state.isDragging, isFalse);
       expect(log, [
         'drag true',
-        'start 0.4, 0.8',
+        'start 0.400, 0.800',
         'changed',
         'focus true',
         'drag false',
-        'end 0.25, 0.75',
+        'end 0.250, 0.750',
       ]);
     });
 
