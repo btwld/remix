@@ -377,6 +377,23 @@ void main() {
       }
     });
 
+    testWidgets('the thumb paints over the track foreground', (tester) async {
+      await tester.pumpWidget(
+        controlled(
+          value: const HSVColor.fromAHSV(1, 0, 1, 1),
+          showAlpha: false,
+          style: _style.track(
+            BoxStyler().foregroundDecoration(
+              BoxDecorationMix(color: const Color(0xFF00FF00)),
+            ),
+          ),
+        ),
+      );
+
+      final center = tester.getCenter(thumbOf(bars.first));
+      expect(await pixel(tester, center), const Color(0xFFFF0000));
+    });
+
     testWidgets('showAlpha false removes the opacity bar', (tester) async {
       await tester.pumpWidget(controlled(showAlpha: false));
 
