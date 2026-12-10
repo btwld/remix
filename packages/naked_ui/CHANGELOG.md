@@ -30,8 +30,6 @@
   mirroring, and one slider semantics node with a formatted two-axis value.
   `NakedAreaSliderTrack` marks a painted area that is inset from the hit
   target.
-  `verticalSemanticLabel` adds a second, unfocusable slider node for the
-  vertical axis, for screen readers without custom actions such as on web.
 
 ## 2.0.0-rc.4
 
