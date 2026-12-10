@@ -38,22 +38,31 @@ class _SaturationBrightnessState extends State<SaturationBrightness> {
           increase: 'Increase brightness',
           decrease: 'Decrease brightness',
         ),
-        builder: (context, state, child) => ColoredBox(
-          color: const Color(0xFFE8E8E8),
-          child: Align(
-            alignment: state.thumbAlignment,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFF0059B3),
-                border: state.isFocused
-                    ? Border.all(color: const Color(0xFF000000), width: 2)
-                    : null,
+        builder: (context, state, child) {
+          final alignment = state.thumbAlignment;
+
+          return ColoredBox(
+            color: const Color(0xFFE8E8E8),
+            child: Align(
+              alignment: alignment,
+              // Shift the 20 px thumb outward by its radius so its center
+              // sits on the value, even at the edges.
+              child: Transform.translate(
+                offset: Offset(alignment.x * 10, alignment.y * 10),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFF0059B3),
+                    border: state.isFocused
+                        ? Border.all(color: const Color(0xFF000000), width: 2)
+                        : null,
+                  ),
+                  child: const SizedBox.square(dimension: 20),
+                ),
               ),
-              child: const SizedBox.square(dimension: 20),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -69,11 +78,19 @@ class _SaturationBrightnessState extends State<SaturationBrightness> {
   it takes no focus and no input. If you decline a request, the area keeps
   showing your value.
 - One pointer gesture calls `onDragChange(true)`, `onChangeStart`, any number
-  of `onChanged`, then `onDragChange(false)` and `onChangeEnd` once. A rebuild
-  never calls them.
-- `state.thumbAlignment` places a thumb with `Align`. The thumb's center
-  reaches the edges of the area, so half of it overhangs at the extremes
-  unless you pad the area.
+  of `onChanged`, then `onDragChange(false)` and `onChangeEnd` once. The
+  gesture ends when the pointer lifts, when the platform cancels it, or when
+  the area stops being interactive (`enabled` turns false or `onChanged`
+  becomes null). In the last case the end callbacks run after that frame.
+  `onChangeEnd` receives the last requested value, or the starting value
+  when nothing was requested. A rebuild that only changes `value` does not
+  call these callbacks or replay a request.
+- `state.thumbAlignment` places a thumb with `Align`. `Align` alone keeps
+  the thumb inside the area, so at an edge the thumb's center sits one
+  radius in from the point the pointer maps to. To center the thumb on the
+  value, shift it outward by its radius times the alignment on each axis,
+  as the example does. The thumb then overhangs the area by half its size
+  at the edges.
 - Positions map across the widget's full bounds. When the painted area is
   inset by a margin, padding or border, wrap it in `NakedAreaSliderTrack`
   inside the builder; positions then map across the marker, and presses

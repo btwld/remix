@@ -90,6 +90,10 @@ class NakedAreaSliderState extends NakedState {
 
   /// Where [value] sits inside the area, for placing a thumb with [Align].
   ///
+  /// [Align] keeps the thumb inside the area, so at an edge the thumb's center
+  /// sits one radius in from the value. Shift the thumb outward by its radius
+  /// times this alignment to center it on the value.
+  ///
   /// Right-to-left text mirrors the horizontal axis.
   Alignment get thumbAlignment {
     final visualX = textDirection == TextDirection.rtl
