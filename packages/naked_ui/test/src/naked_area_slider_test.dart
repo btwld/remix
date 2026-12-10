@@ -20,6 +20,8 @@ void main() {
     required Offset value,
     required List<Offset> requests,
     List<String>? log,
+    double step = 0.01,
+    double largeStep = 0.1,
     bool enabled = true,
     bool readOnly = false,
     bool Function(Offset next)? accept,
@@ -39,6 +41,8 @@ void main() {
         builder: (context, setState) => NakedAreaSlider(
           key: areaKey,
           value: current,
+          step: step,
+          largeStep: largeStep,
           enabled: enabled,
           autofocus: autofocus,
           focusNode: focusNode,
@@ -91,11 +95,19 @@ void main() {
       List<LogicalKeyboardKey> keys, {
       Offset from = const Offset(0.4, 0.8),
       bool shift = false,
+      double step = 0.01,
+      double largeStep = 0.1,
       TextDirection textDirection = TextDirection.ltr,
     }) async {
       final requests = <Offset>[];
       await tester.pumpWidget(
-        harness(value: from, requests: requests, textDirection: textDirection),
+        harness(
+          value: from,
+          requests: requests,
+          step: step,
+          largeStep: largeStep,
+          textDirection: textDirection,
+        ),
       );
       await tester.pump();
       if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
@@ -143,6 +155,20 @@ void main() {
           LogicalKeyboardKey.pageDown,
         ]),
         const [Offset(0.4, 0.9), Offset(0.4, 0.8), Offset(0.4, 0.7)],
+      );
+    });
+
+    testWidgets('step and largeStep set the arrow and Page distances', (
+      tester,
+    ) async {
+      expect(
+        await press(
+          tester,
+          [LogicalKeyboardKey.arrowRight, LogicalKeyboardKey.pageDown],
+          step: 0.05,
+          largeStep: 0.25,
+        ),
+        const [Offset(0.45, 0.8), Offset(0.45, 0.55)],
       );
     });
 
@@ -385,31 +411,94 @@ void main() {
       expect(requests, isEmpty);
     });
 
-    testWidgets('disabling mid-drag ends the gesture once', (tester) async {
+    testWidgets('disabling mid-drag ends the gesture once, before up', (
+      tester,
+    ) async {
       final requests = <Offset>[];
-      final log = <String>[];
+      final enabledLog = <String>[];
+      final disabledLog = <String>[];
       await tester.pumpWidget(
-        harness(value: const Offset(0.4, 0.8), requests: requests, log: log),
+        harness(
+          value: const Offset(0.4, 0.8),
+          requests: requests,
+          log: enabledLog,
+          autofocus: false,
+        ),
       );
-      await tester.pump();
-      log.clear();
       final gesture = await tester.startGesture(const Offset(50, 25));
+      await tester.pump();
       await tester.pumpWidget(
         harness(
           value: const Offset(0.25, 0.75),
           requests: requests,
-          log: log,
+          log: disabledLog,
           enabled: false,
+          autofocus: false,
         ),
       );
-      await tester.pump();
+
+      expect(enabledLog, [
+        'drag true',
+        'start 0.4, 0.8',
+        'changed',
+        'focus true',
+        'drag false',
+        'end 0.25, 0.75',
+      ]);
+      expect(disabledLog, ['focus false']);
+
       await gesture.moveTo(const Offset(150, 90));
       await gesture.up();
       await tester.pump();
 
-      expect(requests, hasLength(1));
-      expect(log.where((entry) => entry.startsWith('end')), hasLength(1));
-      expect(log.where((entry) => entry == 'drag false'), hasLength(1));
+      expect(requests, const [Offset(0.25, 0.75)]);
+      expect(enabledLog, hasLength(6));
+      expect(disabledLog, ['focus false']);
+    });
+
+    testWidgets('cancel ends an off-grid drag with the last request', (
+      tester,
+    ) async {
+      final requests = <Offset>[];
+      final log = <String>[];
+      late NakedAreaSliderState state;
+      await tester.pumpWidget(
+        harness(
+          value: const Offset(0.4, 0.8),
+          requests: requests,
+          log: log,
+          autofocus: false,
+          onBuild: (s) => state = s,
+        ),
+      );
+      final gesture = await tester.startGesture(const Offset(50, 25));
+      await tester.pump();
+      await gesture.moveTo(const Offset(53, 25));
+      await tester.pump();
+      await tester.pumpWidget(
+        harness(
+          value: const Offset(0.27, 0.75),
+          requests: requests,
+          log: log,
+          autofocus: false,
+          onBuild: (s) => state = s,
+        ),
+      );
+      await gesture.cancel();
+      await tester.pump();
+
+      expect(requests, const [Offset(0.25, 0.75), Offset(0.265, 0.75)]);
+      expect(state.isDragging, isFalse);
+      expect(state.value, const Offset(0.27, 0.75));
+      expect(log, [
+        'drag true',
+        'start 0.4, 0.8',
+        'changed',
+        'focus true',
+        'changed',
+        'drag false',
+        'end 0.265, 0.75',
+      ]);
     });
   });
 
@@ -578,6 +667,55 @@ void main() {
         await tester.pumpWidget(const SizedBox());
         node.dispose();
       }
+    });
+
+    testWidgets('Tab and Shift+Tab enter and leave the area', (tester) async {
+      final before = FocusNode();
+      final node = FocusNode();
+      final after = FocusNode();
+      addTearDown(before.dispose);
+      addTearDown(node.dispose);
+      addTearDown(after.dispose);
+      await tester.pumpWidget(
+        harness(
+          value: const Offset(0.4, 0.8),
+          requests: [],
+          autofocus: false,
+          focusNode: node,
+          wrap: (area) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Focus(
+                focusNode: before,
+                autofocus: true,
+                child: const SizedBox.square(dimension: 8),
+              ),
+              area,
+              Focus(
+                focusNode: after,
+                child: const SizedBox.square(dimension: 8),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final visited = <FocusNode?>[];
+      Future<void> tab({bool shift = false}) async {
+        if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pump();
+        visited.add(FocusManager.instance.primaryFocus);
+      }
+
+      await tab();
+      await tab();
+      await tab(shift: true);
+      await tab(shift: true);
+
+      expect(visited, [node, after, node, before]);
     });
 
     testWidgets('a reused focus node no longer reaches the old area', (
