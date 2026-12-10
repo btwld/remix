@@ -661,6 +661,10 @@ void main() {
       await tester.pump();
       expect(find.semantics.byLabel('Done'), findsOne);
       expect(find.semantics.byLabel('Saturation and brightness'), findsOne);
+      expect(
+        find.semantics.byLabel('Contrast 4.50 to 1, passes AA large'),
+        findsOne,
+      );
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
@@ -987,6 +991,18 @@ void main() {
           contrastRatio(_textColor(tester, '#2F6BFF'), decoration.color!),
           greaterThanOrEqualTo(4.5),
         );
+
+        await tester.tap(_trigger);
+        await tester.pumpAndSettle();
+        final frame = tester.widget<FlexBox>(
+          find.descendant(of: _panel, matching: find.byType(FlexBox)).first,
+        );
+        marks['open panel frame'] =
+            (frame.styleSpec!.spec.box!.spec.decoration! as BoxDecoration)
+                .border!
+                .top
+                .color;
+        expect(marks['open panel frame'], gray10);
 
         for (final MapEntry(:key, :value) in marks.entries) {
           expect(
