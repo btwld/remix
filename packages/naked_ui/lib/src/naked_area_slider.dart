@@ -359,9 +359,12 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
   /// Moves [from] by whole steps and lands on the step grid, so repeated key
   /// presses do not accumulate floating-point drift.
   double _stepped(double from, double delta) {
-    final grid = widget.step;
+    final target = from + delta;
+    final steps = (target / widget.step).roundToDouble();
+    // A tiny step overflows the quotient; snapping it would jump to a bound.
+    if (!steps.isFinite) return target.clamp(0.0, 1.0);
 
-    return (((from + delta) / grid).roundToDouble() * grid).clamp(0.0, 1.0);
+    return (steps * widget.step).clamp(0.0, 1.0);
   }
 
   /// Requests [value] for a key or semantic action. It compares against the

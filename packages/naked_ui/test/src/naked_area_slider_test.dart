@@ -172,6 +172,17 @@ void main() {
       );
     });
 
+    testWidgets('a step too small to divide by never reverses a key', (
+      tester,
+    ) async {
+      expect(
+        await press(tester, [
+          LogicalKeyboardKey.arrowDown,
+        ], step: double.minPositive),
+        isEmpty,
+      );
+    });
+
     testWidgets('Home and End move to the horizontal bounds', (tester) async {
       expect(
         await press(tester, [LogicalKeyboardKey.home, LogicalKeyboardKey.end]),
