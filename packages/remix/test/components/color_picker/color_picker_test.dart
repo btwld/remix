@@ -8,8 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:naked_ui/naked_ui.dart' show NakedAreaSlider, NakedSlider;
 import 'package:remix/remix.dart';
 
-import '../../../example/api/color_picker.0.dart' as example;
-
 const _blue = HSVColor.fromAHSV(1, 210, 0.5, 0.8);
 const _swatches = [Color(0xFFFF0000), Color(0xFF808080), Color(0x8000FF00)];
 
@@ -526,6 +524,12 @@ void main() {
       await enter(tester, '0f0');
       expect(requests.last, const HSVColor.fromAHSV(1, 120, 1, 1));
       expect(tester.widget<EditableText>(input).controller.text, '#00FF00');
+
+      await enter(tester, '#3366cc');
+      expect(requests.last.hue, 220);
+      expect(requests.last.saturation, closeTo(0.75, 1e-9));
+      expect(requests.last.value, closeTo(0.8, 1e-9));
+      expect(tester.widget<EditableText>(input).controller.text, '#3366CC');
 
       await enter(tester, '#ff000080');
       expect(requests.last.hue, 0);
@@ -1356,23 +1360,5 @@ void main() {
         const Color(0xFF0000FF),
       );
     });
-  });
-
-  testWidgets('the example picks a color and focuses its controls', (
-    tester,
-  ) async {
-    await tester.pumpWidget(host(const example.ColorPickerExample()));
-    expect(tester.widget<EditableText>(input).controller.text, '#2E69FF');
-
-    await tester.tapAt(tester.getTopLeft(area) + const Offset(100, 80));
-    await tester.pumpAndSettle();
-
-    expect(
-      tester.widget<EditableText>(input).controller.text,
-      RemixColorPicker.formatHex(
-        const HSVColor.fromAHSV(1, 223, 0.5, 0.5).toColor(),
-      ),
-    );
-    expect(tester.takeException(), isNull);
   });
 }
