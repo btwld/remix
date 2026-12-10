@@ -203,7 +203,16 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
   late HSVColor _own = widget.initialValue;
   bool _invalid = false;
 
+  /// Whether the input holds text the user typed and has not committed.
+  bool _edited = false;
+
+  /// The color requested since the last frame. A second change before the
+  /// owner rebuilds builds on it instead of undoing it.
+  HSVColor? _requested;
+
   HSVColor get _hsv => widget.value ?? _own;
+
+  HSVColor get _base => _requested ?? _hsv;
 
   bool get _interactive =>
       widget.enabled && (widget.value == null || widget.onChanged != null);
@@ -228,7 +237,7 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
     if (widget.value == null && oldWidget.value != null) {
       _own = oldWidget.value!;
     }
-    _syncText();
+    _syncText(force: !_interactive);
   }
 
   @override
@@ -239,16 +248,28 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
     super.dispose();
   }
 
-  /// Shows the current color in the input, unless the user is typing there.
+  /// Shows the current color in the input, unless the user has an edit
+  /// pending there.
   void _syncText({bool force = false}) {
-    if (_inputFocus.hasFocus && !force) return;
-    final hex = _formatHex(_color);
-    if (_text.text != hex) _text.text = hex;
+    if (_edited && !force) return;
+    _edited = false;
     _invalid = false;
+    final hex = _formatHex(_color);
+    if (_text.text == hex) return;
+    _text.value = TextEditingValue(
+      text: hex,
+      selection: TextSelection.collapsed(offset: hex.length),
+    );
   }
 
   void _request(HSVColor next) {
-    if (next == _hsv) return;
+    if (next == _base) return;
+    if (_requested == null) {
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) => _requested = null)
+        ..ensureVisualUpdate();
+    }
+    _requested = next;
     if (widget.value == null) {
       setState(() => _own = next);
       _syncText();
@@ -256,38 +277,60 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
     widget.onChanged?.call(next);
   }
 
-  void _requestColor(Color color) {
-    final current = _hsv;
+  HSVColor _withColor(HSVColor current, Color color) {
     final next = _hsvFromColor(color, current);
-    _request(widget.showAlpha ? next : next.withAlpha(current.alpha));
+
+    return widget.showAlpha ? next : next.withAlpha(current.alpha);
   }
 
-  /// Applies the typed text. Returns false when it is not a color.
+  /// Applies a change from another control after the input's pending edit,
+  /// so neither undoes the other.
+  void _change(HSVColor Function(HSVColor current) apply) {
+    _commitText();
+    _request(apply(_base));
+  }
+
+  /// Applies the input's pending edit. Returns false when it is not a color.
   bool _commitText() {
+    if (!_edited || !_interactive) return true;
     final parsed = _tryParseHex(_text.text);
     if (parsed == null) return false;
-    if (!_sameColor(_shown(parsed), _color)) _requestColor(parsed);
+    // Consumed before onChanged, which may move focus and blur the input.
+    _edited = false;
+    final current = _base;
+    if (!_sameColor(_shown(parsed), _shown(current.toColor()))) {
+      _request(_withColor(current, parsed));
+    }
+    // An owner that declines leaves the old color; one that accepts shows
+    // the new color when it rebuilds the picker.
+    setState(() => _syncText(force: true));
 
     return true;
   }
 
   void _handleSubmitted(String _) {
     final valid = _commitText();
-    if (valid) {
-      // The owner may decline the request; show whatever color won.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _syncText(force: true);
-      });
-    }
     if (_invalid == valid) setState(() => _invalid = !valid);
   }
 
   void _handleInputFocus(bool focused) {
-    if (focused) return;
+    if (!focused && !_commitText()) setState(() => _syncText(force: true));
+  }
+
+  // A pointer down outside commits before anything acts on the pointer up,
+  // such as a button that closes the picker. Focus then follows the
+  // platform's default.
+  void _handleTapOutside(PointerDownEvent event) {
     _commitText();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(_syncText);
-    });
+    final context = _inputFocus.context;
+    if (context == null) return;
+    Actions.invoke(
+      context,
+      EditableTextTapOutsideIntent(
+        focusNode: _inputFocus,
+        pointerDownEvent: event,
+      ),
+    );
   }
 
   KeyEventResult _handleInputKey(FocusNode _, KeyEvent event) {
@@ -297,7 +340,6 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
       return KeyEventResult.ignored;
     }
     setState(() => _syncText(force: true));
-    _text.selection = TextSelection.collapsed(offset: _text.text.length);
 
     return KeyEventResult.handled;
   }
@@ -373,7 +415,9 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
     return NakedAreaSlider(
       value: Offset(hsv.saturation, hsv.value),
       onChanged: _interactive
-          ? (next) => _request(hsv.withSaturation(next.dx).withValue(next.dy))
+          ? (next) => _change(
+              (current) => current.withSaturation(next.dx).withValue(next.dy),
+            )
           : null,
       enabled: widget.enabled,
       mouseCursor: SystemMouseCursors.precise,
@@ -542,8 +586,10 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
         style: textStyle,
         cursorColor: textStyle?.color,
         onChanged: (_) {
+          _edited = true;
           if (_invalid) setState(() => _invalid = false);
         },
+        onTapOutside: _handleTapOutside,
         // Keeps focus in the field after Enter.
         onEditingComplete: () {},
         onSubmitted: _handleSubmitted,
@@ -596,7 +642,8 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
       groupValue: selected < 0 ? null : selected,
       onChanged: _interactive
           ? (index) {
-              if (index != null) _requestColor(swatches[index]);
+              if (index == null) return;
+              _change((current) => _withColor(current, swatches[index]));
             }
           : null,
       enabled: _interactive,
@@ -652,7 +699,7 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
               max: 360,
               label: labels.hue,
               formatter: labels.hueValue,
-              onChanged: (hue) => _request(hsv.withHue(hue)),
+              onChanged: (hue) => _change((current) => current.withHue(hue)),
               colors: _hueStops,
               thumbColor: HSVColor.fromAHSV(1, hsv.hue, 1, 1).toColor(),
             ),
@@ -662,7 +709,8 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
                 max: 1,
                 label: labels.alpha,
                 formatter: labels.alphaValue,
-                onChanged: (alpha) => _request(hsv.withAlpha(alpha)),
+                onChanged: (alpha) =>
+                    _change((current) => current.withAlpha(alpha)),
                 colors: [opaque.withValues(alpha: 0), opaque],
                 thumbColor: hsv.toColor(),
                 checkered: true,
