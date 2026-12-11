@@ -245,6 +245,7 @@ class NakedAreaSlider extends StatefulWidget {
 class _NakedAreaSliderState extends State<NakedAreaSlider>
     with WidgetStatesMixin<NakedAreaSlider>, FocusNodeMixin<NakedAreaSlider> {
   final _trackKey = GlobalKey();
+  final _inactiveNode = FocusNode(canRequestFocus: false, skipTraversal: true);
   late Offset _workingValue;
   Offset? _lastRequestedValue;
   Offset? _pointerStartValue;
@@ -265,6 +266,16 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
   FocusNode? get widgetProvidedNode => widget.focusNode;
 
   @override
+  ValueChanged<bool> get onFocusChange =>
+      (_) => _syncFocus();
+
+  @override
+  void dispose() {
+    _inactiveNode.dispose();
+    super.dispose();
+  }
+
+  @override
   void initializeWidgetStates() {
     updateDisabledState(!_isEnabled);
   }
@@ -274,11 +285,17 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     super.didUpdateWidget(oldWidget);
     updateDisabledState(!_isEnabled);
     if (updateState(WidgetState.hovered, _pointerInside && _isEnabled)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _reportHover());
+      // MouseTracker updates stationary pointers in a post-frame callback.
+      WidgetsBinding.instance.endOfFrame.then((_) => _reportHover());
     }
     if (!_isEnabled) {
       // The framework is mid-build here, so the end callbacks wait a frame.
       _finishPointerInteraction(deferCallbacks: true);
+      if (effectiveFocusNode.hasPrimaryFocus) {
+        effectiveFocusNode.unfocus(
+          disposition: UnfocusDisposition.previouslyFocusedChild,
+        );
+      }
     }
     if (oldWidget.focusNode != widget.focusNode) {
       // A replaced node can leave without notifying, for example when the
@@ -459,27 +476,28 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     return '${(value.dx * 100).round()}%, ${(value.dy * 100).round()}%';
   }
 
-  Widget _buildSemantics(Widget child) {
+  Widget _buildSemantics(FocusNode node, Widget child) {
     final value = _value;
     final right = Offset(_stepped(value.dx, widget.step), value.dy);
     final left = Offset(_stepped(value.dx, -widget.step), value.dy);
     final up = Offset(value.dx, _stepped(value.dy, widget.step));
     final down = Offset(value.dx, _stepped(value.dy, -widget.step));
     final labels = widget.verticalSemanticActionLabels;
+    final focusable = _isEnabled && node.canRequestFocus;
 
     return Semantics(
       container: true,
       enabled: _isEnabled,
       slider: true,
-      focusable: _isEnabled,
-      focused: _isEnabled ? isFocused : null,
+      focusable: focusable,
+      focused: focusable ? node.hasPrimaryFocus : null,
       label: widget.semanticLabel,
       value: _semanticValue(value),
       increasedValue: right == value ? null : _semanticValue(right),
       decreasedValue: left == value ? null : _semanticValue(left),
       onIncrease: _isEnabled && right != value ? () => _request(right) : null,
       onDecrease: _isEnabled && left != value ? () => _request(left) : null,
-      onFocus: _isEnabled ? effectiveFocusNode.requestFocus : null,
+      onFocus: focusable ? node.requestFocus : null,
       customSemanticsActions: labels == null || !_isEnabled
           ? null
           : {
@@ -494,6 +512,32 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     );
   }
 
+  Widget _buildFocusTarget(FocusNode areaParent, Widget gesture) {
+    // Keep both nodes attached. The builder inherits the slider when enabled
+    // and a nonfocusable node when inactive. Only the unused node is excluded.
+    final node = effectiveFocusNode;
+    return ExcludeFocus(
+      child: Focus.withExternalFocusNode(
+        focusNode: _isEnabled ? _inactiveNode : node,
+        includeSemantics: false,
+        child: Focus.withExternalFocusNode(
+          parentNode: areaParent,
+          focusNode: _isEnabled ? node : _inactiveNode,
+          autofocus: widget.autofocus,
+          includeSemantics: false,
+          child: Builder(
+            builder: (_) => ListenableBuilder(
+              // canRequestFocus includes the policies of the attached ancestors.
+              listenable: Listenable.merge([node, ...node.ancestors]),
+              builder: (_, child) => _buildSemantics(node, child!),
+              child: gesture,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = NakedAreaSliderState(
@@ -503,7 +547,7 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
       isDragging: _isDragging,
     );
 
-    Widget result = RawGestureDetector(
+    final gesture = RawGestureDetector(
       behavior: HitTestBehavior.opaque,
       excludeFromSemantics: true,
       gestures: _isEnabled
@@ -522,26 +566,14 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
           widget.builder?.call(context, state, widget.child) ?? widget.child!,
     );
 
-    // The widget shape stays fixed across semantics changes so a rebuild
-    // mid-drag keeps the gesture recognizer and its pointer.
-    result = _buildSemantics(result);
-    // A caller-owned node keeps its own flags and key handler. This widget
-    // owns the node around it, which carries the key handler and takes the
-    // area out of focus and traversal while it is disabled or read-only.
-    result = Focus.withExternalFocusNode(
-      focusNode: effectiveFocusNode,
-      autofocus: widget.autofocus,
-      includeSemantics: false,
-      onFocusChange: (_) => _syncFocus(),
-      child: result,
-    );
-    result = Focus(
+    Widget result = Focus(
       canRequestFocus: false,
       skipTraversal: true,
-      descendantsAreFocusable: _isEnabled,
       includeSemantics: false,
       onKeyEvent: _handleKey,
-      child: result,
+      child: Builder(
+        builder: (context) => _buildFocusTarget(Focus.of(context), gesture),
+      ),
     );
     result = NakedStateScope<NakedAreaSliderState>(value: state, child: result);
     result = _NakedAreaSliderTrackScope(trackKey: _trackKey, child: result);
@@ -597,7 +629,7 @@ class _AreaDragRecognizer extends GestureRecognizer {
   void acceptGesture(int pointer) {
     if (pointer != _down?.pointer) return;
     _pendingEntry = null;
-    onStart?.call(_down!.position);
+    invokeCallback<void>('onStart', () => onStart?.call(_down!.position));
   }
 
   @override

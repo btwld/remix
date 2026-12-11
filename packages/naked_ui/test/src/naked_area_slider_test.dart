@@ -26,6 +26,7 @@ void main() {
     required Offset value,
     required List<Offset> requests,
     List<Offset>? endValues,
+    ValueChanged<Offset>? onChangeStart,
     List<String>? log,
     double step = 0.01,
     double largeStep = 0.1,
@@ -67,7 +68,7 @@ void main() {
                     setState(() => current = next);
                   }
                 },
-          onChangeStart: (v) => log?.add('start ${fixed(v)}'),
+          onChangeStart: onChangeStart ?? (v) => log?.add('start ${fixed(v)}'),
           onChangeEnd: (v) {
             endValues?.add(v);
             log?.add('end ${fixed(v)}');
@@ -312,6 +313,32 @@ void main() {
   });
 
   group('pointer', () {
+    void sendTouchPacket(
+      WidgetTester tester,
+      ui.PointerChange end, {
+      List<double> moves = const [],
+    }) {
+      final ratio = tester.view.devicePixelRatio;
+      ui.PointerData data(ui.PointerChange change, double x) => ui.PointerData(
+        viewId: tester.view.viewId,
+        change: change,
+        kind: ui.PointerDeviceKind.touch,
+        pointerIdentifier: 1,
+        physicalX: x * ratio,
+        physicalY: 25 * ratio,
+        buttons: change == end ? 0 : kPrimaryButton,
+      );
+      tester.binding.platformDispatcher.onPointerDataPacket!(
+        ui.PointerDataPacket(
+          data: [
+            data(ui.PointerChange.down, 50),
+            for (final x in moves) data(ui.PointerChange.move, x),
+            data(end, moves.isEmpty ? 50 : moves.last),
+          ],
+        ),
+      );
+    }
+
     testWidgets('down sets the value, moves follow, callbacks fire in order', (
       tester,
     ) async {
@@ -558,29 +585,7 @@ void main() {
             autofocus: false,
           ),
         );
-        final ratio = tester.view.devicePixelRatio;
-        ui.PointerData data(ui.PointerChange change, double x) =>
-            ui.PointerData(
-              viewId: tester.view.viewId,
-              change: change,
-              kind: ui.PointerDeviceKind.touch,
-              pointerIdentifier: 1,
-              physicalX: x * ratio,
-              physicalY: 25 * ratio,
-              buttons: change == end ? 0 : kPrimaryButton,
-            );
-
-        // The platform can deliver every event of a quick drag at once.
-        tester.binding.platformDispatcher.onPointerDataPacket!(
-          ui.PointerDataPacket(
-            data: [
-              data(ui.PointerChange.down, 50),
-              data(ui.PointerChange.move, 100),
-              data(ui.PointerChange.move, 150),
-              data(end, 150),
-            ],
-          ),
-        );
+        sendTouchPacket(tester, end, moves: [100, 150]);
         await tester.pump();
 
         expect(requests, const [
@@ -599,6 +604,29 @@ void main() {
         ]);
       });
     }
+
+    testWidgets('a throwing start in a down-up packet releases the pointer', (
+      tester,
+    ) async {
+      final requests = <Offset>[];
+      final error = StateError('first start');
+      var starts = 0;
+      await tester.pumpWidget(
+        harness(
+          value: Offset.zero,
+          requests: requests,
+          onChangeStart: (_) {
+            if (++starts == 1) throw error;
+          },
+        ),
+      );
+      sendTouchPacket(tester, ui.PointerChange.up);
+      expect(tester.takeException(), same(error));
+      await tester.pump();
+      await tester.tapAt(const Offset(100, 50));
+      expect(requests, const [Offset(0.5, 0.5)]);
+      expect(starts, 2);
+    });
 
     testWidgets('lifting the primary mouse button ends the drag', (
       tester,
@@ -842,6 +870,17 @@ void main() {
       await tester.pumpWidget(area());
       expect(state.isHovered, isFalse);
       expect(changes, [true, false]);
+    });
+
+    testWidgets('enabling an area that moves away never reports hover', (
+      tester,
+    ) async {
+      await tester.pumpWidget(area(enabled: false));
+      await enter(tester);
+      await tester.pumpWidget(area(moved: true));
+      await tester.pump();
+      expect(state.isHovered, isFalse);
+      expect(changes, isEmpty);
     });
 
     testWidgets('disabling and moving the area reports one exit', (
@@ -1130,6 +1169,61 @@ void main() {
       }
     });
 
+    for (final readOnly in [true, false]) {
+      final mode = readOnly ? 'read-only' : 'disabled';
+      testWidgets('a $mode area leaves its builder button reachable', (
+        tester,
+      ) async {
+        final areaNode = FocusNode();
+        final buttonNode = FocusNode();
+        addTearDown(areaNode.dispose);
+        addTearDown(buttonNode.dispose);
+        var copies = 0;
+        Widget tree({required bool active}) => WidgetsApp(
+          color: const Color(0xFF000000),
+          builder: (context, _) => Column(
+            children: [
+              const Focus(
+                autofocus: true,
+                child: SizedBox.square(dimension: 8),
+              ),
+              NakedAreaSlider(
+                value: Offset.zero,
+                focusNode: areaNode,
+                enabled: active || readOnly,
+                onChanged: !active && readOnly ? null : (_) {},
+                builder: (context, state, child) => NakedButton(
+                  focusNode: buttonNode,
+                  onPressed: () => copies++,
+                  child: const Text('Copy color'),
+                ),
+              ),
+            ],
+          ),
+        );
+        await tester.pumpWidget(tree(active: false));
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(buttonNode.hasPrimaryFocus, isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        expect(copies, 1);
+
+        expect(areaNode.canRequestFocus, isFalse);
+        areaNode.requestFocus();
+        await tester.pumpWidget(tree(active: true));
+        await tester.pump();
+        expect(buttonNode.hasPrimaryFocus, isTrue);
+        expect(
+          Focus.of(tester.element(find.byType(NakedButton))),
+          same(areaNode),
+        );
+        await tester.pumpWidget(tree(active: false));
+        await tester.pump();
+        expect(buttonNode.hasPrimaryFocus, isTrue);
+      });
+    }
+
     testWidgets('a supplied focus node survives the widget', (tester) async {
       final node = FocusNode();
       await tester.pumpWidget(
@@ -1193,6 +1287,54 @@ void main() {
         'Saturation 40%, brightness 81%',
       );
       handle.dispose();
+    });
+
+    testWidgets('focus actions follow the attached node eligibility', (
+      tester,
+    ) async {
+      final node = FocusNode(canRequestFocus: false);
+      addTearDown(node.dispose);
+      final parent = FocusNode();
+      addTearDown(parent.dispose);
+      final requests = <Offset>[];
+      await tester.pumpWidget(
+        harness(
+          value: const Offset(0.4, 0.8),
+          requests: requests,
+          focusNode: node,
+          autofocus: false,
+          wrap: (child) =>
+              Focus.withExternalFocusNode(focusNode: parent, child: child),
+        ),
+      );
+      final finder = find.semantics.byLabel('Saturation and brightness');
+      final slider = finder.evaluate().single;
+      SemanticsData data() => slider.getSemanticsData();
+
+      expect(data().hasAction(SemanticsAction.focus), isFalse);
+      expect(data().flagsCollection.isFocused.toBoolOrNull(), isNull);
+      expect(data().hasAction(SemanticsAction.increase), isTrue);
+      node.canRequestFocus = true;
+      await tester.pumpAndSettle();
+      expect(data().hasAction(SemanticsAction.focus), isTrue);
+      expect(data().flagsCollection.isFocused.toBoolOrNull(), isFalse);
+      parent.descendantsAreFocusable = false;
+      await tester.pumpAndSettle();
+      expect(data().hasAction(SemanticsAction.focus), isFalse);
+      parent.descendantsAreFocusable = true;
+      await tester.pumpAndSettle();
+      expect(data().hasAction(SemanticsAction.focus), isTrue);
+      slider.owner!.performAction(slider.id, SemanticsAction.focus);
+      await tester.pumpAndSettle();
+      expect(node.hasPrimaryFocus, isTrue);
+      expect(data().flagsCollection.isFocused.toBoolOrNull(), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      expect(requests.map(rounded), const [Offset(0.41, 0.8)]);
+
+      node.canRequestFocus = false;
+      await tester.pumpAndSettle();
+      expect(data().hasAction(SemanticsAction.focus), isFalse);
+      expect(data().flagsCollection.isFocused.toBoolOrNull(), isNull);
     });
 
     testWidgets('bounds drop the action that cannot move', (tester) async {
