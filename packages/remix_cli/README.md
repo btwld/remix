@@ -32,7 +32,8 @@ glyph and clear button, `rating`, a star rating over a radio group,
 `number_field`, a stepper with minus and plus controls around the value,
 `multi_select`, a select that keeps several picks as chips over a checked
 list, `surface`, a `card` at four levels of emphasis, `context_menu`, the
-`menu` panel opened at the pointer, and
+`menu` panel opened at the pointer, `tag_input`, a field that turns typed
+text into removable tags, and
 `color_picker`, a saturation and brightness
 area with hue and opacity bars, a hex input and swatches.
 Vanilla also provides `range_slider`, which installs

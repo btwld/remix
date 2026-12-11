@@ -126,6 +126,10 @@
 - `RemixButton` and `RemixIconButton` keep their subtree mounted and their
   size under tight constraints when `loading` changes. A loading button in a
   fixed-width parent no longer shrinks to its content.
+- Tag input: add `RemixTagInput`, `TagInputSpec`, and `TagInputTagSpec` on
+  Naked UI's `NakedTagInput`. Tags resolve their own style (`onSelected` while
+  picked), and each remove button resolves an `IconButtonStyler` in its own
+  state.
 - Color picker: add `RemixColorPicker` on `NakedAreaSlider`, `NakedSlider`,
   `NakedTextField` and `NakedRadioGroup`: a saturation and brightness area, a
   hue bar, an optional opacity bar, an optional hex input and optional
