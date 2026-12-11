@@ -184,6 +184,16 @@ class RemixColorPicker extends StatefulWidget {
   /// Returns null when [text] is not a hex color.
   static Color? tryParseHex(String text) => _tryParseHex(text);
 
+  /// Commits a pending hex edit in the nearest picker above [context].
+  ///
+  /// Buttons in [header] or [swatchesLeading] can call this before acting.
+  /// A valid change reaches [onChanged] synchronously, so the owner can
+  /// accept or decline it. Calling this outside a picker has no effect.
+  static void commitInput(BuildContext context) {
+    if (!context.mounted) return;
+    context.findAncestorStateOfType<_RemixColorPickerState>()?._commitText();
+  }
+
   @override
   State<RemixColorPicker> createState() => _RemixColorPickerState();
 }

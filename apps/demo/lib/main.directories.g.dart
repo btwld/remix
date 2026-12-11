@@ -27,6 +27,8 @@ import 'package:demo/components/checkbox.dart' as _demo_components_checkbox;
 import 'package:demo/components/checkbox_group.dart'
     as _demo_components_checkbox_group;
 import 'package:demo/components/code.dart' as _demo_components_code;
+import 'package:demo/components/color_picker.dart'
+    as _demo_components_color_picker;
 import 'package:demo/components/combobox.dart' as _demo_components_combobox;
 import 'package:demo/components/data_list.dart' as _demo_components_data_list;
 import 'package:demo/components/data_table.dart' as _demo_components_data_table;
@@ -307,6 +309,15 @@ final directories = <_widgetbook.WidgetbookNode>[
           _widgetbook.WidgetbookUseCase(
             name: 'Interests',
             builder: _demo_components_checkbox_group.buildCheckboxGroupUseCase,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'RemixColorPicker',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Color Picker Component',
+            builder: _demo_components_color_picker.buildColorPickerUseCase,
           ),
         ],
       ),
