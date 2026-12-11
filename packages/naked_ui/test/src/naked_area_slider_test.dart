@@ -176,15 +176,33 @@ void main() {
       );
     });
 
-    testWidgets('a step too small to divide by never reverses a key', (
+    testWidgets('unrepresentably small steps leave the value alone', (
       tester,
     ) async {
+      for (final step in [double.minPositive, 1e-20]) {
+        expect(
+          await press(tester, [LogicalKeyboardKey.arrowDown], step: step),
+          isEmpty,
+        );
+      }
+
+      final handle = tester.ensureSemantics();
       expect(
-        await press(tester, [
-          LogicalKeyboardKey.arrowDown,
-        ], step: double.minPositive),
+        await press(
+          tester,
+          [LogicalKeyboardKey.arrowRight],
+          from: const Offset(1, 0.8),
+          step: 1e-18,
+        ),
         isEmpty,
       );
+      final data = find.semantics
+          .byLabel('Saturation and brightness')
+          .evaluate()
+          .single
+          .getSemanticsData();
+      expect(data.hasAction(SemanticsAction.increase), isFalse);
+      handle.dispose();
     });
 
     testWidgets('Home and End move to the horizontal bounds', (tester) async {
@@ -518,6 +536,40 @@ void main() {
   });
 
   group('pointer regressions', () {
+    testWidgets('ignores a collapsed track until it can map positions again', (
+      tester,
+    ) async {
+      final requests = <Offset>[];
+      Widget area(double scale) => WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 200,
+            height: 100,
+            child: NakedAreaSlider(
+              value: Offset.zero,
+              onChanged: requests.add,
+              child: Transform.scale(
+                scale: scale,
+                child: const NakedAreaSliderTrack(child: SizedBox.expand()),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(area(1));
+      final gesture = await tester.startGesture(const Offset(50, 25));
+      await tester.pumpWidget(area(0));
+      await gesture.moveTo(const Offset(100, 25));
+      expect(requests, const [Offset(0.25, 0.75)]);
+
+      await tester.pumpWidget(area(1));
+      await gesture.moveTo(Offset.zero);
+      await gesture.up();
+      expect(requests, const [Offset(0.25, 0.75), Offset(0, 1)]);
+    });
+
     testWidgets('a move maps through the area where it is now', (tester) async {
       final requests = <Offset>[];
       final shift = ValueNotifier<double>(0);

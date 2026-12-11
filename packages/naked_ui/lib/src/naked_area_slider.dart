@@ -307,6 +307,12 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     final box = track != null && track.hasSize ? track : areaBox;
     if (box.size.isEmpty) return null;
     final position = box.globalToLocal(globalPosition);
+    if (!position.isFinite) return null;
+    // globalToLocal also returns the origin when the transform is singular.
+    if (position == Offset.zero &&
+        box.getTransformTo(null).determinant() == 0) {
+      return null;
+    }
     final x = position.dx / box.size.width;
 
     return _clamp(
@@ -364,6 +370,7 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
   /// presses do not accumulate floating-point drift.
   double _stepped(double from, double delta) {
     final target = from + delta;
+    if (target == from) return from;
     final steps = (target / widget.step).roundToDouble();
     // A tiny step overflows the quotient; snapping it would jump to a bound.
     if (!steps.isFinite) return target.clamp(0.0, 1.0);
