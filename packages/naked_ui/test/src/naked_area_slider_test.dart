@@ -37,6 +37,7 @@ void main() {
     FocusNode? focusNode,
     bool excludeSemantics = false,
     ValueChanged<NakedAreaSliderState>? onBuild,
+    ValueChanged<bool>? onHoverChange,
     Widget Function(Widget area)? wrap,
   }) {
     var current = value;
@@ -73,6 +74,7 @@ void main() {
           },
           onDragChange: (dragging) => log?.add('drag $dragging'),
           onFocusChange: (focused) => log?.add('focus $focused'),
+          onHoverChange: onHoverChange,
           builder: (context, state, child) {
             onBuild?.call(state);
 
@@ -778,26 +780,79 @@ void main() {
   });
 
   group('hover', () {
-    testWidgets('hover returns when the area is enabled again', (tester) async {
-      late NakedAreaSliderState state;
-      Widget area({required bool enabled}) => harness(
+    late List<bool> changes;
+    late NakedAreaSliderState state;
+
+    setUp(() => changes = []);
+
+    Widget area({
+      bool enabled = true,
+      bool readOnly = false,
+      bool moved = false,
+    }) => StatefulBuilder(
+      builder: (context, setState) => harness(
         value: const Offset(0.4, 0.8),
         requests: [],
         enabled: enabled,
+        readOnly: readOnly,
         onBuild: (s) => state = s,
-      );
-      await tester.pumpWidget(area(enabled: true));
+        onHoverChange: (hovered) => setState(() => changes.add(hovered)),
+        wrap: (area) => Padding(
+          padding: EdgeInsets.only(left: moved ? 300 : 0),
+          child: area,
+        ),
+      ),
+    );
+
+    Future<TestGesture> enter(WidgetTester tester) async {
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       addTearDown(mouse.removePointer);
       await mouse.addPointer(location: const Offset(100, 50));
       await tester.pump();
+
+      return mouse;
+    }
+
+    testWidgets('a stationary pointer reports changes to interactivity', (
+      tester,
+    ) async {
+      await tester.pumpWidget(area());
+      await enter(tester);
       expect(state.isHovered, isTrue);
 
-      await tester.pumpWidget(area(enabled: false));
+      await tester.pumpWidget(area(readOnly: true));
       expect(state.isHovered, isFalse);
-
-      await tester.pumpWidget(area(enabled: true));
+      await tester.pumpWidget(area());
       expect(state.isHovered, isTrue);
+      expect(changes, [true, false, true]);
+    });
+
+    testWidgets('entering and leaving while disabled track the pointer', (
+      tester,
+    ) async {
+      await tester.pumpWidget(area(enabled: false));
+      final mouse = await enter(tester);
+      expect(changes, isEmpty);
+      await tester.pumpWidget(area());
+      expect(state.isHovered, isTrue);
+      await tester.pumpWidget(area(enabled: false));
+      expect(changes, [true, false]);
+
+      await mouse.moveTo(const Offset(300, 50));
+      await tester.pumpWidget(area());
+      expect(state.isHovered, isFalse);
+      expect(changes, [true, false]);
+    });
+
+    testWidgets('disabling and moving the area reports one exit', (
+      tester,
+    ) async {
+      await tester.pumpWidget(area());
+      await enter(tester);
+      await tester.pumpWidget(area(enabled: false, moved: true));
+      await tester.pump();
+      expect(state.isHovered, isFalse);
+      expect(changes, [true, false]);
     });
   });
 

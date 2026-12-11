@@ -200,7 +200,10 @@ class NakedAreaSlider extends StatefulWidget {
   /// the starting value when nothing was requested.
   final ValueChanged<Offset>? onChangeEnd;
 
-  /// Called when the pointer enters or leaves the area.
+  /// Called when the area's hovered state changes.
+  ///
+  /// Changes caused by enabling or disabling the area under a stationary
+  /// pointer are reported after the frame.
   final ValueChanged<bool>? onHoverChange;
 
   /// Called when a pointer starts or stops setting the value.
@@ -248,6 +251,7 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
   ValueChanged<Offset>? _pointerEndCallback;
   ValueChanged<bool>? _pointerDragCallback;
   bool _pointerInside = false;
+  bool _reportedHover = false;
 
   bool get _isDragging => _pointerStartValue != null;
 
@@ -269,7 +273,9 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
   void didUpdateWidget(covariant NakedAreaSlider oldWidget) {
     super.didUpdateWidget(oldWidget);
     updateDisabledState(!_isEnabled);
-    updateState(WidgetState.hovered, _pointerInside && _isEnabled);
+    if (updateState(WidgetState.hovered, _pointerInside && _isEnabled)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _reportHover());
+    }
     if (!_isEnabled) {
       // The framework is mid-build here, so the end callbacks wait a frame.
       _finishPointerInteraction(deferCallbacks: true);
@@ -283,6 +289,19 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
         _syncFocus();
       });
     }
+  }
+
+  void _setPointerInside(bool inside) {
+    _pointerInside = inside;
+    updateState(WidgetState.hovered, inside && _isEnabled);
+    _reportHover();
+  }
+
+  // A rebuild and a pointer exit can change hover in the same frame.
+  void _reportHover() {
+    if (!mounted || isHovered == _reportedHover) return;
+    _reportedHover = isHovered;
+    widget.onHoverChange?.call(isHovered);
   }
 
   void _syncFocus() => updateFocusState(
@@ -534,14 +553,8 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
 
     return MouseRegion(
       cursor: _isEnabled ? widget.mouseCursor : SystemMouseCursors.basic,
-      onEnter: (_) {
-        _pointerInside = true;
-        if (_isEnabled) updateHoverState(true, widget.onHoverChange);
-      },
-      onExit: (_) {
-        _pointerInside = false;
-        updateHoverState(false, widget.onHoverChange);
-      },
+      onEnter: (_) => _setPointerInside(true),
+      onExit: (_) => _setPointerInside(false),
       child: result,
     );
   }
