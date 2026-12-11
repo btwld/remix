@@ -328,8 +328,7 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     final position = box.globalToLocal(globalPosition);
     if (!position.isFinite) return null;
     // globalToLocal also returns the origin when the transform is singular.
-    if (position == Offset.zero &&
-        box.getTransformTo(null).determinant() == 0) {
+    if (position == Offset.zero && box.getTransformTo(null).invert() == 0) {
       return null;
     }
     final x = position.dx / box.size.width;
