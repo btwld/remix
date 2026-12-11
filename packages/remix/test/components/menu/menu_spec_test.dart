@@ -137,7 +137,7 @@ void main() {
       test('props list contains all properties', () {
         const spec = MenuTriggerSpec();
 
-        expect(spec.props, hasLength(4));
+        expect(spec.props, hasLength(5));
         expect(spec.props, contains(spec.container));
         expect(spec.props, contains(spec.containerEffects));
         expect(spec.props, contains(spec.label));
@@ -152,7 +152,13 @@ void main() {
         spec.debugFillProperties(builder);
         expect(
           builder.properties.map((property) => property.name),
-          unorderedEquals(['container', 'containerEffects', 'label', 'icon']),
+          unorderedEquals([
+            'container',
+            'containerEffects',
+            'label',
+            'icon',
+            'trailingIcon',
+          ]),
         );
       });
     });
@@ -492,7 +498,7 @@ void main() {
       test('props list contains all properties', () {
         const spec = MenuSpec();
 
-        expect(spec.props, hasLength(10));
+        expect(spec.props, hasLength(12));
         expect(spec.props, contains(spec.panelTransition));
         expect(spec.props, contains(spec.trigger));
         expect(spec.props, contains(spec.overlay));
@@ -523,6 +529,8 @@ void main() {
             'sectionLabel',
             'divider',
             'panelTransition',
+            'positioning',
+            'itemTransition',
           ]),
         );
       });

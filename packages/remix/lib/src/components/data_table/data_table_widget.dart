@@ -3,6 +3,18 @@ part of 'data_table.dart';
 /// Direction of a [RemixDataTable]'s single active sort.
 enum RemixDataTableSortDirection { ascending, descending }
 
+/// Side of a sortable header's label that its sort indicator is drawn on.
+enum RemixDataTableSortIconPlacement {
+  /// After the label in reading order, whatever the column alignment.
+  end,
+
+  /// Toward the middle of the column: after a start-aligned label and before
+  /// an end-aligned one, so the label keeps the column's aligned edge.
+  ///
+  /// A horizontally centered column draws it after the label.
+  inward,
+}
+
 /// Formats the footer's visible page range.
 ///
 /// Receives the one-based [start] and [end] of the visible page (both zero
@@ -231,6 +243,7 @@ class RemixDataTable<T> extends StatelessWidget {
     this.onPageSizeChanged,
     this.minimumWidth = 0,
     this.emptyBuilder,
+    this.footerBuilder,
     this.labels = const RemixDataTableLabels(),
     this.pageRangeFormatter = remixDefaultDataTablePageRangeFormatter,
     this.sortableIcon,
@@ -297,6 +310,15 @@ class RemixDataTable<T> extends StatelessWidget {
   /// The column header and the optional pagination footer are preserved.
   final WidgetBuilder? emptyBuilder;
 
+  /// Builds caller content pinned below the rows, inside the table frame.
+  ///
+  /// It stays at the visible width while the table scrolls horizontally, sits
+  /// above the pagination footer when both are present, and inherits
+  /// [DataTableSpec.footerLabel] as its default text style. Typical content is
+  /// a row count or a selection summary with a clear action. Its semantics
+  /// stay caller-owned and outside the table node.
+  final WidgetBuilder? footerBuilder;
+
   /// Every built-in string the table displays or announces.
   final RemixDataTableLabels labels;
 
@@ -362,21 +384,24 @@ class RemixDataTable<T> extends StatelessWidget {
         ? inherited.merge(style)
         : style;
 
-    return RemixStyleSpecBuilder<DataTableSpec>(
-      style: style,
-      styleSpec: styleSpec,
-      builder: (context, spec) => _RemixDataTableView<T>(
-        table: this,
-        rows: visibleRows,
-        columns: tableColumns,
-        rowIds: rowIds,
-        selectedRowIds: selection,
-        pageSizeOptions: sizeOptions,
-        // A supplied raw spec has no styler to re-resolve per row, so the
-        // table-level values are the final ones in that path.
-        styles: _DataTableStyles(
-          styler: styleSpec == null ? effectiveStyler : null,
-          spec: spec,
+    return _DataTableSortedColumnScope(
+      direction: null,
+      child: RemixStyleSpecBuilder<DataTableSpec>(
+        style: style,
+        styleSpec: styleSpec,
+        builder: (context, spec) => _RemixDataTableView<T>(
+          table: this,
+          rows: visibleRows,
+          columns: tableColumns,
+          rowIds: rowIds,
+          selectedRowIds: selection,
+          pageSizeOptions: sizeOptions,
+          // A supplied raw spec has no styler to re-resolve per row, so the
+          // table-level values are the final ones in that path.
+          styles: _DataTableStyles(
+            styler: styleSpec == null ? effectiveStyler : null,
+            spec: spec,
+          ),
         ),
       ),
     );
@@ -716,6 +741,13 @@ class _RemixDataTableViewState<T> extends State<_RemixDataTableView<T>> {
     );
 
     final footer = _table._paginated ? _buildFooter(context) : null;
+    final footerBuilder = _table.footerBuilder;
+    final customFooter = footerBuilder == null
+        ? null
+        : RemixDefaultContentStyle(
+            text: _spec.footerLabel,
+            child: Builder(builder: footerBuilder),
+          );
 
     return RemixBoxAdapter(
       styleSpec: _spec.container,
@@ -734,7 +766,7 @@ class _RemixDataTableViewState<T> extends State<_RemixDataTableView<T>> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [tableContent, ?footer],
+                  children: [tableContent, ?customFooter, ?footer],
                 ),
               ),
             );
@@ -755,6 +787,7 @@ class _RemixDataTableViewState<T> extends State<_RemixDataTableView<T>> {
               // PaginatedDataTable — pagination stays visible while the table
               // scrolls. Its top border spans the viewport, not the laid-out
               // table width.
+              ?customFooter,
               ?footer,
             ],
           );
@@ -851,6 +884,7 @@ class _RemixDataTableViewState<T> extends State<_RemixDataTableView<T>> {
             isLastRow: isLast,
             minHeight: _spec.rowMinHeight,
             alignment: column.alignment,
+            sortDirection: _sortStateOf(column),
             onHoverChanged: (hovered) => _setHoveredRow(index, hovered),
             child: column.cellBuilder(context, row),
           ),
@@ -1048,7 +1082,7 @@ class _DataTableHeaderCell extends StatelessWidget {
   final _DataTableSortIcons? sortIcons;
   final bool useSelectionCell;
 
-  Widget _buildContent(DataTableSpec resolved) {
+  Widget _buildContent(BuildContext context, DataTableSpec resolved) {
     final headerStyle = resolved.headerLabel;
     // A custom header inherits the header typography the way Radix cascades
     // `th` styles onto arbitrary markup, without excluding its own semantics.
@@ -1075,31 +1109,48 @@ class _DataTableHeaderCell extends StatelessWidget {
           )
         : StyledIcon(icon: icon, styleSpec: resolved.sortIcon);
 
+    // The indicator keeps its natural size and the label yields, so a
+    // narrow fixed column shrinks the text instead of overflowing.
+    final text = Flexible(child: content);
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       spacing: styles.spec.sortIconSpacing ?? 0.0,
-      children: [
-        // The indicator keeps its natural size and the label yields, so a
-        // narrow fixed column shrinks the text instead of overflowing.
-        Flexible(child: content),
-        indicator,
-      ],
+      children: _indicatorLeads(context)
+          ? [indicator, text]
+          : [text, indicator],
     );
+  }
+
+  bool _indicatorLeads(BuildContext context) {
+    if (styles.spec.sortIconPlacement !=
+        RemixDataTableSortIconPlacement.inward) {
+      return false;
+    }
+    final direction = Directionality.of(context);
+    final x = alignment.resolve(direction).x;
+
+    return direction == TextDirection.ltr ? x > 0 : x < 0;
   }
 
   @override
   Widget build(BuildContext context) {
-    Widget cell = Builder(
-      builder: (context) {
-        final resolved = styles.resolve(context);
-        return _DataTableCellSurface(
-          row: resolved.headerRow,
-          cell: useSelectionCell ? resolved.selectionCell : resolved.headerCell,
-          alignment: alignment,
-          minHeight: minHeight,
-          child: _buildContent(resolved),
-        );
-      },
+    Widget cell = _DataTableSortedColumnScope(
+      direction: sortState,
+      child: Builder(
+        builder: (context) {
+          final resolved = styles.resolve(context);
+          return _DataTableCellSurface(
+            row: resolved.headerRow,
+            cell: useSelectionCell
+                ? resolved.selectionCell
+                : resolved.headerCell,
+            alignment: alignment,
+            minHeight: minHeight,
+            child: _buildContent(context, resolved),
+          );
+        },
+      ),
     );
 
     if (onSort != null) {
@@ -1151,6 +1202,7 @@ class _DataTableBodyCell extends StatelessWidget {
     required this.onHoverChanged,
     required this.child,
     this.alignment = AlignmentDirectional.centerStart,
+    this.sortDirection,
     this.useSelectionCell = false,
   });
 
@@ -1163,6 +1215,7 @@ class _DataTableBodyCell extends StatelessWidget {
   final ValueChanged<bool> onHoverChanged;
   final Widget child;
   final AlignmentGeometry alignment;
+  final RemixDataTableSortDirection? sortDirection;
   final bool useSelectionCell;
 
   @override
@@ -1174,28 +1227,52 @@ class _DataTableBodyCell extends StatelessWidget {
         rowIndex: rowIndex,
         hoveredRow: hoveredRow,
         selected: selected,
-        child: Builder(
-          builder: (context) {
-            final resolved = styles.resolve(context);
-            return _DataTableCellSurface(
-              row: isLastRow
-                  ? (resolved.lastBodyRow ?? resolved.bodyRow)
-                  : resolved.bodyRow,
-              cell: useSelectionCell
-                  ? resolved.selectionCell
-                  : resolved.bodyCell,
-              alignment: alignment,
-              minHeight: minHeight,
-              child: RemixDefaultContentStyle(
-                text: resolved.cellText,
-                child: child,
-              ),
-            );
-          },
+        child: _DataTableSortedColumnScope(
+          direction: sortDirection,
+          child: Builder(
+            builder: (context) {
+              final resolved = styles.resolve(context);
+              return _DataTableCellSurface(
+                row: isLastRow
+                    ? (resolved.lastBodyRow ?? resolved.bodyRow)
+                    : resolved.bodyRow,
+                cell: useSelectionCell
+                    ? resolved.selectionCell
+                    : resolved.bodyCell,
+                alignment: alignment,
+                minHeight: minHeight,
+                child: RemixDefaultContentStyle(
+                  text: resolved.cellText,
+                  child: child,
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
   }
+}
+
+/// Marks one cell as part of the sorted column, for the `onSorted` variants.
+///
+/// The table root and every cell install one, null outside the sorted column,
+/// so a table nested inside a sorted cell does not inherit its parent's sort.
+class _DataTableSortedColumnScope extends InheritedWidget {
+  const _DataTableSortedColumnScope({
+    required this.direction,
+    required super.child,
+  });
+
+  final RemixDataTableSortDirection? direction;
+
+  static RemixDataTableSortDirection? maybeOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<_DataTableSortedColumnScope>()
+      ?.direction;
+
+  @override
+  bool updateShouldNotify(_DataTableSortedColumnScope oldWidget) =>
+      direction != oldWidget.direction;
 }
 
 /// Publishes a body row's hovered and selected states to one of its cells.

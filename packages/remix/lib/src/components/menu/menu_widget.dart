@@ -448,12 +448,13 @@ class RemixMenu<T> extends StatefulWidget {
     this.useRootOverlay = false,
     this.closeOnClickOutside = true,
     this.triggerFocusNode,
-    this.positioning = const OverlayPositionConfig(),
+    OverlayPositionConfig? positioning,
     this.semanticLabel,
     this.excludeSemantics = false,
     this.style = const MenuStyler.create(),
     this.styleSpec,
-  });
+  }) : positioning = positioning ?? const OverlayPositionConfig(),
+       _usesDefaultPositioning = positioning == null;
 
   /// Trigger configuration for the menu's button.
   ///
@@ -507,8 +508,13 @@ class RemixMenu<T> extends StatefulWidget {
   /// the control.
   final FocusNode? triggerFocusNode;
 
-  /// Overlay positioning configuration.
+  /// Where the panel opens relative to the trigger.
+  ///
+  /// When omitted, the style's [MenuSpec.positioning] applies, and without
+  /// one the panel opens below the trigger, aligned to its start.
   final OverlayPositionConfig positioning;
+
+  final bool _usesDefaultPositioning;
 
   /// The semantic label for the menu trigger.
   ///
@@ -593,8 +599,29 @@ class _RemixMenuState<T> extends State<RemixMenu<T>>
             styleSpec: triggerSpec.label,
           ),
         ),
+        if (widget.trigger.trailingIcon != null ||
+            triggerSpec.trailingIcon.spec.icon != null)
+          StyledIcon(
+            icon: widget.trigger.trailingIcon,
+            styleSpec: triggerSpec.trailingIcon,
+          ),
       ],
     );
+  }
+
+  // Reads only the positioning property: resolving the whole menu style
+  // here would build item styles outside the overlay that scopes them.
+  OverlayPositionConfig _resolvePositioning(
+    BuildContext context,
+    MenuStyler style,
+  ) {
+    if (!widget._usesDefaultPositioning) return widget.positioning;
+    final raw = widget.styleSpec;
+    if (raw != null) return raw.positioning ?? widget.positioning;
+    final inherited = Style.maybeOf<MenuSpec>(context);
+    final effective = inherited is MenuStyler ? inherited.merge(style) : style;
+    return MixOps.resolve(context, effective.$positioning) ??
+        widget.positioning;
   }
 
   @override
@@ -625,6 +652,8 @@ class _RemixMenuState<T> extends State<RemixMenu<T>>
                 transition: spec.panelTransition,
                 anchorRect: info.anchorRect,
                 child: _RemixMenuItemsPanel<T>(
+                  itemTransition: spec.itemTransition,
+                  panelAnimation: _panelTransition,
                   items: widget.items,
                   overlayStyleSpec: spec.overlay,
                   containerEffects: spec.containerEffects,
@@ -660,7 +689,7 @@ class _RemixMenuState<T> extends State<RemixMenu<T>>
       triggerFocusNode: control == null
           ? widget.triggerFocusNode
           : _controlFocusNode,
-      positioning: widget.positioning,
+      positioning: _resolvePositioning(context, style),
       constrainToAvailableSpace: true,
       semanticLabel: _resolvedTriggerSemanticLabel,
       excludeSemantics: widget.excludeSemantics,
@@ -678,23 +707,37 @@ class _RemixMenuState<T> extends State<RemixMenu<T>>
           );
         }
 
-        return RemixStyleSpecBuilder<MenuSpec>(
-          style: style,
-          styleSpec: widget.styleSpec,
-          controller: NakedMenuState.controllerOf(context),
-          builder: (context, spec) {
-            return StyleSpecBuilder(
-              styleSpec: spec.trigger,
-              builder: (context, triggerSpec) {
-                final defaultTrigger = _buildDefaultTrigger(triggerSpec);
-                final triggerBuilder = widget.trigger.builder;
-                if (triggerBuilder == null) {
-                  return defaultTrigger;
-                }
-                return triggerBuilder(context, state, defaultTrigger);
+        final controller = NakedMenuState.controllerOf(context);
+        // The trigger reads as selected while the menu is open and not yet
+        // closing, so an open style reverses as soon as the exit starts.
+        return FocusVisibilityScope(
+          child: ListenableBuilder(
+            listenable: Listenable.merge([controller, _panelTransition]),
+            builder: (context, _) => WidgetStateProvider(
+              states: {
+                ...controller.value,
+                if (state.isOpen && !_panelTransition.isExiting)
+                  WidgetState.selected,
               },
-            );
-          },
+              child: RemixStyleSpecBuilder<MenuSpec>(
+                style: style,
+                styleSpec: widget.styleSpec,
+                builder: (context, spec) {
+                  return StyleSpecBuilder(
+                    styleSpec: spec.trigger,
+                    builder: (context, triggerSpec) {
+                      final defaultTrigger = _buildDefaultTrigger(triggerSpec);
+                      final triggerBuilder = widget.trigger.builder;
+                      if (triggerBuilder == null) {
+                        return defaultTrigger;
+                      }
+                      return triggerBuilder(context, state, defaultTrigger);
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
         );
       },
     );
@@ -792,6 +835,8 @@ final class _MenuItemProjection extends MenuStyler {
 /// item, divider, decoration, and choice-row layout cannot drift.
 class _RemixMenuItemsPanel<T> extends StatelessWidget {
   const _RemixMenuItemsPanel({
+    this.itemTransition,
+    this.panelAnimation,
     required this.items,
     required this.overlayStyleSpec,
     required this.containerEffects,
@@ -799,6 +844,10 @@ class _RemixMenuItemsPanel<T> extends StatelessWidget {
     required this.hasRootSelectionCallback,
     required this.itemStyles,
   });
+
+  /// Only the root panel passes these; submenu entries are never wrapped.
+  final RemixMenuItemTransition? itemTransition;
+  final RemixPanelTransitionHandle? panelAnimation;
 
   final List<RemixMenuItemData<T>> items;
   final StyleSpec<FlexBoxSpec> overlayStyleSpec;
@@ -812,14 +861,34 @@ class _RemixMenuItemsPanel<T> extends StatelessWidget {
     final snapshot = List<RemixMenuItemData<T>>.unmodifiable(items);
     final hasChoiceItems = _hasChoiceItems(snapshot);
 
+    final rows = snapshot
+        .map((item) => _buildEntry(context, item, hasChoiceItems))
+        .toList(growable: false);
+    final transition = itemTransition;
+
     return RemixFlexBoxAdapter(
       styleSpec: overlayStyleSpec,
       direction: Axis.vertical,
       containerEffects: containerEffects,
       scrollable: true,
-      children: snapshot
-          .map((item) => _buildEntry(context, item, hasChoiceItems))
-          .toList(growable: false),
+      children: transition == null
+          ? rows
+          : [
+              for (final (index, entry) in rows.indexed)
+                KeyedSubtree(
+                  key: entry.key,
+                  child: transition.builder(
+                    context,
+                    RemixMenuItemTransitionInfo(
+                      animation:
+                          panelAnimation?.animation ?? kAlwaysCompleteAnimation,
+                      index: index,
+                      count: rows.length,
+                    ),
+                    entry,
+                  ),
+                ),
+            ],
     );
   }
 

@@ -6,6 +6,18 @@
   and a framed touch magnifier: an outlined pill on iOS and a shadowed lens on
   Android. Pass `contextMenuBuilder` or `magnifierConfiguration` to replace
   them.
+- Re-export `NakedScrollbar` and `NakedTabsScope` from `package:remix/remix.dart`.
+- State animations from a style's `.animate(...)` land on their end value in
+  one frame while motion is reduced (`MediaQuery.disableAnimations` or the
+  platform's `reduceMotion`). This covers every widget built on
+  `RemixStyleSpecBuilder`, plus calendar days and slider thumbs.
+- Tabs: add `transitionBuilder` and `animationStyle` to `RemixTabView`. The
+  builder receives the direction the selection moved along the bar's axis.
+  Views still swap at once by default. Needs the `NakedTabView` transition
+  from the next Naked UI release.
+- Accordion: add `AccordionSpec.contentMotion` for the open and close timing,
+  a curve or spring config. The default trigger shows the `trailingIcon`
+  style's icon, when set, in place of the plus and minus.
 
 ### Fixes
 
@@ -15,6 +27,99 @@
   desktop browsers, draw no touch handles, as in Flutter's own text fields.
   Before, every handle hung below the line with its dot to one side, and an
   autofocused field on desktop showed a handle under the caret.
+- Accordion: toggling a panel mid-transition turns the same panel around
+  instead of growing a second one while the first fades.
+- Add `CheckboxSpec.indicatorBuilder`, set from a style, which builds the
+  checkbox indicator in every state so it can animate its mark in and out.
+- Add `RadioSpec.keepIndicatorMounted`, which keeps the radio indicator built
+  while unselected so a style can animate it out.
+- Add `description` to `RemixCheckbox`, `RemixCheckboxGroupItem` and
+  `RemixRadio`, shown under the label and read as the hint, with
+  `description`, `descriptionSpacing`, `controlAlignment`, `row` and
+  `rowEffects` style slots on `CheckboxSpec` and `RadioSpec`. `row` draws a
+  box around the control and its copy, such as a bordered card row.
+- Add `SliderSpec.thumbMotion`, a curve or spring that moves slider and range
+  slider thumbs to values set by keys, track presses or the app. Dragged
+  thumbs still follow the pointer.
+- Add `SliderSpec.thumbOverlay`, a builder for a widget drawn over each
+  slider and range slider thumb, such as a value bubble, given the thumb's
+  index, value and states in `RemixSliderThumbOverlayInfo`.
+- Calendars accept a `CalendarSpec.monthTransition`, a `RemixMonthTransition`
+  that animates the weeks when the displayed month changes, with the outgoing
+  and incoming grids both mounted and the direction known. Unset, the month
+  swaps at once.
+- Calendars accept `CalendarSpec.fixedWeeks`. When true, every month lays out
+  six week rows, padding with empty rows, so the height never changes. Unset,
+  the row count follows the month.
+- Calendars accept a `CalendarSpec.selectionLayer` builder that paints beneath
+  the days with the grid geometry and the visible selection
+  (`RemixCalendarSelection`: start and end cells and one segment per week).
+  Unset, nothing is painted and the layout is unchanged.
+- Add `trailingIcon`, `textBuilder`, `footerBuilder` and `closeDelay` to
+  `RemixDatePicker` and `RemixDateRangePicker`. The footer sits under the
+  calendar at its width; the delay keeps the panel open briefly after a pick
+  and is skipped under reduced motion.
+- `RemixDialog` takes `onClose` and `closeLabel` for a close button at the end
+  of a header row. `DialogStyler.header`, `.body`, and `.closeButton` style
+  that layout; without a header style or `onClose`, dialogs keep one column.
+- `TooltipStyler` sets `transitionBuilder`, `animationStyle`, and
+  `positioning`, so a style can carry tooltip motion and placement. Widget
+  arguments still win; ones left at their defaults let the style decide.
+- `ToastStyler` sets `animationStyle` and `transitionBuilder`, which
+  `RemixToastScope` reads from its style to time and draw each toast's
+  entrance and exit, and `iconContainer`, a box around the leading icon.
+  `RemixToastScope.defaultTransitionBuilder` is the existing fade and slide.
+- `RemixCallout` takes a `title` above its `text`, and `onDismiss` with
+  `dismissLabel` for a close button at the end of the row.
+  `CalloutStyler.title`, `.content`, and `.closeButton` style them.
+- `ProgressStyler.indicatorFill(RemixProgressFill.slide)` keeps the indicator
+  at full width and slides it in from the start edge instead of shrinking
+  it. `shrink` stays the default.
+- `SkeletonStyler` sets the pulse `curve`, a `delay` before the first leg,
+  and a number of `cycles` after which the pulse rests on its base frame.
+  The defaults keep the endless linear pulse.
+- `RemixPanelTransition.reducedMotionDuration` keeps a short panel open and
+  close while the user asks to reduce motion. Without it, panels still open
+  and close at once.
+- `showRemixDialog` and `showRemixAlertDialog` forward `reducedMotionDuration`
+  to Naked UI, so a dialog can keep a short fade under reduced motion.
+- `ToastStyler.reducedMotionDuration` keeps a short toast fade under reduced
+  motion; `RemixToastScope.defaultTransitionBuilder` then drops its travel.
+- `SkeletonStyler.revealDuration`, `.revealCurve`, and `.revealOffset`
+  crossfade from the placeholder to the child when loading ends. Without
+  them the child still appears at once.
+- Add `ButtonSpec.loadingTransition` and `RemixLoadingTransition`, so a
+  style can animate the swap between a button's content and its spinner. The
+  default still swaps at once.
+- Add `indicator`, `indicatorEffects` and `indicatorMotion` to
+  `SegmentedControlSpec`. The indicator draws one surface behind the selected
+  segment and glides when the selection changes, like the tabs indicator.
+- Add `indicator`, `indicatorEffects` and `indicatorMotion` to
+  `ToggleGroupSpec`, with the same gliding indicator.
+- Add `SegmentedControlSpec.segmentSizing` and `RemixSegmentSizing`.
+  `RemixSegmentSizing.content` sizes each segment to its content instead of
+  the largest segment. The default stays equal.
+- The default and builder `RemixMenu` triggers resolve their style with
+  `WidgetState.selected` while the menu is open, until its exit transition
+  starts, so `MenuTriggerStyler().onSelected(...)` styles the open trigger.
+- Add `RemixMenuTrigger.trailingIcon` and `MenuTriggerSpec.trailingIcon`. The
+  default trigger shows an icon after its label when either sets one.
+- Add `MenuSpec.positioning`. `RemixMenu.positioning` is now optional; when
+  it is omitted, the style's positioning places the root panel, then the
+  previous default.
+- Add `MenuSpec.itemTransition` and `RemixMenuItemTransition`. The builder
+  wraps each root-panel entry with the panel animation and the entry's index,
+  so rows can stagger.
+- Add `ButtonStyler.onLoading`. It applies while a `RemixButton` is loading
+  and, declared after `onDisabled`, overrides the disabled look.
+- Add `RemixSegmentedControlItem.trailing` for content after the label, such
+  as a count badge.
+
+### Fixes
+
+- `RemixButton` and `RemixIconButton` keep their subtree mounted and their
+  size under tight constraints when `loading` changes. A loading button in a
+  fixed-width parent no longer shrinks to its content.
 
 ## 1.0.0-rc.7
 

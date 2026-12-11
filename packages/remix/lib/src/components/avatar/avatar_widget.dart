@@ -39,6 +39,7 @@ class RemixAvatar extends StatelessWidget {
     this.labelBuilder,
     this.icon,
     this.iconBuilder,
+    this.badge,
     this.style = const AvatarStyler.create(),
     this.styleSpec,
   });
@@ -74,6 +75,14 @@ class RemixAvatar extends StatelessWidget {
   /// Optional builder that exposes the resolved [IconSpec] for custom icon
   /// rendering while preserving configured icon styling.
   final RemixAvatarIconBuilder? iconBuilder;
+
+  /// Optional overlay, such as a status dot, pinned to the bottom end corner.
+  ///
+  /// It paints above the container and outside its clip, so a circular
+  /// avatar does not cut a dot that sits on its corner. It is placed against
+  /// the avatar's outer bounds, including any container margin; pad or
+  /// translate the badge to move it. Its semantics stay caller-owned.
+  final Widget? badge;
 
   /// The style configuration for the avatar.
   final AvatarStyler style;
@@ -115,6 +124,7 @@ class RemixAvatar extends StatelessWidget {
           current = _RemixAvatarImageLayer(
             image: image,
             onError: onBackgroundImageError,
+            transition: spec.imageTransition,
             fallback: current,
           );
         }
@@ -127,6 +137,7 @@ class RemixAvatar extends StatelessWidget {
                 child: _RemixAvatarImageLayer(
                   image: image,
                   onError: onForegroundImageError,
+                  transition: spec.imageTransition,
                   fallback: const SizedBox.expand(),
                 ),
               ),
@@ -134,9 +145,18 @@ class RemixAvatar extends StatelessWidget {
           );
         }
 
-        return Box(
+        final avatar = Box(
           styleSpec: spec.container,
           child: Container(alignment: .center, child: current),
+        );
+        if (badge == null) return avatar;
+
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            avatar,
+            PositionedDirectional(end: 0, bottom: 0, child: badge!),
+          ],
         );
       },
     );
@@ -150,11 +170,13 @@ class _RemixAvatarImageLayer extends StatefulWidget {
     required this.image,
     required this.fallback,
     this.onError,
+    this.transition,
   });
 
   final ImageProvider image;
   final Widget fallback;
   final ImageErrorListener? onError;
+  final RemixAvatarImageTransition? transition;
 
   @override
   State<_RemixAvatarImageLayer> createState() => _RemixAvatarImageLayerState();
@@ -169,23 +191,38 @@ class _RemixAvatarImageLayerState extends State<_RemixAvatarImageLayer> {
     if (oldWidget.image != widget.image) _reportedError = false;
   }
 
+  bool get _hidesFallbackWhileLoading =>
+      widget.transition?.showFallbackWhileLoading == false;
+
+  /// Keeps the fallback's layout and semantics while it is not painted.
+  Widget get _hiddenFallback =>
+      Opacity(opacity: 0, alwaysIncludeSemantics: true, child: widget.fallback);
+
   @override
   Widget build(BuildContext context) {
+    final transition = widget.transition;
+
     return Image(
       image: widget.image,
       fit: BoxFit.cover,
       excludeFromSemantics: true,
       frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-        if (!wasSynchronouslyLoaded && frame == null) return widget.fallback;
+        if (!wasSynchronouslyLoaded && frame == null) {
+          return _hidesFallbackWhileLoading ? _hiddenFallback : widget.fallback;
+        }
         return Stack(
           fit: StackFit.passthrough,
           children: [
-            Opacity(
-              opacity: 0,
-              alwaysIncludeSemantics: true,
-              child: widget.fallback,
+            _hiddenFallback,
+            Positioned.fill(
+              child: transition == null || wasSynchronouslyLoaded
+                  ? child
+                  : _RemixAvatarAppear(
+                      transition: transition,
+                      blurSigma: transition.blurSigma,
+                      child: child,
+                    ),
             ),
-            Positioned.fill(child: child),
           ],
         );
       },
@@ -197,7 +234,14 @@ class _RemixAvatarImageLayerState extends State<_RemixAvatarImageLayer> {
             if (mounted) onError?.call(error, stackTrace);
           });
         }
-        return widget.fallback;
+        if (transition == null || !_hidesFallbackWhileLoading) {
+          return widget.fallback;
+        }
+
+        return _RemixAvatarAppear(
+          transition: transition,
+          child: widget.fallback,
+        );
       },
     );
   }
