@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:mix_annotations/mix_annotations.dart';
 import 'package:remix/remix.dart';
@@ -437,6 +439,8 @@ const _dash = 3.0;
 const _sampleSize = Size(36, 28);
 const _sampleRadius = 9.0;
 const _readoutGap = 10.0;
+// Between the readout's lines when large text wraps it.
+const _readoutLineGap = 6.0;
 const _gradeHeight = 22.0;
 const _gradePaddingX = 8.0;
 const _triggerHeight = 44.0;
@@ -616,6 +620,8 @@ class UiColorPickerHeader extends StatelessWidget {
   final String label;
 
   /// Called when the Done button is pressed. Null shows no button.
+  ///
+  /// Inside a picker, [RemixColorPicker.commitInput] runs before [onDone].
   final VoidCallback? onDone;
 
   /// The Done button's accessible name.
@@ -639,11 +645,14 @@ class UiColorPickerHeader extends StatelessWidget {
                 child: _Title(label: label, color: color),
               ),
             ),
-            if (onDone != null)
+            if (onDone case final onDone?)
               RemixIconButton(
                 icon: RemixIcons.check,
                 semanticLabel: doneLabel,
-                onPressed: onDone,
+                onPressed: () {
+                  RemixColorPicker.commitInput(context);
+                  onDone();
+                },
                 style: _partButtonStyle(),
               ),
           ],
@@ -662,6 +671,11 @@ class UiColorPickerHeader extends StatelessWidget {
 /// pill: `success` for AAA and AA, `warning` for AA large, `error8` for
 /// Fails, each on a tint of itself. A color that is not opaque is measured
 /// as it shows over [background].
+///
+/// Large text grows the sample and the pill past those sizes rather than
+/// cutting their text. When the sample, ratio and grade no longer fit on one
+/// line, the sample, ratio and caption wrap, and the grade moves below them,
+/// to the line's end.
 ///
 /// [highContrast], or the theme's switch, moves the sample's edge to
 /// `gray10` and the grade's text to `gray12`.
@@ -729,6 +743,65 @@ class UiColorPickerContrast extends StatelessWidget {
     final ink = UiTokens.gray12.resolve(context);
     final small = UiTokens.text1.resolve(context);
     final body = UiTokens.text2.resolve(context).copyWith(fontWeight: _medium);
+    final sampleStyle = body.copyWith(color: color);
+    final ratioText = '${ratio.toStringAsFixed(2)}:1';
+    final ratioStyle = body.copyWith(
+      color: ink,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final label = gradeLabel(grade);
+    final gradeStyle = small.copyWith(
+      fontWeight: _medium,
+      color: contrast ? ink : tone,
+    );
+    const sampleEdge = 1.0;
+
+    final sample = Container(
+      // At least 36 by 28, growing with large text.
+      constraints: BoxConstraints(
+        minWidth: _sampleSize.width,
+        minHeight: _sampleSize.height,
+      ),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(_sampleRadius),
+        border: Border.all(
+          width: sampleEdge,
+          color: (contrast ? UiTokens.gray10 : UiTokens.gray7).resolve(context),
+        ),
+      ),
+      child: Align(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Text('Aa', style: sampleStyle),
+      ),
+    );
+    final ratioLabel = Text(ratioText, style: ratioStyle);
+    final captionLabel = Text(
+      caption,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: small.copyWith(color: UiTokens.gray11.resolve(context)),
+    );
+    final pill = RemixReducedMotionBuilder(
+      builder: (context, reduceMotion) => AnimatedContainer(
+        duration: reduceMotion ? Duration.zero : UiMotion.standard,
+        curve: UiMotion.easeStandard,
+        // At least 22 tall, growing with large text.
+        constraints: const BoxConstraints(minHeight: _gradeHeight),
+        padding: const EdgeInsets.symmetric(horizontal: _gradePaddingX),
+        decoration: ShapeDecoration(
+          color: tone.withValues(alpha: tint),
+          shape: const StadiumBorder(),
+        ),
+        child: Align(
+          widthFactor: 1,
+          heightFactor: 1,
+          // Wraps only when a long grade name is wider than the readout.
+          child: Text(label, style: gradeStyle),
+        ),
+      ),
+    );
 
     return Semantics(
       container: true,
@@ -740,69 +813,73 @@ class UiColorPickerContrast extends StatelessWidget {
             top: _swatchesGap,
             right: _inset,
           ),
-          child: Row(
-            children: [
-              Container(
-                width: _sampleSize.width,
-                height: _sampleSize.height,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: background,
-                  borderRadius: BorderRadius.circular(_sampleRadius),
-                  border: Border.all(
-                    color: (contrast ? UiTokens.gray10 : UiTokens.gray7)
-                        .resolve(context),
-                  ),
-                ),
-                child: Text('Aa', style: body.copyWith(color: color)),
-              ),
-              const SizedBox(width: _readoutGap),
-              Text(
-                '${ratio.toStringAsFixed(2)}:1',
-                style: body.copyWith(
-                  color: ink,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-              const SizedBox(width: _readoutGap),
-              Expanded(
-                child: Text(
-                  caption,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: small.copyWith(
-                    color: UiTokens.gray11.resolve(context),
-                  ),
-                ),
-              ),
-              const SizedBox(width: _readoutGap),
-              RemixReducedMotionBuilder(
-                builder: (context, reduceMotion) => AnimatedContainer(
-                  duration: reduceMotion ? Duration.zero : UiMotion.standard,
-                  curve: UiMotion.easeStandard,
-                  height: _gradeHeight,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: _gradePaddingX,
-                  ),
-                  alignment: Alignment.center,
-                  decoration: ShapeDecoration(
-                    color: tone.withValues(alpha: tint),
-                    shape: const StadiumBorder(),
-                  ),
-                  child: Text(
-                    gradeLabel(grade),
-                    maxLines: 1,
-                    style: small.copyWith(
-                      fontWeight: _medium,
-                      color: contrast ? ink : tone,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // The sample, ratio, grade and gaps, with no room for the
+              // caption.
+              final needed =
+                  math.max(
+                    _sampleSize.width,
+                    _textWidth(context, 'Aa', sampleStyle) + 2 * sampleEdge,
+                  ) +
+                  _textWidth(context, ratioText, ratioStyle) +
+                  _textWidth(context, label, gradeStyle) +
+                  2 * _gradePaddingX +
+                  3 * _readoutGap;
+              if (needed <= constraints.maxWidth) {
+                return Row(
+                  children: [
+                    sample,
+                    const SizedBox(width: _readoutGap),
+                    ratioLabel,
+                    const SizedBox(width: _readoutGap),
+                    Expanded(child: captionLabel),
+                    const SizedBox(width: _readoutGap),
+                    pill,
+                  ],
+                );
+              }
+
+              // Large text in a narrow panel: the parts wrap, and the grade
+              // moves below them, to the line's end, rather than any of them
+              // being cut.
+              return Column(
+                mainAxisSize: .min,
+                crossAxisAlignment: .end,
+                children: [
+                  SizedBox(
+                    width: constraints.maxWidth,
+                    child: Wrap(
+                      spacing: _readoutGap,
+                      runSpacing: _readoutLineGap,
+                      crossAxisAlignment: .center,
+                      children: [sample, ratioLabel, captionLabel],
                     ),
                   ),
-                ),
-              ),
-            ],
+                  const SizedBox(height: _readoutLineGap),
+                  pill,
+                ],
+              );
+            },
           ),
         ),
       ),
+    );
+  }
+
+  /// The width [text] takes in [style], as a [Text] here would lay it out.
+  static double _textWidth(BuildContext context, String text, TextStyle style) {
+    var resolved = DefaultTextStyle.of(context).style.merge(style);
+    if (MediaQuery.boldTextOf(context)) {
+      resolved = resolved.merge(const TextStyle(fontWeight: FontWeight.bold));
+    }
+
+    return TextPainter.computeWidth(
+      text: TextSpan(text: text, style: resolved),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+      maxLines: 1,
     );
   }
 }
@@ -824,6 +901,8 @@ class UiColorPickerAddSwatch extends StatelessWidget {
   });
 
   /// Called when the button is pressed. Null disables it.
+  ///
+  /// Inside a picker, [RemixColorPicker.commitInput] runs before [onPressed].
   final VoidCallback? onPressed;
 
   /// The button's accessible name, such as "Save #2F6BFF".
@@ -844,7 +923,13 @@ class UiColorPickerAddSwatch extends StatelessWidget {
       child: RemixIconButton(
         icon: RemixIcons.plus,
         semanticLabel: semanticLabel,
-        onPressed: onPressed,
+        onPressed: switch (onPressed) {
+          final onPressed? => () {
+            RemixColorPicker.commitInput(context);
+            onPressed();
+          },
+          null => null,
+        },
         style: _partButtonStyle()
             .size(_swatchSize, _swatchSize)
             .borderRadius(.circular(_swatchSize / 2))
@@ -1039,7 +1124,7 @@ class _UiColorPickerPopoverState extends State<UiColorPickerPopover> {
           details: contrastBackground == null
               ? null
               : (context, value) => UiColorPickerContrast(
-                  color: color,
+                  color: value.toColor(),
                   background: contrastBackground,
                   highContrast: highContrast,
                 ),

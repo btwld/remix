@@ -497,12 +497,16 @@ a 9px corner and a gray-7 frame, the WCAG 2 ratio in 13px medium tabular
 gray 12, a 12px gray-11 caption that gives way first, and the grade in a 22px
 pill: `success` on a 14 percent tint of itself for AAA (7:1) and AA (4.5:1),
 `warning` on 16 percent for AA large (3:1), `error8` on 12 percent for Fails.
-A color that is not opaque is measured as it shows over the background, and
-a Display P3 color or background is measured as the sRGB color it shows.
+The sample and pill grow with larger text, and the grade moves to a new line
+when it cannot fit beside the sample and ratio. The readout measures the
+selected color over the background, including its opacity when the alpha
+control is hidden. A Display P3 color or background is measured in sRGB.
 Assistive technology gets the row as one sentence.
 `FortalColorPickerAddSwatch` is a 30px circle with a dashed gray-8 edge and a
 16px plus in gray 11; it reports a press and stores nothing, so the app owns
-the swatch list. Both buttons take Fortal's focus ring.
+the swatch list. Done and Save commit a valid pending hex edit before their
+callbacks run, including when activated by assistive technology. Both buttons
+take Fortal's focus ring.
 
 `FortalColorPickerPopover` opens the whole panel from a swatch trigger: a 44px
 pill on `colorPanelSolid` with a gray-7 frame, the resting shadow, the 32px

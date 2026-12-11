@@ -77,14 +77,12 @@ class _Popover extends StatefulWidget {
     this.color = _blue,
     this.log,
     this.style = const ColorPickerStyler.create(),
-    this.background = const Color(0xFFFFFFFF),
   });
 
   final bool highContrast;
   final Color color;
   final List<String>? log;
   final ColorPickerStyler style;
-  final Color? background;
 
   @override
   State<_Popover> createState() => _PopoverState();
@@ -107,7 +105,6 @@ class _PopoverState extends State<_Popover> {
         child: FortalColorPickerPopover(
           highContrast: widget.highContrast,
           style: widget.style,
-          contrastBackground: widget.background,
           value: value,
           onChanged: (next) {
             setState(() => value = next);
@@ -600,51 +597,153 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('touching Done commits the typed hex once, then closes', (
-      tester,
-    ) async {
-      final log = <String>[];
-      await tester.pumpRemixApp(
-        _Popover(color: const Color(0xFF6699CC), log: log),
-        accent: .orla,
-      );
-      await tester.tap(find.bySemanticsLabel('Color, #6699CC'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(EditableText), '#FF0000');
-      await tester.pump();
+    // A screen reader activates by semantics, with no pointer down outside
+    // the input to commit its edit first.
+    for (final (how, activate) in <(String, _Activate)>[
+      ('touching', (tester, label) => tester.tap(find.bySemanticsLabel(label))),
+      (
+        'assistive tap on',
+        (tester, label) async {
+          tester.semantics.tap(find.semantics.byLabel(label));
+        },
+      ),
+    ]) {
+      testWidgets('$how Done commits the typed hex once, then closes', (
+        tester,
+      ) async {
+        final log = <String>[];
+        await tester.pumpRemixApp(
+          _Popover(color: const Color(0xFF6699CC), log: log),
+          accent: .orla,
+        );
+        await _openAndType(tester, '#FF0000');
 
-      await tester.tap(_done);
-      await tester.pumpAndSettle();
-      expect(_panel, findsNothing);
-      expect(log, ['changed #FF0000']);
+        await activate(tester, 'Done');
+        await tester.pumpAndSettle();
+        expect(_panel, findsNothing);
+        expect(log, ['changed #FF0000']);
 
-      await tester.tap(find.bySemanticsLabel('Color, #FF0000'));
-      await tester.pumpAndSettle();
-      expect(
-        find.descendant(of: _header, matching: _text('#FF0000')),
-        findsOne,
-      );
-      expect(
-        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
-        '#FF0000',
-      );
-    });
+        await tester.tap(find.bySemanticsLabel('Color, #FF0000'));
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(of: _header, matching: _text('#FF0000')),
+          findsOne,
+        );
+        expect(
+          tester
+              .widget<EditableText>(find.byType(EditableText))
+              .controller
+              .text,
+          '#FF0000',
+        );
+      });
 
-    testWidgets('touching Save color saves the typed hex', (tester) async {
-      final log = <String>[];
-      await tester.pumpRemixApp(
-        _Popover(color: const Color(0xFF6699CC), log: log),
-        accent: .orla,
-      );
-      await tester.tap(find.bySemanticsLabel('Color, #6699CC'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(EditableText), '#FF0000');
-      await tester.pump();
+      testWidgets('$how Save color saves the typed hex, and Done after it '
+          'reports nothing again', (tester) async {
+        final log = <String>[];
+        await tester.pumpRemixApp(
+          _Popover(color: const Color(0xFF6699CC), log: log),
+          accent: .orla,
+        );
+        await _openAndType(tester, '#FF0000');
 
-      await tester.tap(find.bySemanticsLabel('Save color'));
-      await tester.pump();
-      expect(log, ['changed #FF0000', 'add #FF0000']);
-    });
+        await activate(tester, 'Save color');
+        await tester.pump();
+        expect(log, ['changed #FF0000', 'add #FF0000']);
+
+        await activate(tester, 'Done');
+        await tester.pumpAndSettle();
+        expect(_panel, findsNothing);
+        expect(log, ['changed #FF0000', 'add #FF0000']);
+      });
+
+      testWidgets('$how Save color or Done with text that is not a color '
+          'reports no change and keeps the text', (tester) async {
+        final log = <String>[];
+        await tester.pumpRemixApp(
+          _Popover(color: const Color(0xFF6699CC), log: log),
+          accent: .orla,
+        );
+        await _openAndType(tester, '#FF000');
+
+        await activate(tester, 'Save color');
+        await tester.pump();
+        expect(log, ['add #6699CC']);
+        expect(
+          tester
+              .widget<EditableText>(find.byType(EditableText))
+              .controller
+              .text,
+          '#FF000',
+        );
+
+        await activate(tester, 'Done');
+        await tester.pumpAndSettle();
+        expect(_panel, findsNothing);
+        expect(log, ['add #6699CC']);
+        expect(find.bySemanticsLabel('Color, #6699CC'), findsOne);
+      });
+
+      testWidgets('$how Save color with an owner that declines requests the '
+          'typed hex once and shows the color again', (tester) async {
+        final log = <String>[];
+        await tester.pumpRemixApp(
+          Align(
+            alignment: Alignment.topLeft,
+            child: FortalColorPickerPopover(
+              value: HSVColor.fromColor(const Color(0xFF6699CC)),
+              onChanged: (next) => log.add(
+                'requested ${RemixColorPicker.formatHex(next.toColor())}',
+              ),
+              onAddSwatch: () => log.add('add'),
+            ),
+          ),
+          accent: .orla,
+        );
+        await _openAndType(tester, '#FF0000');
+
+        await activate(tester, 'Save color');
+        await tester.pump();
+        expect(log, ['requested #FF0000', 'add']);
+        expect(
+          tester
+              .widget<EditableText>(find.byType(EditableText))
+              .controller
+              .text,
+          '#6699CC',
+        );
+
+        await activate(tester, 'Done');
+        await tester.pumpAndSettle();
+        expect(log, ['requested #FF0000', 'add']);
+      });
+
+      testWidgets('$how Done and add outside a picker report each press once', (
+        tester,
+      ) async {
+        final log = <String>[];
+        await tester.pumpRemixApp(
+          Row(
+            mainAxisSize: .min,
+            children: [
+              Expanded(
+                child: FortalColorPickerHeader(
+                  color: _blue,
+                  onDone: () => log.add('done'),
+                ),
+              ),
+              FortalColorPickerAddSwatch(onPressed: () => log.add('add')),
+            ],
+          ),
+          accent: .orla,
+        );
+
+        await activate(tester, 'Done');
+        await activate(tester, 'Save color');
+        await tester.pump();
+        expect(log, ['done', 'add']);
+      });
+    }
 
     testWidgets('the panel opens named at once under reduced motion, and '
         'Escape closes it', (tester) async {
@@ -719,7 +818,7 @@ void main() {
             data: MediaQuery.of(
               context,
             ).copyWith(textScaler: const TextScaler.linear(2)),
-            child: const _Popover(background: null),
+            child: const _Popover(),
           ),
         ),
         accent: .orla,
@@ -827,6 +926,26 @@ void main() {
         (painted.decoration as BoxDecoration).border!.top.color,
         _token(tester, FortalTokens.gray8),
       );
+    });
+
+    testWidgets('hiding opacity preserves the selected color in the contrast '
+        'readout', (tester) async {
+      await tester.pumpRemixApp(
+        Align(
+          child: FortalColorPickerPopover(
+            value: const HSVColor.fromAHSV(0, 0, 0, 0),
+            onChanged: (_) {},
+            showAlpha: false,
+          ),
+        ),
+        accent: .orla,
+      );
+      await tester.tap(_text('Color'));
+      await tester.pumpAndSettle();
+
+      expect(_text('1.00:1'), findsOneWidget);
+      expect(_text('Fails'), findsOneWidget);
+      expect(find.semantics.byLabel('Contrast 1.00 to 1, fails'), findsOne);
     });
 
     testWidgets('a null background and no add callback drop those parts', (
@@ -1018,3 +1137,13 @@ void main() {
 }
 
 final _iconButton = find.byType(RemixIconButton);
+
+/// Opens the #6699CC popover and leaves [text] pending in its hex input.
+Future<void> _openAndType(WidgetTester tester, String text) async {
+  await tester.tap(find.bySemanticsLabel('Color, #6699CC'));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(EditableText), text);
+  await tester.pump();
+}
+
+typedef _Activate = Future<void> Function(WidgetTester tester, String label);
