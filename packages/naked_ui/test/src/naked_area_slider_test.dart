@@ -23,6 +23,7 @@ void main() {
   Widget harness({
     required Offset value,
     required List<Offset> requests,
+    List<Offset>? endValues,
     List<String>? log,
     double step = 0.01,
     double largeStep = 0.1,
@@ -64,7 +65,10 @@ void main() {
                   }
                 },
           onChangeStart: (v) => log?.add('start ${fixed(v)}'),
-          onChangeEnd: (v) => log?.add('end ${fixed(v)}'),
+          onChangeEnd: (v) {
+            endValues?.add(v);
+            log?.add('end ${fixed(v)}');
+          },
           onDragChange: (dragging) => log?.add('drag $dragging'),
           onFocusChange: (focused) => log?.add('focus $focused'),
           builder: (context, state, child) {
@@ -493,12 +497,14 @@ void main() {
       tester,
     ) async {
       final requests = <Offset>[];
+      final endValues = <Offset>[];
       final log = <String>[];
       late NakedAreaSliderState state;
       await tester.pumpWidget(
         harness(
           value: const Offset(0.4, 0.8),
           requests: requests,
+          endValues: endValues,
           log: log,
           autofocus: false,
           onBuild: (s) => state = s,
@@ -521,6 +527,7 @@ void main() {
       await tester.pump();
 
       expect(requests, const [Offset(0.25, 0.75), Offset(0.265, 0.75)]);
+      expect(endValues, [requests.last]);
       expect(state.isDragging, isFalse);
       expect(state.value, const Offset(0.27, 0.75));
       expect(log, [
@@ -603,12 +610,13 @@ void main() {
     testWidgets('toggling excludeSemantics mid-drag keeps the gesture', (
       tester,
     ) async {
+      final requests = <Offset>[];
       final log = <String>[];
       late NakedAreaSliderState state;
       await tester.pumpWidget(
         harness(
           value: const Offset(0.4, 0.8),
-          requests: [],
+          requests: requests,
           log: log,
           autofocus: false,
           onBuild: (s) => state = s,
@@ -620,13 +628,16 @@ void main() {
       await tester.pumpWidget(
         harness(
           value: const Offset(0.25, 0.75),
-          requests: [],
+          requests: requests,
           log: log,
           autofocus: false,
           excludeSemantics: true,
           onBuild: (s) => state = s,
         ),
       );
+      expect(state.isDragging, isTrue);
+      await gesture.moveTo(const Offset(100, 50));
+      expect(requests, const [Offset(0.25, 0.75), Offset(0.5, 0.5)]);
       await gesture.up();
       await tester.pump();
 
@@ -636,8 +647,9 @@ void main() {
         'start 0.400, 0.800',
         'changed',
         'focus true',
+        'changed',
         'drag false',
-        'end 0.250, 0.750',
+        'end 0.500, 0.500',
       ]);
     });
 
