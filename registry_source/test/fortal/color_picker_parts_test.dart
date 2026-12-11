@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/material.dart' show AlertDialog, MaterialApp;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -207,6 +208,59 @@ bool _focused(WidgetTester tester, String label) =>
     ui.Tristate.isTrue;
 
 void main() {
+  testWidgets('the standalone readout fits a stock AlertDialog', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const FortalTheme(
+        child: MaterialApp(
+          home: AlertDialog(content: FortalColorPickerContrast(color: _blue)),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getRect(_contrast).contains(tester.getCenter(_text('AA large'))),
+      isTrue,
+    );
+  });
+
+  for (final width in [304.0, 180.0]) {
+    testWidgets('an inline picker measures its readout under IntrinsicHeight '
+        'at ${width.toInt()}px', (tester) async {
+      await tester.pumpRemixApp(
+        SizedBox(
+          width: width,
+          child: IntrinsicHeight(
+            child: FortalColorPicker(
+              value: HSVColor.fromColor(_blue),
+              details: (context, value) =>
+                  FortalColorPickerContrast(color: value.toColor()),
+            ),
+          ),
+        ),
+        accent: .orla,
+        textDirection: TextDirection.rtl,
+      );
+      expect(tester.takeException(), isNull);
+      final readout = tester.renderObject<RenderBox>(_contrast);
+      expect(readout.getDryLayout(readout.constraints), readout.size);
+      expect(
+        readout.getMaxIntrinsicHeight(readout.size.width),
+        readout.size.height,
+      );
+      final ratio = tester.getRect(_text('4.50:1'));
+      final grade = tester.getRect(_text('AA large'));
+      expect(grade.intersect(tester.getRect(_contrast)), grade);
+      expect(grade.left, lessThan(ratio.left));
+      if (width == 180) {
+        expect(grade.top, greaterThanOrEqualTo(ratio.bottom));
+      } else {
+        expect(grade.center.dy, closeTo(ratio.center.dy, 1));
+      }
+    });
+  }
+
   testWidgets('the full cell: header, readout and add button sit on the '
       "panel's 14px grid", (tester) async {
     await tester.pumpRemixApp(const _Full(), accent: .orla);
@@ -838,6 +892,13 @@ void main() {
       expect(tester.getTopLeft(_panel), trigger.topLeft - const Offset(1, 1));
       final header = tester.getRect(_header);
       expect(header.height, greaterThan(32));
+      expect(
+        tester
+            .renderObject<RenderParagraph>(_text('AA large'))
+            .textScaler
+            .scale(12),
+        24,
+      );
       expect(
         tester
             .getRect(find.descendant(of: _header, matching: _text('#2F6BFF')))

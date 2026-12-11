@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mix_annotations/mix_annotations.dart';
 import 'package:remix/remix.dart';
@@ -754,7 +755,6 @@ class UiColorPickerContrast extends StatelessWidget {
       fontWeight: _medium,
       color: contrast ? ink : tone,
     );
-    const sampleEdge = 1.0;
 
     final sample = Container(
       // At least 36 by 28, growing with large text.
@@ -766,7 +766,6 @@ class UiColorPickerContrast extends StatelessWidget {
         color: background,
         borderRadius: BorderRadius.circular(_sampleRadius),
         border: Border.all(
-          width: sampleEdge,
           color: (contrast ? UiTokens.gray10 : UiTokens.gray7).resolve(context),
         ),
       ),
@@ -813,74 +812,141 @@ class UiColorPickerContrast extends StatelessWidget {
             top: _swatchesGap,
             right: _inset,
           ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              // The sample, ratio, grade and gaps, with no room for the
-              // caption.
-              final needed =
-                  math.max(
-                    _sampleSize.width,
-                    _textWidth(context, 'Aa', sampleStyle) + 2 * sampleEdge,
-                  ) +
-                  _textWidth(context, ratioText, ratioStyle) +
-                  _textWidth(context, label, gradeStyle) +
-                  2 * _gradePaddingX +
-                  3 * _readoutGap;
-              if (needed <= constraints.maxWidth) {
-                return Row(
-                  children: [
-                    sample,
-                    const SizedBox(width: _readoutGap),
-                    ratioLabel,
-                    const SizedBox(width: _readoutGap),
-                    Expanded(child: captionLabel),
-                    const SizedBox(width: _readoutGap),
-                    pill,
-                  ],
-                );
-              }
-
-              // Large text in a narrow panel: the parts wrap, and the grade
-              // moves below them, to the line's end, rather than any of them
-              // being cut.
-              return Column(
-                mainAxisSize: .min,
-                crossAxisAlignment: .end,
-                children: [
-                  SizedBox(
-                    width: constraints.maxWidth,
-                    child: Wrap(
-                      spacing: _readoutGap,
-                      runSpacing: _readoutLineGap,
-                      crossAxisAlignment: .center,
-                      children: [sample, ratioLabel, captionLabel],
-                    ),
-                  ),
-                  const SizedBox(height: _readoutLineGap),
-                  pill,
-                ],
-              );
-            },
+          child: _ContrastLayout(
+            children: [
+              sample,
+              ratioLabel,
+              captionLabel,
+              // In a Wrap this takes its own line and puts the pill at its end.
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                heightFactor: 1,
+                child: pill,
+              ),
+            ],
           ),
         ),
       ),
     );
   }
+}
 
-  /// The width [text] takes in [style], as a [Text] here would lay it out.
-  static double _textWidth(BuildContext context, String text, TextStyle style) {
-    var resolved = DefaultTextStyle.of(context).style.merge(style);
-    if (MediaQuery.boldTextOf(context)) {
-      resolved = resolved.merge(const TextStyle(fontWeight: FontWeight.bold));
-    }
+class _ContrastLayout extends MultiChildRenderObjectWidget {
+  const _ContrastLayout({required super.children});
 
-    return TextPainter.computeWidth(
-      text: TextSpan(text: text, style: resolved),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-      locale: Localizations.maybeLocaleOf(context),
-      maxLines: 1,
+  @override
+  _RenderContrastLayout createRenderObject(BuildContext context) =>
+      _RenderContrastLayout(Directionality.of(context));
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderContrastLayout renderObject,
+  ) => renderObject.textDirection = Directionality.of(context);
+}
+
+/// A single line with a flexible caption while the sample, ratio and pill fit.
+/// Otherwise use Flutter's normal wrap layout on these same children.
+class _RenderContrastLayout extends RenderWrap {
+  _RenderContrastLayout(TextDirection direction)
+    : super(
+        textDirection: direction,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: _readoutGap,
+        runSpacing: _readoutLineGap,
+      );
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => getChildrenAsList().fold(
+    3 * spacing,
+    (width, child) => width + child.getMaxIntrinsicWidth(height),
+  );
+
+  Size? _inline(
+    BoxConstraints bounds,
+    ChildLayouter layoutChild, {
+    void Function(RenderBox child, BoxConstraints constraints, Offset offset)?
+    place,
+  }) {
+    final [sample, ratio, caption, pill] = getChildrenAsList();
+    final natural = BoxConstraints(maxHeight: bounds.maxHeight);
+    final sampleSize = layoutChild(sample, natural);
+    final ratioSize = layoutChild(ratio, natural);
+    final pillSize = layoutChild(pill, natural);
+    final fixed =
+        sampleSize.width + ratioSize.width + pillSize.width + 3 * spacing;
+    if (fixed > bounds.maxWidth) return null;
+
+    final captionConstraints = bounds.hasBoundedWidth
+        ? natural.tighten(width: bounds.maxWidth - fixed)
+        : natural;
+    final captionSize = layoutChild(caption, captionConstraints);
+    final size = bounds.constrain(
+      Size(
+        fixed + captionSize.width,
+        math.max(
+          math.max(sampleSize.height, ratioSize.height),
+          math.max(captionSize.height, pillSize.height),
+        ),
+      ),
     );
+    if (place != null) {
+      var start = 0.0;
+      for (final (child, extent, constraints) in [
+        (sample, sampleSize, natural),
+        (ratio, ratioSize, natural),
+        (caption, captionSize, captionConstraints),
+        (pill, pillSize, natural),
+      ]) {
+        final x = textDirection == TextDirection.rtl
+            ? size.width - start - extent.width
+            : start;
+        place(child, constraints, Offset(x, (size.height - extent.height) / 2));
+        start += extent.width + spacing;
+      }
+    }
+    return size;
+  }
+
+  @override
+  void performLayout() {
+    final inline = _inline(
+      constraints,
+      ChildLayoutHelper.layoutChild,
+      place: (child, _, offset) =>
+          (child.parentData! as WrapParentData).offset = offset,
+    );
+    if (inline == null) {
+      super.performLayout();
+    } else {
+      size = inline;
+    }
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _inline(constraints, ChildLayoutHelper.dryLayoutChild) ??
+      super.computeDryLayout(constraints);
+
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) {
+    double? highest;
+    final inline = _inline(
+      constraints,
+      ChildLayoutHelper.dryLayoutChild,
+      place: (child, childConstraints, offset) {
+        final distance = child.getDryBaseline(childConstraints, baseline);
+        if (distance != null) {
+          highest = math.min(highest ?? double.infinity, offset.dy + distance);
+        }
+      },
+    );
+    return inline == null
+        ? super.computeDryBaseline(constraints, baseline)
+        : highest;
   }
 }
 

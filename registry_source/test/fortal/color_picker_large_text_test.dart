@@ -1,3 +1,7 @@
+// Flutter's Chrome widget-test runner stalls loading the bundled font.
+@TestOn('vm')
+library;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,13 +23,22 @@ void main() {
     await loader.load();
   });
 
-  for (final viewportWidth in [800.0, 280.0]) {
+  for (final (viewportWidth, letterSpacing) in [
+    (800.0, null),
+    (280.0, null),
+    (800.0, 1.5),
+  ]) {
     testWidgets('the full contrast readout fits at 200% text with '
-        '${viewportWidth.toInt()}px of viewport width', (tester) async {
+        '${viewportWidth.toInt()}px of viewport width and '
+        '${letterSpacing ?? "default"} letter spacing', (tester) async {
       tester.view
         ..physicalSize = Size(viewportWidth, 800)
         ..devicePixelRatio = 1;
       tester.platformDispatcher.textScaleFactorTestValue = 2;
+      tester.platformDispatcher.letterSpacingOverrideTestValue = letterSpacing;
+      addTearDown(
+        tester.platformDispatcher.clearLetterSpacingOverrideTestValue,
+      );
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpRemixApp(
@@ -72,7 +85,7 @@ void main() {
       }
       final ratio = tester.getRect(find.text('4.50:1'));
       final grade = tester.getRect(find.text('AA large'));
-      if (viewportWidth == 280) {
+      if (viewportWidth == 280 || letterSpacing != null) {
         expect(grade.top, greaterThanOrEqualTo(ratio.bottom));
       } else {
         expect(grade.center.dy, closeTo(ratio.center.dy, 1));
