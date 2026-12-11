@@ -451,6 +451,82 @@ final _cells = <String, Widget Function()>{
     value: const HSVColor.fromAHSV(1, 210, .6, .8),
     onChanged: _noop,
   ),
+  'stepper': () => const SizedBox(
+    width: 520,
+    child: FortalStepper(
+      current: 1,
+      steps: [
+        FortalStep(label: 'Account', description: 'Your details'),
+        FortalStep(label: 'Workspace', description: 'Name and region'),
+        FortalStep(label: 'Invite', description: 'Add teammates'),
+      ],
+    ),
+  ),
+  'empty_state': () => const SizedBox(
+    width: 360,
+    child: FortalEmptyState(
+      title: 'No projects yet',
+      body: 'Create a project to start tracking work.',
+    ),
+  ),
+  'hover_card': () => FortalHoverCard(
+    content: const FortalHoverCardProfile(
+      name: 'Ana Souza',
+      role: 'Product designer',
+    ),
+    child: FortalButton.outline(label: 'Hover for card', onPressed: () {}),
+  ),
+  'drawer': () => SizedBox(
+    width: 320,
+    height: 320,
+    child: FortalDrawer(
+      title: 'Filters',
+      description: 'Narrow the list of invoices.',
+      onClose: () {},
+      closeLabel: 'Close drawer',
+      child: const FortalText('Status and owner.'),
+    ),
+  ),
+  'time_picker': () => SizedBox(
+    width: 240,
+    child: FortalTimePicker(
+      label: 'Start time',
+      description: 'Every 15 minutes.',
+      value: const FortalTime(9, 0),
+      onChanged: _noop,
+    ),
+  ),
+  'scroll_area': () {
+    final controller = ScrollController();
+    return SizedBox(
+      width: 220,
+      height: 140,
+      child: FortalScrollArea(
+        controller: controller,
+        scrollbars: .always,
+        child: ListView(
+          controller: controller,
+          children: [for (var i = 1; i <= 12; i++) FortalText('Invoice $i')],
+        ),
+      ),
+    );
+  },
+  'file_dropzone': () => SizedBox(
+    width: 420,
+    child: FortalFileDropzone(
+      onPressed: () {},
+      note: 'Up to 5 files',
+      onRemove: _noop,
+      files: const [
+        FortalDropzoneFile(
+          id: 'a',
+          name: 'brief.pdf',
+          size: '2.4 MB',
+          status: .uploaded,
+        ),
+      ],
+    ),
+  ),
 };
 
 const _scale = 4.0;
