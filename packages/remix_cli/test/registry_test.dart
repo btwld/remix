@@ -100,20 +100,11 @@ void main() {
       expect(item.files.single.target, '@ui/components/$name.dart');
       expect(item.exports, ['components/$name.dart']);
       expect(catalog.resolve(name).map((item) => item.name), switch (name) {
-        'calendar' => ['theme', 'base_button', 'icon_button', 'select', name],
-        'range_calendar' => [
-          'theme',
-          'base_button',
-          'icon_button',
-          'select',
-          'calendar',
-          name,
-        ],
+        'calendar' => ['theme', 'motion', 'select', name],
+        'range_calendar' => ['theme', 'motion', 'select', 'calendar', name],
         'date_picker' => [
           'theme',
-          'base_button',
-          'button',
-          'icon_button',
+          'motion',
           'select',
           'calendar',
           'popover',
@@ -121,9 +112,7 @@ void main() {
         ],
         _ => [
           'theme',
-          'base_button',
-          'button',
-          'icon_button',
+          'motion',
           'select',
           'calendar',
           'popover',
@@ -135,17 +124,20 @@ void main() {
 
     expect(catalog.resolve('button').map((item) => item.name), [
       'theme',
+      'motion',
       'base_button',
       'button',
     ]);
     expect(catalog.items['data_table']!.registryDependencies, [
       'theme',
+      'motion',
       'checkbox',
       'icon_button',
       'select',
     ]);
     expect(catalog.resolve('data_table').map((item) => item.name), [
       'theme',
+      'motion',
       'checkbox',
       'base_button',
       'icon_button',
@@ -158,6 +150,7 @@ void main() {
         '@ui/theme/computed.dart',
         '@ui/theme/control_styles.dart',
         '@ui/theme/fortal_colors.dart',
+        '@ui/theme/motion.dart',
         '@ui/theme/palette.dart',
         '@ui/theme/surface_frame.dart',
         '@ui/theme/theme.dart',

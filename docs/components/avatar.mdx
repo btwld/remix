@@ -110,8 +110,10 @@ class FortalAvatarExample extends StatelessWidget {
 </CodeGroup>
 
 <Info>
-  Set `fallbackLength: 2` for two-character labels so the generated widget uses
-  the pinned two-initial typography. See the [fortalAvatarStyle source code](https://github.com/btwld/remix/blob/main/registry_source/lib/src/fortal/components/avatar.dart) for all available options.
+  Fortal avatars are circles, 36px by default, in a neutral gray under every
+  accent. Pass `FortalAvatarStatusDot(status: .online, size: size)` as `badge`
+  to show presence. One and two initials share each size's type, so
+  `fallbackLength` no longer changes the look. See the [fortalAvatarStyle source code](https://github.com/btwld/remix/blob/main/registry_source/lib/src/fortal/components/avatar.dart) for all available options.
 </Info>
 
 ## Constructor

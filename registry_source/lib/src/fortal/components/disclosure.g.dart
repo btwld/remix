@@ -6,10 +6,20 @@ part of 'disclosure.dart';
 // MixWidgetGenerator
 // **************************************************************************
 
-/// The Fortal Disclosure recipe.
+/// The Fortal Disclosure recipe: one flush section between 1px rules, drawn
+/// like an item of [FortalAccordion].
 ///
-/// It reads top to bottom: what every disclosure shares, then the variant's
-/// panel colors for rest, hover, press, focus and disabled.
+/// The trigger has no fill. Its text is medium weight, foreground at rest and
+/// secondary under the pointer; its icons are muted at rest and foreground
+/// under the pointer and while open. The content is secondary text with no
+/// inset on the start side. A disabled disclosure shows at 50%. Under the
+/// theme's high contrast the rules move to gray step 10, which keeps 3:1
+/// against the page.
+///
+/// The panel's end inset is a padding modifier around the content box, so a
+/// padding or margin you merge into `.content` adds to it. Clear it with
+/// `.content(BoxStyler().wrap(.padding(EdgeInsetsGeometryMix.end(0))))`; a
+/// padding modifier you merge must be directional too.
 class FortalDisclosure extends StatelessWidget {
   const FortalDisclosure({
     super.key,
@@ -41,7 +51,7 @@ class FortalDisclosure extends StatelessWidget {
     ),
   });
 
-  /// The `gray2` panel inside a 1px gray frame.
+  /// A flush section between gray rules.
   const FortalDisclosure.surface({
     super.key,
     this.size = .size2,
@@ -71,7 +81,7 @@ class FortalDisclosure extends StatelessWidget {
     ),
   }) : variant = FortalDisclosureVariant.surface;
 
-  /// An accent-tinted panel inside a 1px accent frame.
+  /// The same section, with trigger icons in the accent's text step.
   const FortalDisclosure.soft({
     super.key,
     this.size = .size2,

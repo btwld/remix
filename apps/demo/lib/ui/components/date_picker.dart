@@ -3,7 +3,6 @@ import 'package:remix/remix.dart';
 import 'package:remix_ui_icons/remix_ui_icons.dart';
 
 import '../theme/theme.dart';
-import 'button.dart';
 import 'calendar.dart';
 import 'popover.dart';
 
@@ -32,7 +31,7 @@ class FortalDatePicker extends StatelessWidget {
     this.focusNode,
     this.autofocus = false,
     this.positioning = const OverlayPositionConfig(
-      sideOffset: 4,
+      sideOffset: 8,
       collisionPadding: EdgeInsets.all(8),
     ),
     this.buttonStyle = const ButtonStyler.create(),
@@ -85,7 +84,9 @@ class FortalDatePicker extends StatelessWidget {
   /// Visible trigger text without a selected date.
   final String placeholder;
 
-  /// Visible trigger date text. Defaults to [RemixCalendarLabels.fullDate].
+  /// Visible trigger and footer date text. With the English
+  /// [calendarLabels] it defaults to the short form "Mar 12, 2026"; with
+  /// localized month names, to [RemixCalendarLabels.fullDate].
   ///
   /// It only changes what is painted: the accessible value always uses the
   /// complete [RemixCalendarLabels.fullDate], so compact formats such as
@@ -120,8 +121,12 @@ class FortalDatePicker extends StatelessWidget {
   /// Month/year selector styling, resolved in each selector’s state.
   final SelectStyler selectorStyle;
 
+  // The trigger hugs its content, at least 200px, under loose constraints,
+  // so the chevron sits at the end of that width and not of the parent's.
   @override
-  Widget build(BuildContext context) => RemixDatePicker(
+  Widget build(BuildContext context) => IntrinsicWidth(child: _picker(context));
+
+  Widget _picker(BuildContext context) => RemixDatePicker(
     value: value,
     firstDate: firstDate,
     lastDate: lastDate,
@@ -135,39 +140,106 @@ class FortalDatePicker extends StatelessWidget {
     semanticLabel: semanticLabel,
     placeholder: placeholder,
     calendarLabels: calendarLabels,
-    formatDate: formatDate,
+    formatDate: formatDate ?? _shortDate(calendarLabels),
     focusNode: focusNode,
     autofocus: autofocus,
     positioning: positioning,
     icon: RemixIcons.calendar,
-    placeholderStyle: ButtonStyler()
-        .labelColor(FortalTokens.gray10())
-        .labelFontWeight(FortalTokens.fontWeightRegular()),
-    expandedStyle: ButtonStyler().border(
-      .color(FortalTokens.focus8()).width(FortalTokens.borderWidth1()),
+    trailingIcon: RemixIcons.chevronDown,
+    // The value fills the trigger so the chevron sits at its end.
+    textBuilder: (context, spec, text) => SizedBox(
+      width: double.infinity,
+      child: Text(
+        text,
+        style: spec.style,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
     ),
-    buttonStyle: fortalButtonStyle(variant: .outline)
-        .minHeight(fortalCalendarTarget)
-        .minWidth(MediaQuery.textScalerOf(context).scale(200))
-        .spacing(FortalTokens.space2())
-        .icon(
-          .size(
-            MediaQuery.textScalerOf(
-              context,
-            ).scale(FortalTokens.space4.resolve(context)),
-          ),
-        )
-        .merge(buttonStyle),
+    footerBuilder: (context, value) => fortalCalendarFooter(
+      value == null
+          ? calendarLabels.noDate
+          : (formatDate ??
+                _shortDate(calendarLabels) ??
+                calendarLabels.fullDate)(value),
+    ),
+    closeDelay: const Duration(milliseconds: 300),
+    placeholderStyle: ButtonStyler().label(
+      TextStyler().color(fortalMutedInk()),
+    ),
+    expandedStyle: _triggerHover,
+    buttonStyle: _trigger(context).merge(buttonStyle),
     popoverStyle: fortalPopoverStyle()
-        .padding(.all(0))
-        .maxWidth(MediaQuery.textScalerOf(context).scale(480))
+        .padding(.all(FortalTokens.space4()))
+        .borderRadius(.all(FortalTokens.radius6()))
+        .color(FortalTokens.colorPanelSolid())
+        .width(MediaQuery.textScalerOf(context).scale(320))
+        .panelTransition(fortalCalendarPanelTransition)
         .merge(popoverStyle),
     navigationStyle: fortalCalendarNavigationStyle(
       context,
     ).merge(navigationStyle),
     selectorStyle: fortalCalendarSelectorStyle(context).merge(selectorStyle),
     calendarStyle: fortalCalendarStyle(
-      style: fortalCalendarGeometry(context).merge(calendarStyle),
+      style: fortalCalendarGeometry(context, width: 288).merge(calendarStyle),
     ),
   );
 }
+
+/// Fortal's short English date. Null when [labels] carry localized month
+/// names: the order and abbreviation below are English.
+String Function(DateTime)? _shortDate(RemixCalendarLabels labels) {
+  if (labels.month != const RemixCalendarLabels().month) return null;
+
+  return (date) =>
+      '${labels.month(date.month).substring(0, 3)} ${date.day}, ${date.year}';
+}
+
+/// The trigger: a 40px field with the control corner, a 1px gray 7 frame
+/// on gray 2, a 16px muted calendar icon and chevron 9px from 13px tabular
+/// text, 12px in from each side. It never scales; hover and the open state
+/// mute it.
+ButtonStyler _trigger(BuildContext context) {
+  final scaler = MediaQuery.textScalerOf(context);
+
+  return ButtonStyler()
+      .minHeight(FortalTokens.controlHeight2())
+      .minWidth(scaler.scale(200))
+      .padding(.horizontal(FortalTokens.space3()))
+      .spacing(9)
+      .borderRadius(.all(FortalTokens.radius4()))
+      .color(FortalTokens.gray2())
+      .border(.all(.color(_frame()).width(FortalTokens.borderWidth1())))
+      .mainAxisAlignment(.start)
+      .label(
+        TextStyler()
+            .style(FortalTokens.text2.mix())
+            .fontWeight(FortalTokens.fontWeightRegular())
+            .fontFeatures(const [FontFeature.tabularFigures()])
+            .color(FortalTokens.gray12()),
+      )
+      .icon(.size(scaler.scale(16)).color(FortalTokens.gray10()))
+      .onHovered(_triggerHover)
+      .onPressed(_triggerHover)
+      .onDisabled(ButtonStyler().wrap(.opacity(0.5)))
+      .animate(
+        AnimationConfig.curve(
+          duration: FortalMotion.fast,
+          curve: FortalMotion.easeStandard,
+        ),
+      );
+}
+
+final _triggerHover = ButtonStyler()
+    .color(FortalTokens.gray3())
+    .border(.all(.color(_hoverFrame()).width(FortalTokens.borderWidth1())));
+
+/// Gray 7 and 8 frames sit under 1.5:1 on the field.
+final _frame = fortalContrastLift(
+  FortalTokens.gray7,
+  FortalTokens.controlBorder,
+);
+final _hoverFrame = fortalContrastLift(
+  FortalTokens.gray8,
+  FortalTokens.controlBorder,
+);

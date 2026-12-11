@@ -13,12 +13,13 @@ const _sectionLabelLetterSpacing = 0.7;
 
 /// The Fortal Sidebar recipe.
 ///
-/// It paints the solid panel surface with a trailing edge border,
+/// It paints the solid panel surface with a 1px gray-7 trailing edge,
 /// pads the scrolling destination region, keeps section labels compact and
 /// muted, separates sections with the `space2` token, and reuses the
 /// ghost `size2` toggle treatment inside full-width destinations with a
-/// 40-logical-pixel minimum height. The footer carries the divider that
-/// separates account content from navigation.
+/// 40-logical-pixel minimum height. The footer carries the gray-7 divider
+/// that separates account content from navigation. Under the theme's high
+/// contrast both rules move to gray step 10, 3:1 against the panel.
 ///
 /// [highContrast] strengthens section content without changing layout.
 /// [panelPadding] applies host-owned insets inside the painted panel surface.
@@ -49,9 +50,7 @@ SidebarStyler uiSidebarStyle({
     container:
         FlexBoxStyler(padding: EdgeInsetsGeometryMix.maybeValue(panelPadding))
             .color(UiTokens.colorPanelSolid())
-            .border(
-              .end(.color(UiTokens.grayA5()).width(UiTokens.borderWidth1())),
-            ),
+            .border(.end(.color(uiHairline()).width(UiTokens.borderWidth1()))),
     content: FlexBoxStyler()
         .spacing(UiTokens.space2())
         .padding(
@@ -63,7 +62,7 @@ SidebarStyler uiSidebarStyle({
           ),
         ),
     footer: BoxStyler().border(
-      .top(.color(UiTokens.gray6()).width(UiTokens.borderWidth1())),
+      .top(.color(uiHairline()).width(UiTokens.borderWidth1())),
     ),
     sectionLabel: uiTextStyle(size: .size1, weight: .medium)
         .color(highContrast ? UiTokens.gray12() : UiTokens.gray11())
@@ -82,6 +81,10 @@ SidebarStyler uiSidebarStyle({
     destination:
         uiToggleStyle(variant: .ghost, size: .size2, highContrast: highContrast)
             .minHeight(UiTokens.sidebarDestinationMinHeight())
+            // Rows keep their own gap and take no layout from the toggle's
+            // 1px border.
+            .spacing(UiTokens.space1())
+            .border(.width(0))
             // Selected rows sit a step above the hover fill with full-contrast
             // content. The shared ghost toggle's accent3 fill matches the
             // gray hover fill under the default accent.

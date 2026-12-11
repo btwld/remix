@@ -40,7 +40,7 @@ TextStyler fortalHeadingStyle({
   recipe = accent
       ? fortalAccentForeground(recipe, highContrast: highContrast)
       : recipe.color(FortalTokens.gray12());
-  recipe = recipe.inherit(false);
+  recipe = fortalOwnTextStyle(recipe);
 
   return fortalApplyTextFlow(
     recipe,

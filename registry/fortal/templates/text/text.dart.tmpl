@@ -31,7 +31,7 @@ TextStyler {{valuePrefix}}TextStyle({
       : text.color({{typePrefix}}Tokens.gray12());
 
   return {{valuePrefix}}ApplyTextFlow(
-    colored.inherit(false),
+    {{valuePrefix}}OwnTextStyle(colored),
     align: align,
     softWrap: softWrap,
     truncate: truncate,

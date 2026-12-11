@@ -9,7 +9,6 @@ import 'package:registry_source/src/fortal/theme/theme_data.dart';
 const _fortal = 'lib/src/fortal';
 
 final _customizationTokens = {
-  'accent9',
   'accentA1',
   'accentA9',
   'accentA10',
@@ -31,11 +30,60 @@ final _customizationTokens = {
   'grayStroke4',
   'grayStroke5',
   'grayStroke7',
-  'radiusFull',
   'radiusThumb',
-  'shadow1',
   'shadow2',
+  'shadow4',
+  'shadow6',
+  'progressHeight2',
+  'skeletonPulseDuration',
   'shadow1Layers',
+  // Foundation roles the per-component re-skins will read.
+  'toneGreen',
+  'space56',
+  // Text areas now size from the control heights; the token stays for callers.
+  'textAreaMinHeight3',
+  'grayA7',
+  // The pill fill before the segmented control moved to the surface role.
+  'segmentedControlIndicatorBackground',
+  // The inline ghost button boxes, kept for callers that rebuild that look;
+  // the ghost recipes now draw the full control box.
+  'baseButtonGhostMarginX12',
+  'baseButtonGhostMarginY12',
+  'baseButtonGhostMarginX3',
+  'baseButtonGhostMarginY3',
+  'baseButtonGhostMarginX4',
+  'baseButtonGhostMarginY4',
+  'iconButtonGhostMargin3',
+  'iconButtonGhostMargin4',
+  // The search field's clear button no longer borrows the ghost icon button box.
+  'iconButtonGhostMargin1',
+  'iconButtonGhostMargin2',
+  // The select now sizes its chevron and check from the spacing scale.
+  'selectIndicatorWidth1',
+  'selectIndicatorSize2',
+  'selectTriggerIndicatorSize12',
+  'selectTriggerIndicatorSize3',
+  // Recipes reach the opaque neutral steps for these roles now.
+  'grayA9',
+  'grayA10',
+  // Left unused once the stacked re-skins land together.
+  'accentA2',
+  'whiteA1',
+  // The size 1 underline tab's inner padding, kept for callers that rebuild
+  // the underline look; the tabs now draw a pill.
+  'tabInnerPaddingY1',
+  'grayA8',
+  'tabActiveLetterSpacing1',
+  'tabActiveLetterSpacing2',
+  'accent4',
+  // The badge sizes by height and centres its label instead.
+  'badgePaddingY1',
+  'accentA6',
+  // Avatars are circles at every radius; icons fill half the circle.
+  'avatarIconSize3',
+  'radius6OrFull',
+  // The data table frame is the shared gray 7 hairline.
+  'dataTableBorder',
 };
 
 void main() {

@@ -6,7 +6,18 @@ part of 'tabs.dart';
 // MixWidgetGenerator
 // **************************************************************************
 
-/// The Fortal TabBar recipe: the row of tabs over a 1px gray line.
+/// The Fortal TabBar recipe: a muted, framed bar whose raised pill glides to
+/// the selected tab.
+///
+/// The bar hugs its tabs: the muted fill inside a 1px border with 14px
+/// corners, with 4px beside and between the tabs. Each tab carries half of
+/// that gap on either side, so the gap holds in whatever row the caller lays
+/// the tabs out in. The pill is the surface fill with a 1px border, 11px
+/// corners and the resting shadow, inset from the selected tab's 40px touch
+/// target by that half gap and by 4px top and bottom, so it is 32px tall in a
+/// 42px bar. It glides over 200ms on the standard ease. Under the theme's
+/// high contrast both borders move to gray step 10, which keeps 3:1 against
+/// the bar and the page.
 class FortalTabBar extends StatelessWidget {
   const FortalTabBar({
     super.key,
@@ -27,58 +38,16 @@ class FortalTabBar extends StatelessWidget {
   }
 }
 
-/// The Fortal TabView recipe: the panel under the tabs, which it leaves
-/// unstyled.
-class FortalTabView extends StatelessWidget {
-  const FortalTabView({
-    super.key,
-    this.style = const TabViewStyler.create(),
-    required this.tabId,
-    required this.child,
-    this.maintainState = true,
-    this.transitionBuilder,
-    this.animationStyle = const AnimationStyle(
-      curve: Curves.ease,
-      duration: Duration(milliseconds: 200),
-      reverseDuration: Duration(milliseconds: 200),
-    ),
-  });
-
-  final TabViewStyler style;
-
-  final String tabId;
-
-  final Widget child;
-
-  final bool maintainState;
-
-  final RemixTabViewTransitionBuilder? transitionBuilder;
-
-  final AnimationStyle animationStyle;
-
-  @override
-  Widget build(BuildContext _) {
-    return RemixTabView(
-      style: fortalTabViewStyle(style: style),
-      tabId: tabId,
-      maintainState: maintainState,
-      transitionBuilder: transitionBuilder,
-      animationStyle: animationStyle,
-      child: child,
-    );
-  }
-}
-
 /// The Fortal Tab recipe.
 ///
-/// A tab is gray text, darker under the pointer, with a 2px underline in the
-/// accent when selected. The underline is a transparent border at rest, so
-/// selecting a tab does not move it. The selected label is medium weight, and
-/// its letter spacing is adjusted so the bolder label keeps its width. A
-/// disabled tab is gray-alpha-8, underline included, with no fill under the
-/// pointer.
+/// A tab is a 32px trigger with 11px corners and a medium-weight label.
+/// Labels are muted at rest, foreground under the pointer and the accent's
+/// strong text step when selected, where the bar's pill shows through. Colours
+/// change over 150ms. A disabled tab shows at 50%.
 ///
-/// [highContrast] moves the underline to accent step 12.
+/// [highContrast], or the theme's high contrast, moves resting labels from
+/// gray step 10 to step 11 and the selected label to accent step 12, which
+/// keeps 4.5:1 on the bar and the pill.
 class FortalTab extends StatelessWidget {
   const FortalTab({
     super.key,

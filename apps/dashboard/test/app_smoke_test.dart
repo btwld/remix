@@ -48,6 +48,12 @@ Future<void> _openSettingsTab(WidgetTester tester, String name) async {
   await tester.pump(_pageEntered);
 }
 
+// A keyed menu row, without the transition wrapper Remix keys with the same
+// key when the menu staggers its rows in.
+Finder _menuRow(Key key) => find.byWidgetPredicate(
+  (widget) => widget.key == key && widget is! KeyedSubtree,
+);
+
 /// The active page's root, for finders that must not match a page kept
 /// mounted behind it.
 Finder _inPage(UiDashboardDemoPage page, Finder matching) => find.descendant(
@@ -475,15 +481,15 @@ void main() {
       ui.SemanticsRole.menuItem,
     );
     expect(
-      find.byKey(const ValueKey('dashboard-action-profile')),
+      _menuRow(const ValueKey('dashboard-action-profile')),
       findsOneWidget,
     );
     expect(
-      find.byKey(const ValueKey('dashboard-action-preferences')),
+      _menuRow(const ValueKey('dashboard-action-preferences')),
       findsOneWidget,
     );
     expect(
-      find.byKey(const ValueKey('dashboard-action-signout')),
+      _menuRow(const ValueKey('dashboard-action-signout')),
       findsOneWidget,
     );
     expect(
@@ -524,20 +530,33 @@ void main() {
           matching: find.byType(Box),
         )
         .first;
+    // Past the panel's rise and scale, so rows sit at their resting inset.
+    await tester.pump(const Duration(milliseconds: 500));
     expect(tester.getSize(overlay).width, 180);
     expect(tester.getSize(overlay).height, lessThan(180));
-    final contentInset = UiTokens.space1.resolve(
-      tester.element(find.text('View profile')),
+    final row = _menuRow(const ValueKey('dashboard-action-profile'));
+    final panelPadding = uiMenuStyle()
+        .build(tester.element(row))
+        .spec
+        .overlay
+        .spec
+        .box!
+        .spec
+        .padding!
+        .resolve(TextDirection.ltr);
+    expect(
+      tester.getTopLeft(row).dx - tester.getTopLeft(overlay).dx,
+      panelPadding.left,
     );
     expect(
-      tester
-          .getSize(find.byKey(const ValueKey('dashboard-action-profile')))
-          .width,
-      180 - contentInset * 2,
+      tester.getTopRight(overlay).dx - tester.getTopRight(row).dx,
+      panelPadding.right,
     );
 
     await tester.tap(find.text('View profile'));
     await tester.pump();
+    // The open panel fades out before it leaves the tree.
+    await tester.pump(const Duration(milliseconds: 200));
 
     expect(find.text('View profile'), findsNothing);
     expect(find.text('Profile opened'), findsOneWidget);
@@ -558,7 +577,7 @@ void main() {
 
     final content = find.byKey(const ValueKey('topbar-notifications-content'));
     expect(content, findsOneWidget);
-    expect(tester.getSize(content).width, 330);
+    expect(tester.getSize(content).width, 318);
     expect(tester.getSize(content).height, lessThan(300));
   });
 
@@ -581,7 +600,8 @@ void main() {
     final trigger = find.text('Delete workspace');
     await tester.ensureVisible(trigger);
     await tester.tap(trigger);
-    for (var frame = 0; frame < 5; frame++) {
+    // The panel rises on a spring that takes about a second to rest.
+    for (var frame = 0; frame < 12; frame++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
@@ -858,10 +878,10 @@ void main() {
     // The header checkbox comes first, so the next one belongs to row one.
     final rowCheckbox = find.byType(RemixCheckbox).at(1);
 
-    // The interaction target fills the scale-aligned 48px selection cell;
-    // the compact painted checkbox stays 14px square.
-    expect(tester.getSize(selectAll), const Size(48, 48));
-    expect(tester.getSize(rowCheckbox), const Size(48, 48));
+    // The interaction target fills the 44px selection column at the header's
+    // 44px and the row's 52px height; the painted checkbox stays 14px square.
+    expect(tester.getSize(selectAll), const Size(44, 44));
+    expect(tester.getSize(rowCheckbox), const Size(44, 52));
     expect(
       tester.getSize(
         find
@@ -1089,7 +1109,6 @@ Rect _dialogSurfaceRect(WidgetTester tester) {
 
 /// Where a centred dialog panel actually sits vertically.
 ///
-/// The dialog centres inside its safe padded viewport, not the raw one. The
-/// bottom inset is `viewportHeight * 0.06` (54 at this height) while the top is
-/// `space6` (32), so the panel rides 11 logical pixels above the true centre.
-const _dialogCenterY = 439.0;
+/// The dialog centres inside its safe padded viewport, which keeps the same
+/// 12px on every side, so the panel sits at the true centre of the 900px view.
+const _dialogCenterY = 450.0;

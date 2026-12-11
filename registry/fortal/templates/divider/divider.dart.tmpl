@@ -28,7 +28,7 @@ DividerStyler {{valuePrefix}}DividerStyle({
   Axis orientation = Axis.horizontal,
   DividerStyler style = const DividerStyler.create(),
 }) => DividerStyler()
-    .color({{typePrefix}}Tokens.gray6())
+    .color({{valuePrefix}}Hairline())
     .merge(_line(size, orientation))
     .merge(style);
 

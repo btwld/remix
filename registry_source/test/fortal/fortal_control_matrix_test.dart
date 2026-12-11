@@ -1,7 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remix/remix.dart';
 import 'package:registry_source/fortal.dart';
+import 'package:registry_source/src/fortal/theme/computed.dart'
+    show mixOklabPremultiplied;
 
 import '../helpers/test_helpers.dart';
 import 'calendar_recipes_test.dart' as calendars;
@@ -75,6 +79,7 @@ void main() {
       expect(FortalRadioVariant.values, [
         FortalRadioVariant.surface,
         FortalRadioVariant.soft,
+        FortalRadioVariant.card,
       ]);
       expect(FortalSwitchSize.values, [
         FortalSwitchSize.size1,
@@ -236,7 +241,12 @@ void main() {
                   checkbox: fortalCheckboxStyle().build(context).spec,
                   radio: fortalRadioStyle().build(context).spec,
                   progress: fortalProgressStyle().build(context).spec,
-                  badge: fortalBadgeStyle().build(context).spec,
+                  badge: fortalBadgeStyle(tone: .accent).build(context).spec,
+                  badgeInk: mixOklabPremultiplied(
+                    FortalTokens.gray12.resolve(context),
+                    FortalTokens.accent11.resolve(context),
+                    dark ? .94 : .84,
+                  ),
                 );
               },
               accent: accent,
@@ -249,11 +259,9 @@ void main() {
                 color.scale.step(9),
                 isNot(resolved.tokens.gray.scale.step(9)),
               );
-            } else {
-              // Orla retains the neutral's raw scale, with stronger primary
-              // functional roles than the internal gray palette.
-              expect(color.scale, resolved.tokens.gray.scale);
             }
+            // Every accent's labelled solid is the neutral ink.
+            expect(color.solid, resolved.tokens.gray.scale.step(12));
             // Labelled fills read the solid role; marks read the indicator.
             expect(
               (resolved.button.container.spec.box!.spec.decoration
@@ -278,12 +286,9 @@ void main() {
             expect(
               (resolved.progress.indicator.spec.decoration as BoxDecoration)
                   .color,
-              color.track,
+              color.scale.step(9),
             );
-            expect(
-              resolved.badge.label.spec.style?.color,
-              resolved.tokens.accentContentAlpha,
-            );
+            expect(resolved.badge.label.spec.style?.color, resolved.badgeInk);
           },
         );
       }
@@ -293,10 +298,10 @@ void main() {
       tester,
     ) async {
       const expected = <FortalIconButtonSize, (double, double)>{
-        FortalIconButtonSize.size1: (24, 12),
-        FortalIconButtonSize.size2: (32, 16),
-        FortalIconButtonSize.size3: (40, 20),
-        FortalIconButtonSize.size4: (48, 24),
+        FortalIconButtonSize.size1: (32, 16),
+        FortalIconButtonSize.size2: (40, 16),
+        FortalIconButtonSize.size3: (44, 16),
+        FortalIconButtonSize.size4: (48, 16),
       };
 
       for (final entry in expected.entries) {
@@ -316,11 +321,9 @@ void main() {
       }
     });
 
-    testWidgets('button recipes round loading-spinner leaves', (tester) async {
-      final expectedRadius = await resolveInFortalTheme(
-        tester,
-        (context) => fortalSpinnerStyle().build(context).spec.leafRadius,
-      );
+    testWidgets('button recipes draw a three-quarter loading ring', (
+      tester,
+    ) async {
       final button = await resolveInFortalTheme(
         tester,
         (context) => fortalButtonStyle().build(context),
@@ -330,22 +333,43 @@ void main() {
         (context) => fortalIconButtonStyle().build(context),
       );
 
-      expect(button.spec.spinner.spec.leafRadius, expectedRadius);
-      expect(iconButton.spec.spinner.spec.leafRadius, expectedRadius);
+      for (final spinner in [button.spec.spinner, iconButton.spec.spinner]) {
+        // Any leaf field would switch the spinner to its leaf painter.
+        expect(spinner.spec.leafRadius, isNull);
+        expect(spinner.spec.opacity, isNull);
+        expect(spinner.spec.size, 16);
+        expect(spinner.spec.strokeWidth, 0.75);
+        expect(spinner.spec.sweepAngle, closeTo(3 * math.pi / 2, 1e-9));
+        expect(spinner.spec.duration, const Duration(milliseconds: 700));
+      }
+    });
+
+    testWidgets('the spinner is a three-quarter ring, not leaves', (
+      tester,
+    ) async {
+      final spec = await resolveInFortalTheme(
+        tester,
+        (context) => fortalSpinnerStyle().build(context).spec,
+      );
+
+      expect(spec.leafRadius, isNull);
+      expect(spec.opacity, isNull);
+      expect(spec.color, isNull);
+      expect(spec.sweepAngle, closeTo(3 * math.pi / 2, 1e-9));
     });
 
     testWidgets('checkbox and radio sizes resolve exact control metrics', (
       tester,
     ) async {
       const expectedCheckbox = <FortalCheckboxSize, (double, double)>{
-        FortalCheckboxSize.size1: (14, 9),
-        FortalCheckboxSize.size2: (16, 10),
-        FortalCheckboxSize.size3: (20, 12),
+        FortalCheckboxSize.size1: (14, 14),
+        FortalCheckboxSize.size2: (18, 18),
+        FortalCheckboxSize.size3: (20, 20),
       };
       const expectedRadio = <FortalRadioSize, (double, double)>{
-        FortalRadioSize.size1: (14, 5.6),
-        FortalRadioSize.size2: (16, 6.4),
-        FortalRadioSize.size3: (20, 8),
+        FortalRadioSize.size1: (14, 6),
+        FortalRadioSize.size2: (17, 7),
+        FortalRadioSize.size3: (19, 7),
       };
 
       for (final entry in expectedCheckbox.entries) {
@@ -389,9 +413,9 @@ void main() {
       tester,
     ) async {
       const expected = <FortalSwitchSize, (double, double, double)>{
-        FortalSwitchSize.size1: (28, 16, 14),
-        FortalSwitchSize.size2: (36, 20, 18),
-        FortalSwitchSize.size3: (44, 24, 22),
+        FortalSwitchSize.size1: (34, 20, 14),
+        FortalSwitchSize.size2: (42, 24, 18),
+        FortalSwitchSize.size3: (46, 26, 20),
       };
 
       for (final entry in expected.entries) {
@@ -419,10 +443,11 @@ void main() {
     testWidgets('progress and spinner sizes resolve exact metrics', (
       tester,
     ) async {
+      // Heights include the bar's 1px border; the track and fill sit inside.
       const progressHeights = <FortalProgressSize, double>{
-        FortalProgressSize.size1: 4,
-        FortalProgressSize.size2: 6,
-        FortalProgressSize.size3: 8,
+        FortalProgressSize.size1: 5,
+        FortalProgressSize.size2: 7,
+        FortalProgressSize.size3: 9,
       };
       const spinnerSizes = <FortalSpinnerSize, double>{
         FortalSpinnerSize.size1: 12,
@@ -439,10 +464,13 @@ void main() {
           resolved.spec.container.spec.constraints?.maxHeight,
           entry.value,
         );
-        expect(resolved.spec.track.spec.constraints?.maxHeight, entry.value);
+        expect(
+          resolved.spec.track.spec.constraints?.maxHeight,
+          entry.value - 2,
+        );
         expect(
           resolved.spec.indicator.spec.constraints?.maxHeight,
-          entry.value,
+          entry.value - 2,
         );
       }
 
@@ -452,8 +480,8 @@ void main() {
           (context) => fortalSpinnerStyle(size: entry.key).build(context),
         );
         expect(resolved.spec.size, entry.value);
-        expect(resolved.spec.opacity, 0.65);
-        expect(resolved.spec.duration, const Duration(milliseconds: 800));
+        expect(resolved.spec.strokeWidth, 0.75);
+        expect(resolved.spec.duration, const Duration(milliseconds: 700));
       }
     });
 
@@ -461,9 +489,9 @@ void main() {
       tester,
     ) async {
       const expectedHeights = <FortalTextFieldSize, double>{
-        FortalTextFieldSize.size1: 24,
-        FortalTextFieldSize.size2: 32,
-        FortalTextFieldSize.size3: 40,
+        FortalTextFieldSize.size1: 32,
+        FortalTextFieldSize.size2: 40,
+        FortalTextFieldSize.size3: 44,
       };
       final recipes =
           <({Color? color, RemixBoxEffectsSpec? containerEffects})>{};

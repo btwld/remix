@@ -4,9 +4,63 @@ import 'package:flutter/semantics.dart';
 import 'package:remix/remix.dart';
 import 'package:registry_source/fortal.dart';
 
+import '../../helpers/contrast.dart';
 import '../../helpers/test_helpers.dart';
 
 void main() {
+  testWidgets('the default bar is a 7px bordered pill whose fill slides', (
+    tester,
+  ) async {
+    final spec = await resolveInFortalTheme(
+      tester,
+      (context) => fortalProgressStyle().build(context).spec,
+    );
+    final container = spec.container.spec;
+    final border =
+        ((container.decoration! as BoxDecoration).border! as Border).top;
+
+    expect(container.constraints?.maxHeight, 7);
+    expect(border.width, 1);
+    expect(spec.track.spec.constraints?.maxHeight, 5);
+    expect(spec.indicatorFill, RemixProgressFill.slide);
+  });
+
+  for (final mode in [FortalThemeMode.light, FortalThemeMode.dark]) {
+    testWidgets('theme high contrast holds the fill and frame at 3:1 under '
+        'every accent (${mode.name})', (tester) async {
+      for (final accent in FortalAccentColor.values) {
+        late ProgressSpec spec;
+        late Color page;
+        await tester.pumpRemixApp(
+          Builder(
+            builder: (context) {
+              spec = fortalProgressStyle().build(context).spec;
+              page = FortalTokens.colorBackground.resolve(context);
+              return const SizedBox.shrink();
+            },
+          ),
+          accent: accent,
+          mode: mode,
+          highContrast: true,
+        );
+        Color fill(StyleSpec<BoxSpec> box) =>
+            (box.spec.decoration! as BoxDecoration).color!;
+        final frame =
+            ((spec.container.spec.decoration! as BoxDecoration).border!
+                    as Border)
+                .top
+                .color;
+
+        expect(
+          contrastRatio(fill(spec.indicator), fill(spec.track)),
+          greaterThanOrEqualTo(3),
+          reason: accent.name,
+        );
+        expect(contrastRatio(frame, page), greaterThanOrEqualTo(3));
+      }
+    });
+  }
+
   testWidgets('Fortal forwards one named normalized progress node', (
     tester,
   ) async {

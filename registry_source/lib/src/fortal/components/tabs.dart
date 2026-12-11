@@ -1,47 +1,194 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:mix_annotations/mix_annotations.dart';
 import 'package:remix/remix.dart';
 
+import '../motion/motion.dart';
 import '../theme/theme.dart';
 
 part 'tabs.g.dart';
 
-/// The sizes a tab comes in. Pixel values are at 100% theme scaling.
+/// The sizes a tab comes in. Pixel values are at 100% theme scaling. Both
+/// draw a 32px trigger inside the 42px bar.
 enum FortalTabsSize {
-  /// 32px tall, with 12px text.
+  /// 12px text, 8px side padding and a 64px minimum width.
   size1,
 
-  /// 40px tall, with 14px text. The default.
+  /// 13px text, 12px side padding and an 88px minimum width. The default.
   size2,
 }
 
-/// The Fortal TabBar recipe: the row of tabs over a 1px gray line.
+/// The Fortal TabBar recipe: a muted, framed bar whose raised pill glides to
+/// the selected tab.
+///
+/// The bar hugs its tabs: the muted fill inside a 1px border with 14px
+/// corners, with 4px beside and between the tabs. Each tab carries half of
+/// that gap on either side, so the gap holds in whatever row the caller lays
+/// the tabs out in. The pill is the surface fill with a 1px border, 11px
+/// corners and the resting shadow, inset from the selected tab's 40px touch
+/// target by that half gap and by 4px top and bottom, so it is 32px tall in a
+/// 42px bar. It glides over 200ms on the standard ease. Under the theme's
+/// high contrast both borders move to gray step 10, which keeps 3:1 against
+/// the bar and the page.
 @MixWidget(target: RemixTabBar.new)
 TabBarStyler fortalTabBarStyle({
   TabBarStyler style = const TabBarStyler.create(),
 }) => TabBarStyler()
-    .border(
-      .bottom(.color(FortalTokens.grayA5()).width(FortalTokens.borderWidth1())),
+    .mainAxisSize(.min)
+    .padding(.horizontal(_tabInset()))
+    .color(FortalTokens.gray3())
+    .border(BoxBorderMix.all(_edge()))
+    .borderRadius(.all(FortalTokens.radius4()))
+    .indicator(
+      BoxStyler()
+          .margin(.vertical(FortalTokens.space1()).horizontal(_tabInset()))
+          .color(FortalTokens.gray2())
+          .border(BoxBorderMix.all(_edge()))
+          .borderRadius(.all(_pillRadius()))
+          .decoration(
+            BoxDecorationMix.create(boxShadow: FortalTokens.shadow1.mix()),
+          ),
+    )
+    // Measured against the reference glide on a real clock: the morph spring
+    // fits it (sum of squared error under .0001), the standard ease over
+    // 200ms does not (.35).
+    .indicatorMotion(
+      const SpringAnimationConfig(spring: FortalMotion.springMorph),
     )
     .merge(style);
 
-/// The Fortal TabView recipe: the panel under the tabs, which it leaves
-/// unstyled.
-@MixWidget(target: RemixTabView.new)
+/// The Fortal TabView recipe: the panel 16px under the bar, in 13px
+/// secondary text.
+///
+/// [FortalTabView] also slides and fades its panel in and out by default.
 TabViewStyler fortalTabViewStyle({
   TabViewStyler style = const TabViewStyler.create(),
-}) => TabViewStyler().merge(style);
+}) => TabViewStyler(
+  container: BoxStyler()
+      .margin(.top(FortalTokens.space4()))
+      .wrap(
+        WidgetModifierConfig.defaultTextStyle(
+          style: FortalTokens.text2.mix(),
+        ).defaultTextStyle(style: TextStyleMix().color(FortalTokens.gray11())),
+      ),
+).merge(style);
+
+/// The Fortal TabView: a tab's panel, styled by [fortalTabViewStyle].
+///
+/// By default the incoming panel fades in over 200ms on the enter ease while
+/// it slides 8px into place on the smooth spring, and the outgoing panel fades
+/// out over 100ms while it slides 6px the other way. The slide follows the
+/// direction the selection moved. Pass a `null` [transitionBuilder] to swap
+/// panels at once. Reduced motion swaps at once.
+class FortalTabView extends StatelessWidget {
+  const FortalTabView({
+    super.key,
+    this.style = const TabViewStyler.create(),
+    required this.tabId,
+    required this.child,
+    this.maintainState = true,
+    this.transitionBuilder = fortalTabViewTransition,
+    this.animationStyle = fortalTabViewAnimationStyle,
+  });
+
+  final TabViewStyler style;
+
+  final String tabId;
+
+  final Widget child;
+
+  final bool maintainState;
+
+  final RemixTabViewTransitionBuilder? transitionBuilder;
+
+  final AnimationStyle animationStyle;
+
+  @override
+  Widget build(BuildContext _) {
+    return RemixTabView(
+      style: fortalTabViewStyle(style: style),
+      tabId: tabId,
+      maintainState: maintainState,
+      transitionBuilder: transitionBuilder,
+      animationStyle: animationStyle,
+      child: child,
+    );
+  }
+}
+
+/// The timing [fortalTabViewTransition] expects: the incoming panel's spring
+/// forward and 100ms back, both linear because the builder applies the eases.
+const fortalTabViewAnimationStyle = AnimationStyle(
+  curve: Curves.linear,
+  duration: _panelEnter,
+  reverseCurve: Curves.linear,
+  reverseDuration: FortalMotion.instant,
+);
+
+/// [FortalTabView]'s default panel transition.
+Widget fortalTabViewTransition(
+  BuildContext context,
+  Animation<double> animation,
+  int direction,
+  Widget child,
+) => AnimatedBuilder(
+  animation: animation,
+  child: child,
+  builder: (context, child) {
+    final (:opacity, :dx) = _panelFrame(animation, direction);
+
+    return Opacity(
+      opacity: opacity,
+      // The panel fading in is already the selected tab's content.
+      alwaysIncludeSemantics: true,
+      child: Transform.translate(offset: Offset(dx, 0), child: child),
+    );
+  },
+);
+
+/// Long enough for the smooth spring to settle within a tenth of a pixel of
+/// the 8px slide.
+const _panelEnter = Duration(milliseconds: 460);
+const _panelEnterSlide = 8.0;
+const _panelExitSlide = 6.0;
+
+({double opacity, double dx}) _panelFrame(
+  Animation<double> animation,
+  int direction,
+) {
+  final value = animation.value;
+  final status = animation.status;
+  if (status == .reverse || status == .dismissed) {
+    final travelled = FortalMotion.easeStandard.transform(1 - value);
+
+    return (
+      opacity: 1 - travelled,
+      dx: -direction * _panelExitSlide * travelled,
+    );
+  }
+
+  final elapsed = value * _panelEnter.inMicroseconds;
+  final spring = FortalSpringCurve.smooth;
+  final fade = math.min(1.0, elapsed / FortalMotion.standard.inMicroseconds);
+  final slide = math.min(1.0, elapsed / spring.duration.inMicroseconds);
+
+  return (
+    opacity: FortalMotion.easeEnter.transform(fade),
+    dx: direction * _panelEnterSlide * (1 - spring.transform(slide)),
+  );
+}
 
 /// The Fortal Tab recipe.
 ///
-/// A tab is gray text, darker under the pointer, with a 2px underline in the
-/// accent when selected. The underline is a transparent border at rest, so
-/// selecting a tab does not move it. The selected label is medium weight, and
-/// its letter spacing is adjusted so the bolder label keeps its width. A
-/// disabled tab is gray-alpha-8, underline included, with no fill under the
-/// pointer.
+/// A tab is a 32px trigger with 11px corners and a medium-weight label.
+/// Labels are muted at rest, foreground under the pointer and the accent's
+/// strong text step when selected, where the bar's pill shows through. Colours
+/// change over 150ms. A disabled tab shows at 50%.
 ///
-/// [highContrast] moves the underline to accent step 12.
+/// [highContrast], or the theme's high contrast, moves resting labels from
+/// gray step 10 to step 11 and the selected label to accent step 12, which
+/// keeps 4.5:1 on the bar and the pill.
 @MixWidget(target: RemixTab.new)
 TabStyler fortalTabStyle({
   FortalTabsSize size = FortalTabsSize.size2,
@@ -49,102 +196,90 @@ TabStyler fortalTabStyle({
   TabStyler style = const TabStyler.create(),
 }) {
   final metrics = switch (size) {
-    FortalTabsSize.size1 => (
-      height: FortalTokens.space6(),
-      outerPaddingX: FortalTokens.space1(),
-      innerPaddingX: FortalTokens.space1(),
-      innerPaddingY: FortalTokens.tabInnerPaddingY1(),
-      radius: FortalTokens.radius1(),
+    .size1 => (
+      paddingX: FortalTokens.space2(),
+      minWidth: _minWidth1(),
       text: FortalTokens.text1.mix(),
-      activeLetterSpacing: FortalTokens.tabActiveLetterSpacing1(),
+      iconSize: FortalTokens.space3(),
     ),
-    FortalTabsSize.size2 => (
-      height: FortalTokens.space7(),
-      outerPaddingX: FortalTokens.space2(),
-      innerPaddingX: FortalTokens.space2(),
-      innerPaddingY: FortalTokens.space1(),
-      radius: FortalTokens.radius2(),
+    .size2 => (
+      paddingX: FortalTokens.space3(),
+      minWidth: _minWidth2(),
       text: FortalTokens.text2.mix(),
-      activeLetterSpacing: FortalTokens.tabActiveLetterSpacing2(),
+      iconSize: FortalTokens.space4(),
     ),
   };
+  final restInk = highContrast ? FortalTokens.gray11() : fortalMutedInk();
+  final selectedInk = highContrast ? FortalTokens.accent12() : _selectedInk();
 
   return TabStyler()
-      .label(
-        .style(metrics.text).letterSpacing(0.0).color(FortalTokens.grayA11()),
-      )
-      .icon(.color(FortalTokens.grayA11()).size(FortalTokens.space4()))
-      .wrap(
-        .box(
-          BoxStyler()
-              .height(metrics.height)
-              .padding(.horizontal(metrics.outerPaddingX))
-              .alignment(.center)
-              .border(
-                .bottom(
-                  .color(
-                    const Color(0x00000000),
-                  ).width(FortalTokens.borderWidth2()),
-                ),
-              ),
+      .animate(
+        AnimationConfig.curve(
+          duration: FortalMotion.fast,
+          curve: FortalMotion.easeStandard,
         ),
       )
+      .label(
+        .style(
+          metrics.text,
+        ).fontWeight(FortalTokens.fontWeightMedium()).color(restInk),
+      )
+      .icon(.color(restInk).size(metrics.iconSize))
       .container(
         .direction(.horizontal)
-            .padding(.horizontal(metrics.innerPaddingX))
-            .padding(.vertical(metrics.innerPaddingY))
-            .borderRadius(.all(metrics.radius))
+            .minHeight(FortalTokens.controlHeight1())
+            .minWidth(metrics.minWidth)
+            .padding(.horizontal(metrics.paddingX))
+            .borderRadius(.all(_pillRadius()))
             .mainAxisAlignment(.center)
             .spacing(FortalTokens.space2()),
       )
       .onHovered(
-        .label(.color(FortalTokens.gray12()))
-            .icon(.color(FortalTokens.gray12()))
-            .color(FortalTokens.grayA3())
-            .onFocusVisible(.color(FortalTokens.accentA3())),
-      )
-      .onFocusVisible(.containerEffects(fortalFocusOutline()))
-      .onSelected(
         .label(
-              .color(FortalTokens.gray12())
-                  .fontWeight(FortalTokens.fontWeightMedium())
-                  .letterSpacing(metrics.activeLetterSpacing),
-            )
-            .icon(.color(FortalTokens.gray12()))
-            .wrap(
-              .box(
-                BoxStyler().border(
-                  .bottom(
-                    .color(
-                      highContrast
-                          ? FortalTokens.accent12()
-                          : FortalTokens.accentIndicator(),
-                    ).width(FortalTokens.borderWidth2()),
-                  ),
-                ),
-              ),
-            ),
+          .color(FortalTokens.gray12()),
+        ).icon(.color(FortalTokens.gray12())),
       )
-      .wrap(fortalTouchTarget())
+      .onSelected(.label(.color(selectedInk)).icon(.color(selectedInk)))
+      .onFocusVisible(.containerEffects(fortalFocusOutline()))
+      .wrap(fortalTouchTarget().padding(.horizontal(_tabInset())))
       .onDisabled(
         TabStyler()
-            .label(.color(FortalTokens.grayA8()))
-            .icon(.color(FortalTokens.grayA8()))
-            .color(const Color(0x00000000))
+            .label(.color(restInk))
+            .icon(.color(restInk))
             .containerEffects(.outline(.style(.none)))
-            .onSelected(
-              TabStyler().wrap(
-                .box(
-                  BoxStyler().border(
-                    .bottom(
-                      .color(
-                        FortalTokens.grayA8(),
-                      ).width(FortalTokens.borderWidth2()),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            .wrap(.opacity(_disabledOpacity)),
       )
       .merge(style);
 }
+
+const _disabledOpacity = 0.5;
+
+final _selectedInk = fortalContrastLift(
+  FortalTokens.accent11,
+  FortalTokens.accent12,
+);
+
+BorderSideMix _edge() =>
+    BorderSideMix(color: fortalHairline(), width: FortalTokens.borderWidth1());
+
+/// The bar's corner less the 3px between its border and the pill's.
+final _pillRadius = ContextToken<Radius>(
+  (context) => Radius.circular(
+    FortalTokens.radius4.resolve(context).x -
+        FortalTokens.space1.resolve(context) +
+        FortalTokens.borderWidth1.resolve(context),
+  ),
+);
+
+/// Half the 4px gap between tabs.
+final _tabInset = ContextToken<double>(
+  (context) => FortalTokens.space1.resolve(context) / 2,
+);
+
+/// 5.5 and 4 times the 16px step: 88px and 64px.
+final _minWidth2 = ContextToken<double>(
+  (context) => FortalTokens.space4.resolve(context) * 5.5,
+);
+final _minWidth1 = ContextToken<double>(
+  (context) => FortalTokens.space4.resolve(context) * 4,
+);

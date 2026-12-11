@@ -8,7 +8,8 @@ part 'card.g.dart';
 
 /// The looks a card comes in.
 enum UiCardVariant {
-  /// A panel fill inside a 1px gray frame.
+  /// A surface fill inside a 1px gray frame that lifts 2px under a raised
+  /// shadow when hovered.
   surface,
 
   /// No fill or frame until hovered. It sits in a negative margin equal to its
@@ -18,48 +19,54 @@ enum UiCardVariant {
 
 /// The sizes a card comes in. Pixel values are at 100% theme scaling.
 enum UiCardSize {
-  /// 12px padding.
+  /// 18px padding and a 20px corner. The default.
   size1,
 
-  /// 16px padding.
+  /// 20px padding and a 20px corner.
   size2,
 
-  /// 24px padding.
+  /// 24px padding and a 24px corner.
   size3,
 
-  /// 32px padding.
+  /// 32px padding and a 24px corner.
   size4,
 
-  /// 48px padding.
+  /// 48px padding and a 24px corner.
   size5,
 }
 
-/// The Fortal Card recipe: a flat panel. Elevation is reserved for floating
-/// layers, never cards.
+/// The Fortal Card recipe: a quiet surface that rises when hovered.
 ///
-/// It reads top to bottom: the size and focus ring, then the variant's colors
-/// for rest, hover, press and selected, then disabled.
+/// It reads top to bottom: the size and focus, then the variant's colors for
+/// rest, hover and selected, then disabled. A surface card's frame darkens,
+/// a raised shadow appears and the card lifts 2px on hover, all on the snappy
+/// spring. Keyboard focus darkens the frame inside the focus ring. The theme's
+/// high contrast strengthens both frames.
+///
+/// [padded] false runs content to the frame, as full-bleed media needs.
 @MixWidget(target: RemixCard.new)
 CardStyler uiCardStyle({
   UiCardVariant variant = .surface,
   UiCardSize size = .size1,
+  bool padded = true,
   CardStyler style = const CardStyler.create(),
 }) => _base(size)
     .merge(switch (variant) {
       .surface => _surface(),
       .ghost => _ghost(size),
     })
+    .merge(padded ? null : CardStyler().padding(.all(0)))
     .onDisabled(.containerEffects(.outline(.style(.none))))
     .merge(style);
 
 /// The padding, corner size and clipping of each step, and the focus ring.
 CardStyler _base(UiCardSize size) {
   final (:padding, :radius) = switch (size) {
-    .size1 => (padding: UiTokens.space3(), radius: UiTokens.radius4()),
-    .size2 => (padding: UiTokens.space4(), radius: UiTokens.radius4()),
-    .size3 => (padding: UiTokens.space5(), radius: UiTokens.radius5()),
-    .size4 => (padding: UiTokens.space6(), radius: UiTokens.radius5()),
-    .size5 => (padding: UiTokens.space8(), radius: UiTokens.radius6()),
+    .size1 => (padding: UiTokens.space18(), radius: UiTokens.radius6()),
+    .size2 => (padding: UiTokens.space20(), radius: UiTokens.radius6()),
+    .size3 => (padding: UiTokens.space5(), radius: UiTokens.radius7()),
+    .size4 => (padding: UiTokens.space6(), radius: UiTokens.radius7()),
+    .size5 => (padding: UiTokens.space8(), radius: UiTokens.radius7()),
   };
 
   return CardStyler()
@@ -70,19 +77,33 @@ CardStyler _base(UiCardSize size) {
 }
 
 CardStyler _surface() => CardStyler()
-    .color(UiTokens.colorPanel())
-    .border(.all(.color(UiTokens.gray6()).width(UiTokens.borderWidth1())))
-    .containerEffects(.backdropBlur(UiTokens.panelBlur()))
-    .onHovered(.border(.all(.color(UiTokens.gray7()))))
-    .onPressed(.color(UiTokens.gray3()))
+    .color(UiTokens.colorSurface())
+    .border(.all(.color(uiHairline()).width(UiTokens.borderWidth1())))
+    .onHovered(
+      CardStyler()
+          .border(.all(.color(_strongFrame())))
+          .decoration(
+            BoxDecorationMix.create(boxShadow: UiTokens.shadow3.mix()),
+          )
+          .translate(0, -2)
+          // Hover owns the timing, so focus and its ring still land at once.
+          .animate(_lift),
+    )
+    .onFocusVisible(.border(.all(.color(_strongFrame()))))
     .onSelected(.color(UiTokens.gray3()));
 
 CardStyler _ghost(UiCardSize size) => CardStyler()
     .margin(.all(_ghostMargin(size)))
     .color(const Color(0x00000000))
-    .onHovered(.color(UiTokens.grayA3()))
+    .onHovered(CardStyler().color(UiTokens.grayA3()).animate(_lift))
+    .onFocusVisible(.color(UiTokens.grayA3()))
     .onPressed(.color(UiTokens.grayA4()))
     .onSelected(.color(UiTokens.grayA3()));
+
+const _lift = SpringAnimationConfig(spring: UiMotion.springSnappy);
+
+/// Gray 8, or gray 11 under the theme's high contrast.
+final _strongFrame = uiContrastLift(UiTokens.gray8, UiTokens.gray11);
 
 /// The negative margin that cancels a ghost card's padding.
 double _ghostMargin(UiCardSize size) => switch (size) {

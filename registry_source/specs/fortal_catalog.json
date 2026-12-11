@@ -12,7 +12,8 @@
           "serra",
           "sol",
           "duna",
-          "caju"
+          "caju",
+          "jambo"
         ],
         "default": "orla"
       },
@@ -49,52 +50,32 @@
     "focusRing": {
       "width": 2,
       "offset": 2,
-      "color": "accent8"
+      "color": "accentA8"
     },
     "typeSizes": [
       12,
-      14,
-      16,
-      18,
+      13,
+      15,
+      17,
       20,
-      24,
+      22,
       28,
-      36,
-      60
+      34,
+      40
     ],
-    "colorSource": "@radix-ui/colors 3.0.0",
-    "pairings": {
-      "orla": [
-        "gray",
-        "gray"
-      ],
-      "mar": [
-        "teal",
-        "sage"
-      ],
-      "ceu": [
-        "blue",
-        "slate"
-      ],
-      "serra": [
-        "gold",
-        "olive"
-      ],
-      "sol": [
-        "amber",
-        "sand"
-      ],
-      "duna": [
-        "brown",
-        "sand"
-      ],
-      "caju": [
-        "orange",
-        "sand"
-      ]
+    "colorSource": "specs/fortal_colors.json",
+    "fontFamilies": {
+      "body": "Inter",
+      "display": "Geist",
+      "mono": "Geist Mono"
+    },
+    "highContrast": {
+      "default": false,
+      "switch": "FortalThemeData.highContrast"
     }
   },
   "contrast": {
+    "appliesTo": "highContrast",
     "solidAndHover": 4.5,
     "secondaryOnBackground": 4.5,
     "primaryOnFills": 7,
@@ -191,7 +172,7 @@
             "size2",
             "size3"
           ],
-          "default": "size1"
+          "default": "size2"
         },
         "variant": {
           "values": [
@@ -201,10 +182,28 @@
             "outline"
           ],
           "default": "soft"
+        },
+        "tone": {
+          "values": [
+            "neutral",
+            "accent",
+            "success",
+            "info",
+            "warning",
+            "danger",
+            "teal",
+            "sky",
+            "orchid",
+            "violet",
+            "rose",
+            "amber"
+          ],
+          "default": "neutral"
         }
       },
       "defaults": {
-        "highContrast": false
+        "highContrast": false,
+        "pill": false
       },
       "supportedStyleProps": [
         "color",
@@ -318,7 +317,17 @@
             "surface",
             "outline"
           ],
-          "default": "soft"
+          "default": "surface"
+        },
+        "intent": {
+          "values": [
+            "accent",
+            "info",
+            "success",
+            "warning",
+            "error"
+          ],
+          "default": "info"
         }
       },
       "defaults": {
@@ -361,7 +370,8 @@
         }
       },
       "defaults": {
-        "enabled": true
+        "enabled": true,
+        "padded": true
       },
       "supportedStyleProps": [],
       "states": [
@@ -440,7 +450,7 @@
             "surface",
             "ghost"
           ],
-          "default": "ghost"
+          "default": "surface"
         }
       },
       "defaults": {
@@ -481,7 +491,7 @@
       },
       "defaults": {
         "width": "infinity",
-        "maxWidth": 600,
+        "maxWidth": 440,
         "modal": true
       },
       "supportedStyleProps": [],
@@ -651,7 +661,7 @@
         }
       },
       "defaults": {
-        "maxWidth": 480,
+        "maxWidth": 352,
         "arrow": false
       },
       "supportedStyleProps": [],
@@ -700,10 +710,12 @@
       ],
       "states": [
         "determinate",
+        "complete",
         "highContrast"
       ],
       "tests": [
         "test/components/progress/progress_widget_test.dart",
+        "test/fortal/progress_complete_test.dart",
         "test/fortal/fortal_control_matrix_test.dart",
         "test/fortal/fortal_high_contrast_test.dart",
         "test/fortal/spec_conformance_test.dart"
@@ -724,7 +736,8 @@
         "variant": {
           "values": [
             "surface",
-            "soft"
+            "soft",
+            "card"
           ],
           "default": "surface"
         }
@@ -1362,12 +1375,12 @@
       "fortalType": "FortalTooltip",
       "enums": {},
       "defaults": {
-        "maxWidth": 360,
-        "delayMilliseconds": 200,
-        "sideOffset": 4,
-        "collisionPadding": 10,
+        "maxWidth": 240,
+        "delayMilliseconds": 250,
+        "sideOffset": 8,
+        "collisionPadding": 12,
         "disableHoverableContent": false,
-        "arrow": true
+        "arrow": false
       },
       "supportedStyleProps": [],
       "states": [
