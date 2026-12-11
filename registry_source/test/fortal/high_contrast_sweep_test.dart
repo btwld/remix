@@ -168,6 +168,7 @@ final _cells = <String, Widget Function()>{
     onChanged: _noop,
     child: const FortalRadio<String>(value: 'a', label: 'Option'),
   ),
+  'rating': () => FortalRating(label: 'Rate', value: 3, onChanged: _noop),
   'select': () => FortalSelect<String>(
     trigger: const RemixSelectTrigger(placeholder: 'Pick one'),
     items: const [RemixSelectItem(value: 'a', label: 'A')],
