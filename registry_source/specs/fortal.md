@@ -743,6 +743,124 @@ an enabled, editable field, the input method keeps the press through release.
 A fresh Escape in a read-only or empty field bubbles, even if a read-only
 editor retains a composing range. A caller `style` merges last.
 
+## Action button
+
+`FortalActionButton` composes `FortalButton.solid` at `size2`: 40px tall,
+18px (`space18`) sides, an 8px gap and a 17px trailing icon slot. Hover
+adds the resting shadow and keeps the fill and opacity; a press scales to
+0.97 without thinning; disabled shows at 70%. The widget holds one visual
+phase (`FortalActionPhase` idle, pending, success) and runs `onAction`:
+pending shows `pendingLabel` ("Saving") beside a 16px spinner, keeps the
+button enabled and focused, ignores presses and does not scale; success shows
+`successLabel` ("Saved") beside a check that draws its stroke over 200ms
+after 50ms, and returns to idle after `resetAfter` (2400ms). A throw returns
+to idle and goes to `onActionError`. Labels crossfade (in: 2px rise over
+150ms ease-enter; out: 100ms) while the width follows on the snappy spring.
+The arrow leaves 8px forward and returns from 6px behind; the spinner and
+the check grow from 0.6 out of a 2px blur. Under reduced motion everything
+crossfades over 100ms and the check is drawn at once. Semantics, focus and
+keys are the button's own.
+
+## Copy button
+
+`FortalCopyButton` composes `FortalButton` at `size1`: `outline` is the
+`surface` look and `plain` the `ghost` look. It is 32px tall with 12px
+sides, a 14px corner (`radius4`), 13px medium text and a 16px glyph 8px
+before the label. Outline hover mutes the fill to gray 3 with no shadow;
+plain hover inks gray-11 text to gray 12 over gray 3. Disabled shows at 50%
+and keeps its colors. The label keeps the width of the widest of `label`,
+`copiedLabel` and `failedLabel`, so the button never resizes; `iconOnly`
+makes it a 32px square named by `label`. A press writes `value` to the
+clipboard. Success draws a check in `success` and shows "Copied"; a refused
+write shows an alert mark in `error9` and "Failed"; both reset after
+`resetAfter` (1800ms). Glyphs grow from 0.7 on the snappy spring and fade
+over 100ms; the check draws over 200ms after 60ms and redraws on every copy;
+the new word rises 3px over 200ms after 40ms while the old one lifts 3px
+over 100ms; the glyph color moves over 150ms. Under the theme's high
+contrast the outline border is gray 10.
+
+## Split button
+
+`FortalSplitButton` joins a `RemixButton` and a `FortalMenu` trigger in one
+pill: a 1px edge around both halves and a 1px hairline between them. The
+`solid` default is gray 12 with gray-1 text, a 14px corner (13px on the
+halves inside the edge), a 40px main half with 16px sides and a 38px
+chevron half behind a hairline of gray 12 mixed 18% toward the page; hover
+mixes the fill 12% toward the page and press or open 20%. `surface` is
+gray 2 inside a gray-7 border (gray 10 under the theme's high contrast),
+fully round, with a 32px main half at least 142px wide, 12px sides and 12px
+text, a 32px chevron half behind a gray-6 hairline, gray-3 hover and gray 3
+mixed 55% toward gray 7 for press and open. Disabled halves show at 52%.
+The pill presses to 0.97 over 100ms with the main half and springs back on
+the 440ms spring; the chevron half never scales. The 16px chevron turns
+over on the 440ms spring while the menu is open. The menu is a `size1`
+`FortalMenu` opened 4px below the chevron half, aligned to its end, 12px
+from the viewport. A changed label rises in and the main half's width
+follows on the snappy spring; a changed icon swaps on the icon motion.
+
+## Pagination
+
+`FortalPagination` lays out a previous step, up to five page buttons and a
+next step, 4px apart, wrapping when the row is too narrow. The window is
+centered on `page` and clamped to `1..pageCount`. Every control is a 32px
+(`controlHeight1`) square with a 14px corner (`radius4`), no fill and no
+touch-target growth, in 12px (`text1`) tabular gray-11 text or a 16px
+chevron; hover fills gray 3 and inks to gray 12 over 150ms. The current page
+is gray 12 over one mark: gray 2 in a 1px gray-7 border (gray 10 under the
+theme's high contrast) with the resting shadow, which moves to the next
+current page on the snappy spring. The steps press to 0.96 and show at 40%
+at either end of the range. When the window shifts, every number starts the
+shift's slots along (a slot is ten ninths of a control) and springs home on
+the smooth spring, and arriving numbers fade in over 200ms (ease-enter);
+leaving numbers go at once. Under reduced motion nothing slides and the mark
+jumps. Pages are named "Page n"; the steps "Previous page" and "Next
+page".
+
+## Password field
+
+`FortalPasswordField` is a default `FortalTextField` (40px, gray-2 fill in
+the strong border that inks under the pointer and while focused) with
+`obscureText` until the toggle shows the password. The toggle is a 30px
+button with a 14px corner, inset 4px inside the border on the top, bottom
+and end, with no gap before the text. Its 18px eye (stroke 1.75) is gray 10,
+gray 12 under the pointer over gray 3 and while the password shows; it
+presses to 0.96. Showing draws a slash across the eye over 200ms
+(ease-standard), cutting a 5-unit gap in the outline beneath it; hiding
+undraws it. Under reduced motion the slash jumps. The toggle is named "Show
+password" or "Hide password" for what it will do. Autofill hints default to
+`password`.
+
+## Button group
+
+`FortalButtonGroup` lays `RemixButton` and `RemixIconButton` segments in one
+frame: a 1px edge with a 14px corner around segments that have no fill of
+their own. `size2` (default) is 40px tall with 38px segments and 14px
+sides; `size1` is 32px with 30px segments and 12px sides. Text is 13px
+medium; a segment is at least as wide as it is tall, and one without a
+label is a square. `outline` (default) is gray 2 inside a gray-7 border
+(gray 10 under the theme's high contrast, dividers too) with gray-12 text;
+`solid` is gray 12 with gray-1 text. A 1px divider stands between
+segments, 11px from the top and bottom (9px at `size1`): the border color
+on `outline`, gray 12 mixed 20% toward the page on `solid`. One highlight
+sits 3px inside the active segment with a 10px corner: gray 3 on
+`outline`, mixed 30% toward gray 8 while pressed; gray 12 mixed 13% toward
+the page on `solid`, 22% while pressed. The active segment is the one
+under the pointer, else the pressed one, else the chevron while its menu
+is open; a segment that cannot be pressed never takes it. The highlight
+appears in place over 150ms, travels between segments on the snappy
+spring, fades out over 150ms where it sat, and jumps under reduced motion;
+the dividers beside it fade out. A pressed segment's content dips to 0.97
+(0.9 for a square) over 100ms and returns on the 440ms spring. The
+optional chevron segment is 34px wide (26px at `size1`) in gray 11 (`solid`:
+gray 12 mixed 72% toward the page), takes the text color and turns over on
+the 440ms spring while its menu is open, and never dips. Its `FortalMenu`
+is at least 208px wide, opens 6px below the chevron and ends on the
+frame's end edge, 12px from the viewport. A disabled group shows at 52%; a
+disabled segment shows its content at 40%. A segment keeps the width of
+the widest label in its `reserve`, so a change between them swaps in
+place; any other label change springs the width. Keyboard focus draws the
+focus ring on the segment.
+
 ## Surface
 
 Surface promotes the dashboard's emphasis surfaces into the registry. The card

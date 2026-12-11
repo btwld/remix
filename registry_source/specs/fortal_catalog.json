@@ -2265,6 +2265,210 @@
       "flutterExceptions": [
         "Hand-written composition retains Remix civil-date, focus, overlay and selection behavior; child styles merge last."
       ]
+    },
+    {
+      "id": "action_button",
+      "fortalType": "FortalActionButton",
+      "enums": {},
+      "defaults": {
+        "pendingLabel": "Saving",
+        "successLabel": "Saved",
+        "enabled": true,
+        "highContrast": false,
+        "autofocus": false
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius",
+        "highContrast"
+      ],
+      "states": [
+        "idle",
+        "hovered",
+        "pressed",
+        "focused",
+        "pending",
+        "success",
+        "disabled",
+        "reducedMotion"
+      ],
+      "tests": [
+        "test/fortal/action_button_test.dart"
+      ]
+    },
+    {
+      "id": "copy_button",
+      "fortalType": "FortalCopyButton",
+      "enums": {
+        "variant": {
+          "values": [
+            "outline",
+            "plain"
+          ],
+          "default": "outline"
+        }
+      },
+      "defaults": {
+        "label": "Copy",
+        "copiedLabel": "Copied",
+        "failedLabel": "Failed",
+        "iconOnly": false,
+        "enabled": true,
+        "autofocus": false
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius"
+      ],
+      "states": [
+        "idle",
+        "hovered",
+        "pressed",
+        "focused",
+        "copied",
+        "failed",
+        "disabled",
+        "iconOnly",
+        "highContrast",
+        "reducedMotion"
+      ],
+      "tests": [
+        "test/fortal/copy_button_test.dart"
+      ]
+    },
+    {
+      "id": "split_button",
+      "fortalType": "FortalSplitButton",
+      "enums": {
+        "variant": {
+          "values": [
+            "solid",
+            "surface"
+          ],
+          "default": "solid"
+        }
+      },
+      "defaults": {
+        "enabled": true
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius"
+      ],
+      "states": [
+        "idle",
+        "hovered",
+        "pressed",
+        "focused",
+        "open",
+        "disabled",
+        "highContrast",
+        "reducedMotion"
+      ],
+      "tests": [
+        "test/fortal/split_button_test.dart"
+      ]
+    },
+    {
+      "id": "pagination",
+      "fortalType": "FortalPagination",
+      "enums": {},
+      "defaults": {
+        "previousSemanticLabel": "Previous page",
+        "nextSemanticLabel": "Next page",
+        "currentPageSemanticHint": "Current page"
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius"
+      ],
+      "states": [
+        "idle",
+        "hovered",
+        "pressed",
+        "focused",
+        "current",
+        "disabled",
+        "windowShift",
+        "highContrast",
+        "reducedMotion"
+      ],
+      "tests": [
+        "test/fortal/pagination_test.dart"
+      ]
+    },
+    {
+      "id": "password_field",
+      "fortalType": "FortalPasswordField",
+      "enums": {},
+      "defaults": {
+        "enabled": true,
+        "readOnly": false,
+        "autofocus": false,
+        "error": false,
+        "showSemanticLabel": "Show password",
+        "hideSemanticLabel": "Hide password"
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius"
+      ],
+      "states": [
+        "idle",
+        "hovered",
+        "focused",
+        "shown",
+        "hidden",
+        "error",
+        "disabled",
+        "highContrast",
+        "reducedMotion",
+        "rtl"
+      ],
+      "tests": [
+        "test/fortal/password_field_test.dart"
+      ]
+    },
+    {
+      "id": "button_group",
+      "fortalType": "FortalButtonGroup",
+      "enums": {
+        "variant": {
+          "values": [
+            "outline",
+            "solid"
+          ],
+          "default": "outline"
+        },
+        "size": {
+          "values": [
+            "size1",
+            "size2"
+          ],
+          "default": "size2"
+        }
+      },
+      "defaults": {
+        "enabled": true,
+        "menuSemanticLabel": "More actions"
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius"
+      ],
+      "states": [
+        "idle",
+        "hovered",
+        "pressed",
+        "focused",
+        "open",
+        "disabled",
+        "highContrast",
+        "reducedMotion"
+      ],
+      "tests": [
+        "test/fortal/button_group_test.dart"
+      ]
     }
   ],
   "visualGate": "apps/demo/test/polish_board_golden_test.dart"

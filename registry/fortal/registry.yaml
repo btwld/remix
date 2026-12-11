@@ -43,6 +43,8 @@ items:
         target: "@ui/motion/rolling_text.dart"
       - source: templates/motion/size_morph.dart.tmpl
         target: "@ui/motion/size_morph.dart"
+      - source: templates/motion/stroke.dart.tmpl
+        target: "@ui/motion/stroke.dart"
       - source: templates/motion/swap.dart.tmpl
         target: "@ui/motion/swap.dart"
       - source: templates/motion/timing.dart.tmpl
@@ -72,6 +74,17 @@ items:
         target: "@ui/components/accordion.dart"
     exports:
       - components/accordion.dart
+
+  action_button:
+    registryDependencies:
+      - theme
+      - motion
+      - button
+    files:
+      - source: templates/action_button/action_button.dart.tmpl
+        target: "@ui/components/action_button.dart"
+    exports:
+      - components/action_button.dart
 
   agent_glyphs_recipe:
     registryDependencies:
@@ -191,6 +204,17 @@ items:
       - "@ui/components/button.g.dart"
     exports:
       - components/button.dart
+
+  button_group:
+    registryDependencies:
+      - theme
+      - motion
+      - menu
+    files:
+      - source: templates/button_group/button_group.dart.tmpl
+        target: "@ui/components/button_group.dart"
+    exports:
+      - components/button_group.dart
 
   calendar:
     registryDependencies:
@@ -350,6 +374,17 @@ items:
         target: "@ui/recipes/conversation_recipe.dart"
     exports:
       - recipes/conversation_recipe.dart
+
+  copy_button:
+    registryDependencies:
+      - theme
+      - motion
+      - button
+    files:
+      - source: templates/copy_button/copy_button.dart.tmpl
+        target: "@ui/components/copy_button.dart"
+    exports:
+      - components/copy_button.dart
 
   dashboard_demo:
     registryDependencies:
@@ -676,6 +711,26 @@ items:
     exports:
       - components/number_field.dart
 
+  pagination:
+    registryDependencies:
+      - theme
+      - motion
+    files:
+      - source: templates/pagination/pagination.dart.tmpl
+        target: "@ui/components/pagination.dart"
+    exports:
+      - components/pagination.dart
+
+  password_field:
+    registryDependencies:
+      - theme
+      - text_field
+    files:
+      - source: templates/password_field/password_field.dart.tmpl
+        target: "@ui/components/password_field.dart"
+    exports:
+      - components/password_field.dart
+
   popover:
     registryDependencies:
       - theme
@@ -886,6 +941,17 @@ items:
       - "@ui/components/spinner.g.dart"
     exports:
       - components/spinner.dart
+
+  split_button:
+    registryDependencies:
+      - theme
+      - motion
+      - menu
+    files:
+      - source: templates/split_button/split_button.dart.tmpl
+        target: "@ui/components/split_button.dart"
+    exports:
+      - components/split_button.dart
 
   steps_recipe:
     registryDependencies:

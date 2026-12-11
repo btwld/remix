@@ -259,6 +259,60 @@ in a 24px slot the field always reserves, with a 40px target that does not
 increase the field height or overlap the editor's tap area. It is not a Tab
 stop. Localize `clearSemanticLabel`.
 
+## Action button
+
+`remix add action_button` installs `<Prefix>ActionButton`, a solid
+`<Prefix>Button` that runs `onAction` (a `Future<void> Function()`) and shows
+its phase in place: `pendingLabel` beside a spinner, then `successLabel`
+beside a drawn check, back to `label` after `resetAfter`. It stays enabled
+while pending and ignores repeat presses. Pass `onActionError` to handle a
+throw; without `onAction` the button is disabled.
+
+## Copy button
+
+`remix add copy_button` installs `<Prefix>CopyButton`. Pass the `value` to
+copy. `variant` is `.outline` (default) or `.plain`; `iconOnly` shows the
+glyph alone in a 32px square and names it by `label`. It confirms with
+"Copied" and a drawn check, or "Failed" when the clipboard refuses, then
+resets after `resetAfter`. `onCopied` runs after each successful copy.
+Localize `label`, `copiedLabel` and `failedLabel`.
+
+## Split button
+
+`remix add split_button` installs `<Prefix>SplitButton<T>`: `label`,
+optional `icon` and `onPressed` for the main half, and `items` with
+`onSelected` for the menu. `variant` is `.solid` (default) or `.surface`.
+Style a destructive row with `fortalMenuItemStyle(size: .size1,
+destructive: true)`. The chevron half is named "<label> more actions";
+pass a localized `menuSemanticLabel`.
+
+## Pagination
+
+`remix add pagination` installs `<Prefix>Pagination`. Pass `page` (from 1),
+`pageCount` and `onPageChanged`; the app owns the page. A null
+`onPageChanged` disables every control. Localize `previousSemanticLabel`,
+`nextSemanticLabel`, `pageSemanticLabel` and `currentPageSemanticHint`, the
+hint the current page's button reads.
+
+## Password field
+
+`remix add password_field` installs `<Prefix>PasswordField`, a
+`<Prefix>TextField` that obscures its text and shows it while the toggle is
+on. It takes the text field's `controller`, `focusNode`, `label`,
+`hintText`, `helperText`, `errorText` and callbacks. Localize
+`showSemanticLabel` and `hideSemanticLabel`.
+
+## Button group
+
+`remix add button_group` installs `<Prefix>ButtonGroup<T>`. Pass `items`,
+a list of `<Prefix>ButtonGroupItem` with a `label`, an `icon`, or both, and
+`onPressed`; an item without a label needs a `semanticLabel`. `variant` is
+`.outline` (default) or `.solid`; `size` is `.size2` (default, 40px) or
+`.size1` (32px). `menuItems` with `onMenuSelected` adds the chevron
+segment; localize `menuSemanticLabel`. List the labels a segment will show
+later in `reserve` so it keeps one width. Each segment is its own button
+in the tab order; the group adds no group role or arrow-key movement.
+
 ## Surface
 
 `remix add surface` installs `<Prefix>Surface` and `<prefix>SurfaceStyle()`,
