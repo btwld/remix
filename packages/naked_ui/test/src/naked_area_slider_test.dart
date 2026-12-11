@@ -913,6 +913,76 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('keys a focused builder child ignores bubble past the area', (
+      tester,
+    ) async {
+      final inner = FocusNode();
+      addTearDown(inner.dispose);
+      final requests = <Offset>[];
+      final bubbled = <LogicalKeyboardKey>[];
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          builder: (context, _) => Focus(
+            onKeyEvent: (_, event) {
+              if (event is KeyDownEvent) bubbled.add(event.logicalKey);
+
+              return KeyEventResult.handled;
+            },
+            child: NakedAreaSlider(
+              value: const Offset(0.4, 0.8),
+              onChanged: requests.add,
+              builder: (context, state, child) =>
+                  Focus(focusNode: inner, child: const SizedBox.expand()),
+            ),
+          ),
+        ),
+      );
+      inner.requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyEvent(LogicalKeyboardKey.home);
+
+      expect(requests, isEmpty);
+      expect(bubbled, [LogicalKeyboardKey.arrowRight, LogicalKeyboardKey.home]);
+    });
+
+    testWidgets('a read-only or disabled area leaves a supplied node as is', (
+      tester,
+    ) async {
+      for (final (enabled, readOnly) in [(false, false), (true, true)]) {
+        final node = FocusNode();
+        await tester.pumpWidget(
+          harness(
+            value: const Offset(0.4, 0.8),
+            requests: [],
+            enabled: enabled,
+            readOnly: readOnly,
+            focusNode: node,
+          ),
+        );
+        await tester.pump();
+        expect(node.hasFocus, isFalse, reason: '$enabled $readOnly');
+
+        await tester.pumpWidget(
+          WidgetsApp(
+            color: const Color(0xFF000000),
+            builder: (context, _) => Focus.withExternalFocusNode(
+              focusNode: node,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        );
+        node.requestFocus();
+        await tester.pump();
+
+        expect(node.hasPrimaryFocus, isTrue, reason: '$enabled $readOnly');
+        expect(node.skipTraversal, isFalse, reason: '$enabled $readOnly');
+        await tester.pumpWidget(const SizedBox());
+        node.dispose();
+      }
+    });
+
     testWidgets('a supplied focus node survives the widget', (tester) async {
       final node = FocusNode();
       await tester.pumpWidget(

@@ -385,7 +385,10 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
   }
 
   KeyEventResult _handleKey(FocusNode _, KeyEvent event) {
-    if (!_isEnabled || event is! KeyDownEvent && event is! KeyRepeatEvent) {
+    // Keys bubbling up from a focused builder child belong to that child.
+    if (!_isEnabled ||
+        !effectiveFocusNode.hasPrimaryFocus ||
+        event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
     final keyboard = HardwareKeyboard.instance;
@@ -504,20 +507,20 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     // The widget shape stays fixed across semantics changes so a rebuild
     // mid-drag keeps the gesture recognizer and its pointer.
     result = _buildSemantics(result);
-    result = Focus(
+    // A caller-owned node keeps its own flags and key handler. This widget
+    // owns the node around it, which carries the key handler and takes the
+    // area out of focus and traversal while it is disabled or read-only.
+    result = Focus.withExternalFocusNode(
       focusNode: effectiveFocusNode,
       autofocus: widget.autofocus,
-      canRequestFocus: _isEnabled,
-      skipTraversal: !_isEnabled,
       includeSemantics: false,
       onFocusChange: (_) => _syncFocus(),
       child: result,
     );
-    // Focus would install the handler on a caller-owned node and leave it
-    // there after unmount, so it lives on a node this widget owns.
     result = Focus(
       canRequestFocus: false,
       skipTraversal: true,
+      descendantsAreFocusable: _isEnabled,
       includeSemantics: false,
       onKeyEvent: _handleKey,
       child: result,
