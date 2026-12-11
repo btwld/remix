@@ -157,6 +157,7 @@ final _cells = <String, Widget Function()>{
     semanticLabel: 'Add',
     onPressed: () {},
   ),
+  'number_field': () => FortalNumberField(value: 3, onChanged: _noop),
   'popover': () => const FortalPopover(
     popoverChild: FortalText('Panel'),
     child: FortalText('Open'),

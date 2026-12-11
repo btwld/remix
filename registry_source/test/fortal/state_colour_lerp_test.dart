@@ -66,6 +66,7 @@ List<(String, Style<Object?>)> _recipes(BuildContext context) => [
     ('menu/$v', fortalMenuStyle(variant: v)),
     ('menu/item/$v', fortalMenuItemStyle(variant: v)),
   ],
+  ('number field', fortalNumberFieldStyle()),
   ('popover', fortalPopoverStyle()),
   for (final v in FortalProgressVariant.values)
     ('progress/$v', fortalProgressStyle(variant: v)),
