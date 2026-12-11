@@ -1,4 +1,5 @@
 export 'naked_accordion.dart';
+export 'naked_area_slider.dart';
 export 'naked_button.dart';
 export 'naked_calendar.dart';
 export 'naked_checkbox.dart';

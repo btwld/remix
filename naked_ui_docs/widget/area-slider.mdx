@@ -1,0 +1,129 @@
+---
+title: NakedAreaSlider
+description: One thumb that moves on two axes, with pointer drag, a full keyboard map, and slider semantics.
+keywords: [flutter, headless, slider, 2d, area, color, keyboard, accessibility]
+---
+
+Use `NakedAreaSlider` when one gesture sets two values, such as the saturation
+and brightness of a color. You own the value and draw the area and the thumb.
+The area slider owns pointer input, focus, the keyboard map, and semantics.
+
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:naked_ui/naked_ui.dart';
+
+class SaturationBrightness extends StatefulWidget {
+  const SaturationBrightness({super.key});
+
+  @override
+  State<SaturationBrightness> createState() => _SaturationBrightnessState();
+}
+
+class _SaturationBrightnessState extends State<SaturationBrightness> {
+  Offset _value = const Offset(0.4, 0.8);
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 240,
+      height: 160,
+      child: NakedAreaSlider(
+        value: _value,
+        onChanged: (next) => setState(() => _value = next),
+        semanticLabel: 'Saturation and brightness',
+        semanticFormatterCallback: (value) =>
+            'Saturation ${(value.dx * 100).round()}%, '
+            'brightness ${(value.dy * 100).round()}%',
+        verticalSemanticActionLabels: (
+          increase: 'Increase brightness',
+          decrease: 'Decrease brightness',
+        ),
+        builder: (context, state, child) {
+          final alignment = state.thumbAlignment;
+
+          return ColoredBox(
+            color: const Color(0xFFE8E8E8),
+            child: Align(
+              alignment: alignment,
+              // Shift the 20 px thumb outward by its radius so its center
+              // sits on the value, even at the edges.
+              child: Transform.translate(
+                offset: Offset(alignment.x * 10, alignment.y * 10),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFF0059B3),
+                    border: state.isFocused
+                        ? Border.all(color: const Color(0xFF000000), width: 2)
+                        : null,
+                  ),
+                  child: const SizedBox.square(dimension: 20),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+```
+
+## Value and ownership
+
+- `value` is an `Offset` of two fractions from 0 to 1. `dx` grows from the
+  start edge to the end edge. `dy` grows from the bottom edge to the top edge.
+  Map the fractions onto your own domain at the call site.
+- `onChanged` receives each requested value. Without it the area is read-only:
+  it takes no focus and no input. If you decline a request, the area keeps
+  showing your value.
+- One pointer gesture calls `onDragChange(true)`, `onChangeStart`, any number
+  of `onChanged`, then `onDragChange(false)` and `onChangeEnd` once. The
+  gesture ends when the pointer lifts, when the platform cancels it, or when
+  the area stops being interactive (`enabled` turns false or `onChanged`
+  becomes null). In the last case the end callbacks run after that frame.
+  `onChangeEnd` receives the last requested value, or the starting value
+  when nothing was requested. A rebuild that only changes `value` does not
+  call these callbacks or replay a request.
+- `state.thumbAlignment` places a thumb with `Align`. `Align` alone keeps
+  the thumb inside the area, so at an edge the thumb's center sits one
+  radius in from the point the pointer maps to. To center the thumb on the
+  value, shift it outward by its radius times the alignment on each axis,
+  as the example does. The thumb then overhangs the area by half its size
+  at the edges.
+- Positions map across the widget's full bounds. When the painted area is
+  inset by a margin, padding or border, wrap it in `NakedAreaSliderTrack`
+  inside the builder; positions then map across the marker, and presses
+  outside it clamp to its edges.
+- Pass `focusNode` to own the focus node; otherwise the area creates and
+  disposes its own.
+
+## Interaction
+
+| Input | Result |
+| --- | --- |
+| Pointer down | Focuses the area and requests the value under the pointer. |
+| Pointer move while down | Requests the value under the pointer, clamped to the area. |
+| Tab or Shift+Tab | Enters and leaves the area, which is one focus stop. |
+| Right / Left | Moves `dx` by `step` toward the end or the start. |
+| Up / Down | Moves `dy` by `step`. |
+| Shift with an arrow key | Moves by `largeStep` instead. |
+| Page Up / Page Down | Moves `dy` by `largeStep`. |
+| Home / End | Moves `dx` to 0 or 1. |
+
+Right-to-left text mirrors the horizontal axis: the start edge is on the
+right, and Right moves toward the start. Keys held with Control, Alt or Meta
+are not claimed. Keyboard and assistive steps land on multiples of `step`;
+pointer values are continuous. The area claims every drag that starts inside
+it, so an ancestor scrollable does not scroll from the area.
+
+## Accessible naming and roles
+
+The area is one slider node. Give it a localized `semanticLabel` and a
+`semanticFormatterCallback` that names both axes; the default speaks two
+percentages. The node's increase and decrease actions move the horizontal
+axis. A semantics node has only one such pair, so `verticalSemanticActionLabels`
+adds two custom actions for the vertical axis. Custom actions reach Android
+and iOS screen readers. Flutter web does not expose them, so a web screen
+reader can adjust only the horizontal axis; keyboard users still reach both
+axes with the arrow keys. `excludeSemantics` hides the node.
