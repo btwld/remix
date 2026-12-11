@@ -547,67 +547,88 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
   }
 }
 
-/// Claims the first primary pointer that lands and follows it until it lifts.
+/// Claims the first primary pointer that lands and follows it until its
+/// primary press ends.
 ///
 /// A two-axis area has no free axis to give to an ancestor scrollable, so it
 /// wins the gesture arena at once instead of waiting for a drag slop.
-class _AreaDragRecognizer extends OneSequenceGestureRecognizer {
+class _AreaDragRecognizer extends GestureRecognizer {
   _AreaDragRecognizer({super.debugOwner});
 
   ValueChanged<Offset>? onStart;
   ValueChanged<Offset>? onUpdate;
   VoidCallback? onEnd;
 
-  int? _pointer;
-  Offset? _downPosition;
-  bool _accepted = false;
+  PointerDownEvent? _down;
+  GestureArenaEntry? _pendingEntry;
 
   @override
   String get debugDescription => 'area drag';
 
   @override
   bool isPointerAllowed(PointerDownEvent event) =>
-      _pointer == null &&
+      _down == null &&
       (event.kind != PointerDeviceKind.mouse ||
           event.buttons == kPrimaryButton) &&
       super.isPointerAllowed(event);
 
   @override
   void addAllowedPointer(PointerDownEvent event) {
-    super.addAllowedPointer(event);
-    _pointer = event.pointer;
-    _downPosition = event.position;
-    resolve(GestureDisposition.accepted);
+    _down = event;
+    final binding = GestureBinding.instance;
+    binding.pointerRouter.addRoute(event.pointer, _handleEvent);
+    _pendingEntry = binding.gestureArena.add(event.pointer, this);
+    _pendingEntry!.resolve(GestureDisposition.accepted);
   }
 
   @override
   void acceptGesture(int pointer) {
-    if (pointer != _pointer) return;
-    _accepted = true;
-    onStart?.call(_downPosition!);
+    if (pointer != _down?.pointer) return;
+    _pendingEntry = null;
+    onStart?.call(_down!.position);
   }
 
   @override
   void rejectGesture(int pointer) {
-    if (pointer == _pointer) stopTrackingPointer(pointer);
+    if (pointer == _down?.pointer) _stopTracking();
   }
 
-  @override
-  void handleEvent(PointerEvent event) {
-    if (event.pointer != _pointer) return;
-    if (event is PointerMoveEvent) {
-      if (_accepted) onUpdate?.call(event.position);
-    } else if (event is PointerUpEvent || event is PointerCancelEvent) {
-      stopTrackingPointer(event.pointer);
+  void _handleEvent(PointerEvent event) {
+    if (event is! PointerMoveEvent &&
+        event is! PointerUpEvent &&
+        event is! PointerCancelEvent) {
+      return;
+    }
+    // A whole drag can arrive before the arena's default-win microtask.
+    // Renew the claim now that the down event has closed the arena.
+    _pendingEntry?.resolve(GestureDisposition.accepted);
+    if (event.pointer != _down?.pointer) return;
+
+    if (event is PointerMoveEvent &&
+        (event.kind != PointerDeviceKind.mouse ||
+            event.buttons & kPrimaryButton != 0)) {
+      onUpdate?.call(event.position);
+    } else {
+      _stopTracking();
+      onEnd?.call();
     }
   }
 
+  void _stopTracking() {
+    final down = _down;
+    if (down == null) return;
+    GestureBinding.instance.pointerRouter.removeRoute(
+      down.pointer,
+      _handleEvent,
+    );
+    _pendingEntry = null;
+    _down = null;
+  }
+
   @override
-  void didStopTrackingLastPointer(int pointer) {
-    final wasAccepted = _accepted;
-    _pointer = null;
-    _downPosition = null;
-    _accepted = false;
-    if (wasAccepted) onEnd?.call();
+  void dispose() {
+    _pendingEntry?.resolve(GestureDisposition.rejected);
+    _stopTracking();
+    super.dispose();
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -539,6 +541,96 @@ void main() {
         'drag false',
         'end 0.265, 0.750',
       ]);
+    });
+
+    for (final end in [ui.PointerChange.up, ui.PointerChange.cancel]) {
+      testWidgets('a whole drag in one pointer packet ending in ${end.name} '
+          'is kept', (tester) async {
+        final requests = <Offset>[];
+        final log = <String>[];
+        await tester.pumpWidget(
+          harness(
+            value: const Offset(0.4, 0.8),
+            requests: requests,
+            log: log,
+            autofocus: false,
+          ),
+        );
+        final ratio = tester.view.devicePixelRatio;
+        ui.PointerData data(ui.PointerChange change, double x) =>
+            ui.PointerData(
+              viewId: tester.view.viewId,
+              change: change,
+              kind: ui.PointerDeviceKind.touch,
+              pointerIdentifier: 1,
+              physicalX: x * ratio,
+              physicalY: 25 * ratio,
+              buttons: change == end ? 0 : kPrimaryButton,
+            );
+
+        // The platform can deliver every event of a quick drag at once.
+        tester.binding.platformDispatcher.onPointerDataPacket!(
+          ui.PointerDataPacket(
+            data: [
+              data(ui.PointerChange.down, 50),
+              data(ui.PointerChange.move, 100),
+              data(ui.PointerChange.move, 150),
+              data(end, 150),
+            ],
+          ),
+        );
+        await tester.pump();
+
+        expect(requests, const [
+          Offset(0.25, 0.75),
+          Offset(0.5, 0.75),
+          Offset(0.75, 0.75),
+        ]);
+        expect(log.where((event) => !event.startsWith('focus ')), [
+          'drag true',
+          'start 0.400, 0.800',
+          'changed',
+          'changed',
+          'changed',
+          'drag false',
+          'end 0.750, 0.750',
+        ]);
+      });
+    }
+
+    testWidgets('lifting the primary mouse button ends the drag', (
+      tester,
+    ) async {
+      final requests = <Offset>[];
+      final endValues = <Offset>[];
+      await tester.pumpWidget(
+        harness(
+          value: const Offset(0.4, 0.8),
+          requests: requests,
+          endValues: endValues,
+          autofocus: false,
+        ),
+      );
+      final mouse = TestPointer(1, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(mouse.down(const Offset(50, 25)));
+      await tester.sendEventToBinding(
+        mouse.move(
+          const Offset(100, 25),
+          buttons: kPrimaryButton | kSecondaryButton,
+        ),
+      );
+      await tester.sendEventToBinding(
+        mouse.move(const Offset(150, 25), buttons: kSecondaryButton),
+      );
+      expect(endValues, const [Offset(0.5, 0.75)]);
+      await tester.sendEventToBinding(
+        mouse.move(const Offset(190, 25), buttons: kSecondaryButton),
+      );
+      await tester.sendEventToBinding(mouse.up());
+      await tester.pump();
+
+      expect(requests, const [Offset(0.25, 0.75), Offset(0.5, 0.75)]);
+      expect(endValues, const [Offset(0.5, 0.75)]);
     });
   });
 
