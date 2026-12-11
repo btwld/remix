@@ -2,6 +2,11 @@
 
 ### Features
 
+- Tree: add `NakedTree`, a hierarchical list with roving focus, caller-owned
+  expansion and single selection, arrow-key navigation that expands, collapses
+  and moves between parents and children, and type-ahead. Rows nest as list
+  items with selected and expanded state and expand and collapse actions. A
+  `groupBuilder` can animate a branch's rows in and out.
 - Tab view: add `transitionBuilder` and `animationStyle` to `NakedTabView`.
   A deselected view keeps painting where it sat, out of layout and inert,
   until its reverse animation ends. Views still swap at once by default.

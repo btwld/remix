@@ -175,6 +175,10 @@
           "href": "/widget/toggle-group"
         },
         {
+          "title": "NakedTree",
+          "href": "/widget/tree"
+        },
+        {
           "title": "NakedToolbar",
           "href": "/widget/toolbar"
         },

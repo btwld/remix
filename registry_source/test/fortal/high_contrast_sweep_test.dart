@@ -398,6 +398,23 @@ final _cells = <String, Widget Function()>{
     ],
     menuItems: const [RemixMenuItem(value: 'squash', label: 'Squash')],
   ),
+  'tree_view': () => SizedBox(
+    width: 280,
+    child: FortalTreeView<String>(
+      semanticLabel: 'Files',
+      nodes: const [
+        RemixTreeNode(
+          value: 'src',
+          label: 'src',
+          children: [RemixTreeNode(value: 'app', label: 'app.dart')],
+        ),
+      ],
+      expanded: const {'src'},
+      selected: 'app',
+      onExpandedChanged: _noop,
+      onSelected: _noop,
+    ),
+  ),
   'color_picker': () => FortalColorPicker(
     semanticLabel: 'Accent color',
     value: const HSVColor.fromAHSV(1, 210, .6, .8),
