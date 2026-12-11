@@ -46,6 +46,8 @@ travels under them and an optional `menu` segment, and
 and select, and
 `bottom_sheet`, a modal sheet that rises from
 the bottom edge, and
+`resizable_panels`, panes resized through
+focusable dividers, and
 `color_picker`, a saturation and brightness
 area with hue and opacity bars, a hex input and swatches.
 Vanilla also provides `range_slider`, which installs

@@ -159,6 +159,10 @@
           "href": "/widget/number-field"
         },
         {
+          "title": "NakedResizablePanels",
+          "href": "/widget/resizable-panels"
+        },
+        {
           "title": "NakedScrollbar",
           "href": "/widget/scrollbar"
         },

@@ -40,6 +40,13 @@
   and focus loss commit the draft into a caller-owned list, with a duplicate
   policy and an optional limit. Backspace and the arrow keys pick a tag and
   remove it; each tag is one semantics node with a remove action.
+- Resizable panels: add `NakedResizablePanels`, a split view whose panes
+  resize through focusable handles. Sizes are caller-owned shares or kept by
+  the widget, with a minimum and maximum per pane, horizontal or vertical.
+  Handles follow a pointer drag, step with the arrow keys (mirrored under
+  right-to-left text), jump with Home and End, and hide or show a collapsible
+  pane with Enter. Each handle is an adjustable semantics node with a value,
+  its limits, and increase and decrease actions.
 - Area slider: add `NakedAreaSlider` for one thumb that moves on two axes,
   with pointer drag, arrow, Shift, Page, Home and End keys, right-to-left
   mirroring, and one slider semantics node with a formatted two-axis value.
