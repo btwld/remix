@@ -11,6 +11,7 @@
 - `NakedToastScope` takes `reducedMotionDuration`, which paces each toast's
   entrance and exit while the user asks to reduce motion. Without it, toasts
   still show and hide at once.
+
 ### Fixes
 
 - `NakedButton` registers a long-press recognizer only when it has an
