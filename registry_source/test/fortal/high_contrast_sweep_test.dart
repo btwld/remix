@@ -415,6 +415,17 @@ final _cells = <String, Widget Function()>{
       onSelected: _noop,
     ),
   ),
+  'bottom_sheet': () => SizedBox(
+    width: 320,
+    child: FortalBottomSheet(
+      modal: false,
+      title: 'Trip details',
+      description: 'Lisbon to Porto, Friday',
+      onClose: () {},
+      closeLabel: 'Close',
+      child: const FortalText('Departs 09:10.'),
+    ),
+  ),
   'color_picker': () => FortalColorPicker(
     semanticLabel: 'Accent color',
     value: const HSVColor.fromAHSV(1, 210, .6, .8),

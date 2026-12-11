@@ -2494,6 +2494,35 @@
       "tests": [
         "test/fortal/button_group_test.dart"
       ]
+    },
+    {
+      "id": "bottom_sheet",
+      "fortalType": "FortalBottomSheet",
+      "enums": {},
+      "defaults": {
+        "highContrast": false,
+        "showHandle": true,
+        "modal": true
+      },
+      "supportedStyleProps": [
+        "color",
+        "radius"
+      ],
+      "states": [
+        "open",
+        "closed",
+        "scrolled",
+        "hovered",
+        "pressed",
+        "focused",
+        "escape",
+        "outsideTap",
+        "focusRestored",
+        "highContrast"
+      ],
+      "tests": [
+        "test/fortal/bottom_sheet_test.dart"
+      ]
     }
   ],
   "visualGate": "apps/demo/test/polish_board_golden_test.dart"
