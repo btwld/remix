@@ -74,10 +74,11 @@ class _MailLayoutState extends State<MailLayout> {
   fitted to them on every layout. When the group is too small for every
   minimum, the minimums shrink in proportion.
 - A resize moves room only between the two panes next to the handle.
-- `onResizeStart` and `onResizeEnd` bracket a pointer drag, from the first
-  movement to the release; a press that never moves calls neither. Keys and assistive
-  actions call only `onSizesChanged`. `onResizeEnd` is not called when the
-  group leaves the tree in the middle of a drag.
+- `onResizeStart` and `onResizeEnd` bracket a pointer drag from the first
+  movement to the release. A press that never moves calls neither. Disabling
+  the group or changing the pane count cancels a drag and calls `onResizeEnd`
+  after the frame. Removing the group during a drag skips `onResizeEnd`.
+  Keys and assistive actions call only `onSizesChanged`.
 - A changed number of panes starts again from `initialSizes`.
 - The group needs a bounded extent along `direction` and reports an error
   without one.
@@ -89,6 +90,10 @@ its minimum extent behind a clip, and leaves focus traversal, pointer input
 and semantics. The group remembers the extent the pane had and restores it.
 A pane only hides when its neighbor can take the room.
 
+For a pane that starts hidden, Enter, a tap or assistive expand opens it at
+its minimum. If that minimum is zero, the two adjacent panes share their
+space equally, subject to each pane's limits.
+
 ## Interaction
 
 | Input | Result |
@@ -96,7 +101,7 @@ A pane only hides when its neighbor can take the room.
 | Tab or Shift+Tab | Visits pane content and handles in reading order. |
 | Arrow along `direction` | Moves the handle by `keyboardStep` (16), or by `largeKeyboardStep` (64) with Shift. Left and Right swap under right-to-left text. Up and Down drive a vertical group. Held keys repeat. |
 | Arrow at a limit | Hides the pane the handle runs into, when it is collapsible. |
-| Arrow away from a hidden pane | Shows it at its minimum. |
+| Arrow away from a hidden pane | Shows it at its minimum, or moves one step if the minimum is zero. |
 | Home / End | Moves the handle to the smallest or largest size of the pane before it. |
 | Enter | Hides the collapsible pane next to the handle (the one before it first), or shows the hidden one at its remembered extent. A held Enter toggles once. |
 | Pointer drag | The handle follows the pointer between the limits. A hidden pane opens once the pointer reaches its minimum. A drag never hides a pane. |

@@ -75,6 +75,7 @@ class _Harness extends StatefulWidget {
     this.sizes,
     this.initialSizes,
     this.acceptChanges = true,
+    this.enabled = true,
     this.axis = Axis.horizontal,
     this.direction = TextDirection.ltr,
     this.reduceMotion = false,
@@ -86,6 +87,7 @@ class _Harness extends StatefulWidget {
   final List<double>? sizes;
   final List<double>? initialSizes;
   final bool acceptChanges;
+  final bool enabled;
   final Axis axis;
   final TextDirection direction;
   final bool reduceMotion;
@@ -120,6 +122,7 @@ class _HarnessState extends State<_Harness> {
                 panels: widget.panels,
                 sizes: sizes,
                 initialSizes: widget.initialSizes,
+                enabled: widget.enabled,
                 direction: widget.axis,
                 onResizeStart: (handle) => calls.add('start $handle'),
                 onResizeEnd: (handle) => calls.add('end $handle'),
@@ -325,6 +328,39 @@ void main() {
     expect(harness.currentState!.calls, ['start 0', 'sizes 240,160', 'end 0']);
     expect(tester.hasRunningAnimations, isFalse);
   });
+
+  for (final (change, updated) in [
+    ('disabling the group', _Harness(panels: panels, enabled: false)),
+    ('removing the handle', _Harness(panels: [_panel(0)])),
+  ]) {
+    testWidgets('$change ends an active drag once', (tester) async {
+      await tester.pumpWidget(_Harness(panels: panels));
+      final calls = tester.state<_HarnessState>(find.byType(_Harness)).calls;
+      final gesture = await tester.startGesture(tester.getCenter(_lineFinder));
+      await gesture.moveBy(const Offset(30, 0));
+      await gesture.moveBy(const Offset(10, 0));
+      await tester.pump();
+      expect(calls, ['start 0', 'sizes 230,170', 'sizes 240,160']);
+      expect(_extents(tester), [240, 160]);
+
+      await tester.pumpWidget(updated);
+      final error = tester.takeException();
+      final afterUpdate = List.of(calls);
+
+      await gesture.moveBy(const Offset(40, 0));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(error, isNull);
+      expect(afterUpdate, [
+        'start 0',
+        'sizes 230,170',
+        'sizes 240,160',
+        'end 0',
+      ]);
+      expect(calls, afterUpdate);
+      expect(_extents(tester), updated.enabled ? [401] : [240, 160]);
+    });
+  }
 
   testWidgets('an arrow key glides the panes on resizeMotion', (tester) async {
     final semantics = tester.ensureSemantics();
