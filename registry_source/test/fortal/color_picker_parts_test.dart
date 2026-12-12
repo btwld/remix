@@ -250,7 +250,7 @@ void main() {
         readout.getMaxIntrinsicHeight(readout.size.width),
         readout.size.height,
       );
-      final ratio = tester.getRect(_text('4.50:1'));
+      final ratio = tester.getRect(_text('<4.5:1'));
       final grade = tester.getRect(_text('AA large'));
       expect(grade.intersect(tester.getRect(_contrast)), grade);
       expect(grade.left, lessThan(ratio.left));
@@ -292,7 +292,7 @@ void main() {
     expect(input.left, 15);
     expect(input.right, 289);
     expect(sample, Rect.fromLTWH(15, input.bottom + 14, 36, 28));
-    expect(at(_text('4.50:1')).left, sample.right + 10);
+    expect(at(_text('<4.5:1')).left, sample.right + 10);
     expect(at(_text('AA large')).right, 289 - 8);
     expect(add, Rect.fromLTWH(15, sample.bottom + 15, 30, 30));
     expect(first.left, add.right + 6);
@@ -316,8 +316,8 @@ void main() {
     expect(style('#2F6BFF').color, gray12);
     expect(style('#2F6BFF').fontFeatures, const [FontFeature.tabularFigures()]);
     expect(style('Aa').color, _blue);
-    expect(style('4.50:1').fontSize, 13);
-    expect(style('4.50:1').color, gray12);
+    expect(style('<4.5:1').fontSize, 13);
+    expect(style('<4.5:1').color, gray12);
     expect(style('against background').fontSize, 12);
     expect(style('against background').color, gray11);
     expect(style('AA large').fontWeight, FontWeight.w500);
@@ -337,6 +337,50 @@ void main() {
       _add,
       paints..path(color: _token(tester, FortalTokens.gray8), strokeWidth: 1),
     );
+  });
+
+  // Each pair rounds to the same two decimal places on white, but only
+  // the second color meets the threshold.
+  for (final (color, text, announcement) in [
+    (const Color(0xFF959594), '<3.0:1', 'below 3.00 to 1, fails'),
+    (const Color(0xFF979497), '3.00:1', '3.00 to 1, passes AA large'),
+    (_blue, '<4.5:1', 'below 4.50 to 1, passes AA large'),
+    (const Color(0xFF757778), '4.50:1', '4.50 to 1, passes AA'),
+    (const Color(0xFF5A5957), '<7.0:1', 'below 7.00 to 1, passes AA'),
+    (const Color(0xFF575A55), '7.00:1', '7.00 to 1, passes AAA'),
+  ]) {
+    testWidgets('contrast at the grade boundary shows and announces $text', (
+      tester,
+    ) async {
+      await tester.pumpRemixApp(
+        FortalColorPickerContrast(color: color),
+        accent: .orla,
+        textDirection: TextDirection.rtl,
+      );
+      expect(_text(text), findsOneWidget);
+      expect(
+        tester.renderObject<RenderParagraph>(_text(text)).textDirection,
+        TextDirection.ltr,
+      );
+      expect(find.semantics.byLabel('Contrast $announcement'), findsOne);
+    });
+  }
+
+  testWidgets('custom contrast labels receive the unrounded ratio', (
+    tester,
+  ) async {
+    final exact = FortalColorPickerContrast.ratioOf(
+      _blue,
+      const Color(0xFFFFFFFF),
+    );
+    await tester.pumpRemixApp(
+      FortalColorPickerContrast(
+        color: _blue,
+        semanticLabel: (ratio, grade) => '${grade.label} $ratio',
+      ),
+      accent: .orla,
+    );
+    expect(find.semantics.byLabel('AA large $exact'), findsOne);
   });
 
   testWidgets('the grade follows the WCAG thresholds and takes its tone', (
@@ -361,7 +405,7 @@ void main() {
     for (final (color, ratio, grade, token, tint) in [
       (black, '21.00:1', 'AAA', FortalTokens.success, 0.14),
       (const Color(0xFF767676), '4.54:1', 'AA', FortalTokens.success, 0.14),
-      (_blue, '4.50:1', 'AA large', FortalTokens.warning, 0.16),
+      (_blue, '<4.5:1', 'AA large', FortalTokens.warning, 0.16),
       (white, '1.00:1', 'Fails', FortalTokens.error8, 0.12),
     ]) {
       await tester.pumpRemixApp(
@@ -426,11 +470,11 @@ void main() {
       expect(data('Done').hasAction(ui.SemanticsAction.tap), isTrue);
       expect(data('Save color').flagsCollection.isButton, isTrue);
       expect(
-        find.semantics.byLabel('Contrast 4.50 to 1, passes AA large'),
+        find.semantics.byLabel('Contrast below 4.50 to 1, passes AA large'),
         findsOne,
       );
       // The readout is one sentence, not its four parts.
-      expect(find.semantics.byLabel('4.50:1'), findsNothing);
+      expect(find.semantics.byLabel('<4.5:1'), findsNothing);
       expect(find.semantics.byLabel('Aa'), findsNothing);
       // The add button is beside the swatch group, not one of its choices.
       expect(
@@ -730,7 +774,7 @@ void main() {
       expect(find.semantics.byLabel('Done'), findsOne);
       expect(find.semantics.byLabel('Hue'), findsOne);
       expect(
-        find.semantics.byLabel('Contrast 4.50 to 1, passes AA large'),
+        find.semantics.byLabel('Contrast below 4.50 to 1, passes AA large'),
         findsOne,
       );
       expect(
@@ -904,7 +948,7 @@ void main() {
       expect(find.semantics.byLabel('Done'), findsOne);
       expect(find.semantics.byLabel('Saturation and brightness'), findsOne);
       expect(
-        find.semantics.byLabel('Contrast 4.50 to 1, passes AA large'),
+        find.semantics.byLabel('Contrast below 4.50 to 1, passes AA large'),
         findsOne,
       );
 
@@ -1190,7 +1234,7 @@ void main() {
         final text = {
           'name': (_textColor(tester, 'Color'), panel),
           'hex': (_textColor(tester, '#2F6BFF'), panel),
-          'ratio': (_textColor(tester, '4.50:1'), panel),
+          'ratio': (_textColor(tester, '<4.5:1'), panel),
           'caption': (_textColor(tester, 'against background'), panel),
           'grade': (_textColor(tester, 'AA large'), tint),
         };

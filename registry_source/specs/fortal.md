@@ -501,7 +501,10 @@ The sample and pill grow with larger text, and the grade moves to a new line
 when it cannot fit beside the sample and ratio. The readout measures the
 selected color over the background, including its opacity when the alpha
 control is hidden. A Display P3 color or background is measured in sRGB.
-Assistive technology gets the row as one sentence.
+The unrounded ratio determines the grade. If rounding to two decimal places
+would raise it, show the ratio as below the cutoff, such as `<4.5:1`.
+Assistive technology gets the row as one sentence, with “below 4.50 to 1”
+for that example. Custom labels receive the unrounded ratio.
 `FortalColorPickerAddSwatch` is a 30px circle with a dashed gray-8 edge and a
 16px plus in gray 11; it reports a press and stores nothing, so the app owns
 the swatch list. Done and Save commit a valid pending hex edit once, including

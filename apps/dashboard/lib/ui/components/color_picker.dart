@@ -704,8 +704,8 @@ class UiColorPickerContrast extends StatelessWidget {
   /// Names a grade. Defaults to its English name.
   final String Function(UiColorPickerGrade grade) gradeLabel;
 
-  /// The sentence given to assistive technology in place of the row's parts,
-  /// such as "Contrast 4.50 to 1, passes AA".
+  /// The sentence given to assistive technology in place of the row's parts.
+  /// Receives the unrounded ratio and the grade it earns.
   final String Function(double ratio, UiColorPickerGrade grade) semanticLabel;
 
   /// Moves the sample's edge to `gray10` and the grade's text to `gray12`.
@@ -724,10 +724,24 @@ class UiColorPickerContrast extends StatelessWidget {
 
   static String _gradeLabel(UiColorPickerGrade grade) => grade.label;
 
+  static String _formatRatio(
+    double ratio,
+    UiColorPickerGrade grade, {
+    bool spoken = false,
+  }) {
+    final rounded = (ratio * 100).round() / 100;
+    final text = rounded.toStringAsFixed(2);
+    if (UiColorPickerGrade.of(rounded) == grade) return text;
+
+    // Rounding up to a cutoff must not imply a pass. All three cutoffs
+    // fit in one decimal place, leaving room for the less-than sign.
+    return spoken ? 'below $text' : '<${rounded.toStringAsFixed(1)}';
+  }
+
   static String _contrastSemanticLabel(double ratio, UiColorPickerGrade grade) {
     final verdict = grade == .fails ? 'fails' : 'passes ${grade.label}';
 
-    return 'Contrast ${ratio.toStringAsFixed(2)} to 1, $verdict';
+    return 'Contrast ${_formatRatio(ratio, grade, spoken: true)} to 1, $verdict';
   }
 
   @override
@@ -745,7 +759,7 @@ class UiColorPickerContrast extends StatelessWidget {
     final small = UiTokens.text1.resolve(context);
     final body = UiTokens.text2.resolve(context).copyWith(fontWeight: _medium);
     final sampleStyle = body.copyWith(color: color);
-    final ratioText = '${ratio.toStringAsFixed(2)}:1';
+    final ratioText = '${_formatRatio(ratio, grade)}:1';
     final ratioStyle = body.copyWith(
       color: ink,
       fontFeatures: const [FontFeature.tabularFigures()],
@@ -775,7 +789,11 @@ class UiColorPickerContrast extends StatelessWidget {
         child: Text('Aa', style: sampleStyle),
       ),
     );
-    final ratioLabel = Text(ratioText, style: ratioStyle);
+    final ratioLabel = Text(
+      ratioText,
+      style: ratioStyle,
+      textDirection: TextDirection.ltr,
+    );
     final captionLabel = Text(
       caption,
       maxLines: 1,

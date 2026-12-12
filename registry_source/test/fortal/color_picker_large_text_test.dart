@@ -52,12 +52,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(
-        find.semantics.byLabel('Contrast 4.50 to 1, passes AA large'),
+        find.semantics.byLabel('Contrast below 4.50 to 1, passes AA large'),
         findsOne,
       );
 
       final readout = tester.getRect(find.byType(FortalColorPickerContrast));
-      for (final label in ['Aa', '4.50:1', 'AA large']) {
+      for (final label in ['Aa', '<4.5:1', 'AA large']) {
         final finder = find.text(label);
         final paragraph = tester.renderObject<RenderParagraph>(finder);
         expect(paragraph.text.style!.fontFamily, RemixFonts.inter);
@@ -83,7 +83,7 @@ void main() {
         final rect = tester.getRect(finder);
         expect(rect.intersect(readout), rect, reason: label);
       }
-      final ratio = tester.getRect(find.text('4.50:1'));
+      final ratio = tester.getRect(find.text('<4.5:1'));
       final grade = tester.getRect(find.text('AA large'));
       if (viewportWidth == 280 || letterSpacing != null) {
         expect(grade.top, greaterThanOrEqualTo(ratio.bottom));
