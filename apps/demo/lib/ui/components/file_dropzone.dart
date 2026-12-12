@@ -1286,6 +1286,13 @@ class _FileRowState extends State<_FileRow>
   /// Whether the bar has reached the end, so the row may read Uploaded.
   late bool _filled;
 
+  bool get _retryable => widget.file.status == .failed && widget.file.retryable;
+
+  void _retry() {
+    // A press can finish on the outgoing button that FortalSwap still paints.
+    if (!widget.leaving && _retryable) widget.onRetry?.call(widget.file);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -1380,7 +1387,7 @@ class _FileRowState extends State<_FileRow>
     final file = widget.file;
     final failed = file.status == .failed;
     final border = fortalHairline.resolve(context);
-    final retry = failed && file.retryable && widget.onRetry != null;
+    final retry = _retryable && widget.onRetry != null;
 
     return AnimatedContainer(
       duration: widget.reduceMotion ? Duration.zero : FortalMotion.standard,
@@ -1465,7 +1472,7 @@ class _FileRowState extends State<_FileRow>
 
   Widget _retryButton(FortalDropzoneFile file) {
     final semanticLabel = '${widget.messages.retry} ${file.name}';
-    final retry = widget.leaving ? null : () => widget.onRetry?.call(file);
+    final retry = widget.leaving ? null : _retry;
     if (widget.iconOnlyRetry) {
       return FortalIconButton.surface(
         size: .size1,

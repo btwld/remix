@@ -646,6 +646,47 @@ void main() {
       semantics.dispose();
     });
 
+    for (final (action, remove) in [
+      ('Retry', true),
+      ('Remove', true),
+      ('Retry', false),
+    ]) {
+      testWidgets('releasing $action after upload starts and '
+          '${remove ? 'the row exits' : 'the row stays'} does nothing', (
+        tester,
+      ) async {
+        final calls = <String>[];
+        Future<void> show(List<FortalDropzoneFile> files) =>
+            tester.pumpRemixApp(
+              _zone(
+                files: files,
+                onRetry: (_) => calls.add('Retry'),
+                onRemove: (_) => calls.add('Remove'),
+              ),
+            );
+
+        await show(const [_video]);
+        await tester.pumpAndSettle();
+        final press = await tester.startGesture(
+          tester.getCenter(find.bySemanticsLabel('$action video.mov')),
+        );
+        await show([
+          FortalDropzoneFile(
+            id: _video.id,
+            name: _video.name,
+            size: _video.size,
+            status: .uploading,
+          ),
+        ]);
+        if (remove) await show(const []);
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.byIcon(RemixIcons.refresh), findsOneWidget);
+        await press.up();
+        await tester.pumpAndSettle();
+        expect(calls, isEmpty);
+      });
+    }
+
     testWidgets('Retry shows only for a retryable failure with onRetry', (
       tester,
     ) async {
