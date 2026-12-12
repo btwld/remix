@@ -90,6 +90,35 @@ Color? _optionFill(WidgetTester tester, String label) =>
     _decorationAround(tester, _inList(label)).color;
 
 void main() {
+  for (final bounded in [false, true]) {
+    final layout = bounded ? 'in a 280px field' : 'in a 300px row';
+    testWidgets('mixed chips retain their natural widths $layout', (
+      tester,
+    ) async {
+      const long = 'Customer Experience and Community';
+      final field = FortalMultiSelect<int>(
+        trigger: const RemixSelectTrigger(placeholder: 'Teams'),
+        items: const [
+          RemixSelectItem(value: 1, label: 'A'),
+          RemixSelectItem(value: 2, label: long),
+        ],
+        selectedValues: const {1, 2},
+        onChanged: (_) {},
+      );
+      await tester.pumpRemixApp(
+        bounded
+            ? SizedBox(width: 280, child: field)
+            : SizedBox(width: 300, child: Row(children: [field])),
+      );
+
+      final chip = find
+          .ancestor(of: _inTrigger(long), matching: find.byType(DecoratedBox))
+          .first;
+      expect(tester.getSize(_trigger).width, lessThanOrEqualTo(300));
+      expect(tester.getSize(chip).width, 144);
+    });
+  }
+
   for (final direction in TextDirection.values) {
     for (final scale in [1.0, 2.0]) {
       testWidgets('long chips leave room for +1 at ${scale}x in $direction', (
