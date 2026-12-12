@@ -181,14 +181,15 @@ class _NakedNumberFieldState extends State<NakedNumberField>
   @override
   void didUpdateWidget(NakedNumberField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.controller != oldWidget.controller) {
-      final previous = oldWidget.controller ?? _ownedController!;
+    final controllerChanged = widget.controller != oldWidget.controller;
+    if (controllerChanged) {
       _ownedController?.dispose();
       _ownedController = widget.controller == null
-          ? TextEditingController.fromValue(previous.value)
+          ? TextEditingController.fromValue(oldWidget.controller!.value)
           : null;
     }
-    if (widget.value != oldWidget.value ||
+    if ((controllerChanged && widget.controller != null) ||
+        widget.value != oldWidget.value ||
         widget.format != oldWidget.format ||
         widget.step != oldWidget.step) {
       _showValue();
@@ -219,12 +220,6 @@ class _NakedNumberFieldState extends State<NakedNumberField>
 
   double _clamp(double value) => value.clamp(widget.min, widget.max);
 
-  // Removes the binary noise that repeated fractional steps leave behind.
-  double _round(double value) {
-    final digits = math.max(_fractionDigits, _decimals(widget.min));
-    return double.parse(value.toStringAsFixed(math.min(digits, 15)));
-  }
-
   ({bool parsed, double? value}) _readDraft() {
     final text = _controller.text.trim();
     if (text.isEmpty) return (parsed: true, value: null);
@@ -253,7 +248,11 @@ class _NakedNumberFieldState extends State<NakedNumberField>
     if (base == null) {
       return _clamp(widget.min.isFinite ? widget.min : 0);
     }
-    return _clamp(_round(base + delta));
+    // Keep fractions from both the draft and the actual step while removing
+    // binary rounding noise from repeated additions.
+    final digits = math.max(_decimals(base), _decimals(delta));
+    final rounded = (base + delta).toStringAsFixed(math.min(digits, 15));
+    return _clamp(double.parse(rounded));
   }
 
   bool _canMove(double? base, double delta) {
@@ -305,67 +304,56 @@ class _NakedNumberFieldState extends State<NakedNumberField>
     return .handled;
   }
 
-  Widget _spinButton(Widget editor) => ListenableBuilder(
-    listenable: _controller,
-    builder: (context, editor) {
-      final base = _base();
-      final canIncrease = _canMove(base, widget.step);
-      final canDecrease = _canMove(base, -widget.step);
-      final text = _controller.text;
-      // Flutter requires the next values to be absent while the value is.
-      final announcesNext = text.isNotEmpty;
-      return MergeSemantics(
-        child: Semantics(
-          value: text,
-          increasedValue: canIncrease && announcesNext
-              ? _format(_stepFrom(base, widget.step))
-              : null,
-          decreasedValue: canDecrease && announcesNext
-              ? _format(_stepFrom(base, -widget.step))
-              : null,
-          onIncrease: canIncrease ? () => _stepBy(widget.step) : null,
-          onDecrease: canDecrease ? () => _stepBy(-widget.step) : null,
-          child: editor,
-        ),
-      );
-    },
-    child: editor,
-  );
-
   TextInputType get _keyboardType => TextInputType.numberWithOptions(
     signed: widget.min < 0,
     decimal: _fractionDigits > 0,
   );
 
-  @override
-  Widget build(BuildContext context) {
-    final value = widget.value;
-    return Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      includeSemantics: false,
-      onKeyEvent: _handleKey,
-      child: widget.builder(
-        context,
-        NakedNumberFieldBindings._(
-          controller: _controller,
-          focusNode: effectiveFocusNode,
-          enabled: widget.enabled,
-          readOnly: widget.readOnly || widget.onChanged == null,
-          value: value,
-          keyboardType: _keyboardType,
-          onSubmitted: (_) => _commit(),
-          increment: _canMove(value, widget.step)
-              ? () => _stepBy(widget.step)
-              : null,
-          decrement: _canMove(value, -widget.step)
-              ? () => _stepBy(-widget.step)
-              : null,
-          spinButton: _spinButton,
+  Widget _buildField(BuildContext context, Widget? _) {
+    final base = _base();
+    final step = widget.step;
+    final increment = _canMove(base, step) ? () => _stepBy(step) : null;
+    final decrement = _canMove(base, -step) ? () => _stepBy(-step) : null;
+    final text = _controller.text;
+    return widget.builder(
+      context,
+      NakedNumberFieldBindings._(
+        controller: _controller,
+        focusNode: effectiveFocusNode,
+        enabled: widget.enabled,
+        readOnly: widget.readOnly || widget.onChanged == null,
+        value: widget.value,
+        keyboardType: _keyboardType,
+        onSubmitted: (_) => _commit(),
+        increment: increment,
+        decrement: decrement,
+        spinButton: (editor) => MergeSemantics(
+          child: Semantics(
+            value: text,
+            // Flutter requires next values to be absent for an empty editor.
+            increasedValue: increment != null && text.isNotEmpty
+                ? _format(_stepFrom(base, step))
+                : null,
+            decreasedValue: decrement != null && text.isNotEmpty
+                ? _format(_stepFrom(base, -step))
+                : null,
+            onIncrease: increment,
+            onDecrease: decrement,
+            child: editor,
+          ),
         ),
       ),
     );
   }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    includeSemantics: false,
+    onKeyEvent: _handleKey,
+    child: ListenableBuilder(listenable: _controller, builder: _buildField),
+  );
 }
 
 int _decimals(double value) {

@@ -25,6 +25,7 @@ Future<void> _pump(
   bool enabled = true,
   bool readOnly = false,
   bool withOnChanged = true,
+  TextEditingController? controller,
   FocusNode? focusNode,
 }) async {
   await tester.pumpWidget(
@@ -48,6 +49,7 @@ Future<void> _pump(
                 largeStep: largeStep,
                 enabled: enabled,
                 readOnly: readOnly,
+                controller: controller,
                 focusNode: focusNode,
                 onChanged: withOnChanged
                     ? (next) => setState(() => harness.onChanged(next))
@@ -324,9 +326,107 @@ void main() {
       expect(harness.proposals, [0.1, 0.2, 0.3]);
       expect(_text(tester), '0.3');
     });
+
+    testWidgets('page and arrow steps preserve fractional values', (
+      tester,
+    ) async {
+      final harness = _Harness()..value = 5;
+      await _pump(tester, harness, largeStep: 2.5);
+      await _focusEditor(tester);
+
+      await _press(tester, LogicalKeyboardKey.pageUp);
+      await _press(tester, LogicalKeyboardKey.arrowUp);
+      await _press(tester, LogicalKeyboardKey.pageDown);
+
+      expect(harness.proposals, [7.5, 8.5, 6]);
+      expect(_text(tester), '6');
+    });
   });
 
   group('drafts', () {
+    testWidgets('buttons, keys and semantic actions step from the same draft', (
+      tester,
+    ) async {
+      final harness = _Harness()
+        ..value = 10
+        ..accept = false;
+      await _pump(tester, harness, min: 0, max: 10);
+
+      for (final action in ['key', 'button', 'semantics']) {
+        await tester.enterText(_editor, '4');
+        await tester.pump();
+        final editor = tester.getSemantics(_editor);
+        expect(editor.increasedValue, '5');
+        switch (action) {
+          case 'key':
+            await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+          case 'button':
+            await tester.tap(find.text('+'));
+          case 'semantics':
+            editor.owner!.performAction(editor.id, SemanticsAction.increase);
+        }
+        await tester.pump();
+        expect(harness.proposals, [5], reason: action);
+        harness.proposals.clear();
+        expect(_text(tester), '10');
+        expect(tester.widget<EditableText>(_editor).focusNode.hasFocus, isTrue);
+        expect(
+          tester
+              .getSemantics(find.text('+'))
+              .getSemanticsData()
+              .hasAction(SemanticsAction.tap),
+          isFalse,
+        );
+      }
+    });
+
+    testWidgets(
+      'a bound draft disables stepping and an invalid draft falls back to the owner',
+      (tester) async {
+        final harness = _Harness()..value = 5;
+        await _pump(tester, harness, min: 0, max: 10);
+        await tester.enterText(_editor, '0');
+        await tester.pump();
+        expect(
+          tester
+              .getSemantics(find.text('-'))
+              .getSemanticsData()
+              .hasAction(SemanticsAction.tap),
+          isFalse,
+        );
+        await tester.enterText(_editor, 'invalid');
+        await tester.pump();
+        expect(tester.getSemantics(_editor).decreasedValue, '4');
+        await tester.tap(find.text('-'));
+        await tester.pump();
+        expect(harness.proposals, [4]);
+        expect(_text(tester), '4');
+      },
+    );
+
+    testWidgets(
+      'a replacement controller displays the owner value without committing',
+      (tester) async {
+        final harness = _Harness()..value = 5;
+        final first = TextEditingController();
+        final second = TextEditingController(text: '99');
+        addTearDown(first.dispose);
+        addTearDown(second.dispose);
+        await _pump(tester, harness, controller: first);
+        await tester.enterText(_editor, '4');
+        await _pump(tester, harness, controller: second);
+        expect(second.text, '5');
+        expect(_text(tester), '5');
+        first.text = '2';
+        await _pump(tester, harness);
+        second.text = '3';
+        expect(_text(tester), '5');
+        await _pump(tester, harness, controller: first);
+        expect(first.text, '5');
+        expect(harness.proposals, isEmpty);
+      },
+    );
+
     testWidgets('submit commits a typed draft once, clamped', (tester) async {
       final harness = _Harness()..value = 5;
       await _pump(tester, harness, min: 0, max: 99);
