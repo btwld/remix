@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -20,6 +21,45 @@ void main() {
     });
 
     group('Focus management', () {
+      testWidgets(
+        'publishes focus eligibility in the frame that changes it',
+        (tester) async {
+          final node = FocusNode();
+          addTearDown(node.dispose);
+
+          for (final enabled in [true, false, true]) {
+            await tester.pumpWidget(
+              MaterialApp(
+                home: Center(
+                  child: NakedFocusableDetector(
+                    focusNode: node,
+                    enabled: enabled,
+                    shortcuts: const {
+                      SingleActivator(LogicalKeyboardKey.enter): TestIntent(),
+                    },
+                    child: const Text('Save'),
+                  ),
+                ),
+              ),
+            );
+            expect(node.canRequestFocus, enabled);
+            expect(
+              tester.getSemantics(find.text('Save')),
+              matchesSemantics(
+                label: 'Save',
+                isFocusable: enabled,
+                hasFocusAction:
+                    enabled && defaultTargetPlatform != TargetPlatform.iOS,
+              ),
+            );
+          }
+        },
+        variant: TargetPlatformVariant({
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+        }),
+      );
+
       testWidgets('autofocus works correctly', (tester) async {
         bool focusChanged = false;
 
