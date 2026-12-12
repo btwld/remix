@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remix/remix.dart';
 
-import 'combobox_test_host.dart';
+import 'combobox_fixture.dart';
 
 const _open = Color(0xFFFF0000);
 

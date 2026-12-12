@@ -9,6 +9,7 @@ library;
 import 'dart:async' show scheduleMicrotask;
 import 'dart:ui' show SemanticsRole;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../naked_button.dart';
@@ -132,6 +133,7 @@ abstract class OverlayItem<T, S extends NakedState> extends StatelessWidget {
     bool? isChecked,
     bool? inMutuallyExclusiveGroup,
     SemanticsRole? semanticsRole,
+    VoidCallback? onSemanticFocus,
     FocusNode? focusNode,
     required S Function(Set<WidgetState> states) mapStates,
   }) {
@@ -177,7 +179,8 @@ abstract class OverlayItem<T, S extends NakedState> extends StatelessWidget {
       ),
     );
 
-    if (semanticsRole == null &&
+    if (onSemanticFocus == null &&
+        semanticsRole == null &&
         isSelected == null &&
         isChecked == null &&
         inMutuallyExclusiveGroup == null) {
@@ -187,6 +190,10 @@ abstract class OverlayItem<T, S extends NakedState> extends StatelessWidget {
     return MergeSemantics(
       child: Semantics(
         role: semanticsRole,
+        focusable: onSemanticFocus == null ? null : true,
+        onFocus: defaultTargetPlatform == TargetPlatform.iOS
+            ? null
+            : onSemanticFocus,
         selected: isSelected,
         checked: isChecked,
         inMutuallyExclusiveGroup: inMutuallyExclusiveGroup,
