@@ -380,6 +380,44 @@ void main() {
       semantics.dispose();
     });
 
+    for (final opening in [true, false]) {
+      testWidgets('Close keeps keyboard focus when the keyboard '
+          '${opening ? 'opens' : 'closes'}', (tester) async {
+        var calls = 0;
+        await _pumpOpener(
+          tester,
+          (context) => _sheet(
+            context,
+            onClose: () {
+              calls++;
+              Navigator.pop(context);
+            },
+          ),
+        );
+        if (!opening)
+          tester.view.viewInsets = const FakeViewPadding(bottom: 100);
+        await tester.tap(find.byKey(_openerKey));
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        final close = FocusManager.instance.primaryFocus!;
+        expect(
+          find.ancestor(
+            of: find.byElementPredicate((e) => e == close.context),
+            matching: find.byType(RemixIconButton),
+          ),
+          findsOneWidget,
+        );
+        tester.view.viewInsets = FakeViewPadding(bottom: opening ? 100 : 0);
+        await tester.pumpAndSettle();
+        expect(close.hasPrimaryFocus, isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(calls, 1);
+        expect(find.byKey(_panelKey), findsNothing);
+      });
+    }
+
     testWidgets('Tab stays inside the sheet and focus returns to the opener', (
       tester,
     ) async {

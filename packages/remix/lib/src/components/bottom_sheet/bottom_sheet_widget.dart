@@ -228,6 +228,9 @@ class RemixBottomSheet extends StatefulWidget {
 
 class _RemixBottomSheetState extends State<RemixBottomSheet> {
   final _states = WidgetStatesController();
+  // The header moves into the scroll view while the keyboard is visible.
+  // Retain the close button’s focus when it changes parent.
+  final _headerKey = GlobalKey();
 
   static String? _nonblank(String? value) =>
       value == null || value.trim().isEmpty ? null : value;
@@ -297,6 +300,7 @@ class _RemixBottomSheetState extends State<RemixBottomSheet> {
     if (handle == null && header == null) return null;
 
     return Stack(
+      key: _headerKey,
       children: [
         Column(
           mainAxisSize: .min,
