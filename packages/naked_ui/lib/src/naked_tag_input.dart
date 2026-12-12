@@ -406,7 +406,12 @@ class _NakedTagInputState extends State<NakedTagInput>
   }
 
   void _commitDraft() {
-    if (!_editable || _isComposing) return;
+    if (!_editable) return;
+    if (_isComposing) {
+      // A range-only edit can start composition without firing onChanged.
+      _composingText = _controller.text;
+      return;
+    }
     final next = [...widget.value];
     if (_addTo(next, _controller.text) != .added) return;
     _controller.clear();

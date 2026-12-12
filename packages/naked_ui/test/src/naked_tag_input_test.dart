@@ -333,6 +333,26 @@ void main() {
       },
     );
 
+    testWidgets('blur commits once when only the composing range changed', (
+      tester,
+    ) async {
+      final proposals = <List<String>>[];
+      final announcements = _captureAnnouncements(tester);
+      await tester.pumpWidget(_Host(initial: const [], proposals: proposals));
+      await _enter(tester, '東京');
+      final draft = await _compose(tester, '東京');
+      expect(_controller(tester).value, draft);
+      expect(proposals, isEmpty);
+
+      _focus(tester).unfocus();
+      await tester.pumpAndSettle();
+      expect(proposals, [
+        ['東京'],
+      ]);
+      expect(_controller(tester).text, isEmpty);
+      expect(announcements, ['Added 東京']);
+    });
+
     testWidgets(
       'replacing the controller abandons its unfinished composition',
       (tester) async {
