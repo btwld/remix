@@ -136,6 +136,16 @@ Future<void> _enter(WidgetTester tester) async {
   await _key(tester, LogicalKeyboardKey.tab);
 }
 
+Future<void> _focusDialogFromReadme(WidgetTester tester) async {
+  await tester.pumpWidget(
+    const _Harness(expanded: {'src', 'components'}, selected: 'readme'),
+  );
+  await _enter(tester);
+  expect(_focusedLabel(tester), 'README.md');
+  await _key(tester, LogicalKeyboardKey.keyD);
+  expect(_focusedLabel(tester), 'dialog.dart');
+}
+
 SemanticsNode _rowNode(WidgetTester tester, String label) =>
     tester.getSemantics(find.text('$label row'));
 
@@ -329,6 +339,22 @@ void main() {
     expect(_state(tester).calls, ['selected dialog']);
   });
 
+  testWidgets('collapsing a branch preserves selection outside it', (
+    tester,
+  ) async {
+    await _focusDialogFromReadme(tester);
+
+    _state(tester).setExpanded({'src'});
+    await tester.pumpAndSettle();
+    expect(find.text('dialog.dart row'), findsNothing);
+    expect(_focusedLabel(tester), 'components');
+    final branch = _rowNode(tester, 'components').getSemanticsData();
+    expect(branch.flagsCollection.isExpanded, Tristate.isFalse);
+    expect(branch.flagsCollection.isFocused, Tristate.isTrue);
+    expect(_state(tester).states['readme']!.isSelected, isTrue);
+    expect(_state(tester).calls, isEmpty);
+  });
+
   for (final (parentEnabled, target) in [
     (true, 'components'),
     (false, 'src'),
@@ -336,12 +362,7 @@ void main() {
     testWidgets('removing the focused leaf returns focus to $target', (
       tester,
     ) async {
-      await tester.pumpWidget(
-        const _Harness(expanded: {'src', 'components'}, selected: 'readme'),
-      );
-      await _enter(tester);
-      await _key(tester, LogicalKeyboardKey.keyD);
-      expect(_focusedLabel(tester), 'dialog.dart');
+      await _focusDialogFromReadme(tester);
 
       await tester.pumpWidget(
         _Harness(
