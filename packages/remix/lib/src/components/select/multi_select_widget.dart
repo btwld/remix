@@ -352,8 +352,14 @@ class _RemixMultiSelectTrigger extends StatelessWidget {
         final indicatorIcon = isOpen
             ? trigger.expandedIcon
             : trigger.collapsedIcon;
-        final visible = labels.take(maxVisibleChips);
-        final hidden = labels.length - visible.length;
+        final chips = [
+          for (final label in labels.take(maxVisibleChips))
+            Box(
+              styleSpec: spec.chip,
+              child: StyledText(label, styleSpec: spec.chipLabel),
+            ),
+        ];
+        final hidden = labels.length - chips.length;
 
         return RemixFlexBoxAdapter(
           styleSpec: spec.container,
@@ -372,36 +378,32 @@ class _RemixMultiSelectTrigger extends StatelessWidget {
                           styleSpec: spec.placeholder,
                         ),
                       )
-                    // The chips keep their natural width and the row clips
-                    // where the trigger ends, rather than squeezing them.
-                    : UnconstrainedBox(
-                        alignment: AlignmentDirectional.centerStart,
-                        constrainedAxis: Axis.vertical,
-                        clipBehavior: Clip.hardEdge,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            for (final label in visible)
-                              Box(
-                                styleSpec: spec.chip,
-                                child: StyledText(
-                                  label,
-                                  styleSpec: spec.chipLabel,
+                    // Reserve the count first. A single flexible group keeps
+                    // the trigger's intrinsic width equal to the sum of chips.
+                    : Row(
+                        children: [
+                          if (chips.isNotEmpty)
+                            Flexible(
+                              child: Table(
+                                defaultColumnWidth: _ChipColumnWidth(
+                                  chips.length,
                                 ),
+                                defaultVerticalAlignment: .middle,
+                                children: [TableRow(children: chips)],
                               ),
-                            if (hidden > 0)
-                              Box(
-                                key: const ValueKey(
-                                  'remix-multi-select-overflow',
-                                ),
-                                styleSpec: spec.chip,
-                                child: StyledText(
-                                  '+$hidden',
-                                  styleSpec: spec.overflowLabel,
-                                ),
+                            ),
+                          if (hidden > 0)
+                            Box(
+                              key: const ValueKey(
+                                'remix-multi-select-overflow',
                               ),
-                          ],
-                        ),
+                              styleSpec: spec.chip,
+                              child: StyledText(
+                                '+$hidden',
+                                styleSpec: spec.overflowLabel,
+                              ),
+                            ),
+                        ],
                       ),
               ),
             ),
@@ -427,6 +429,21 @@ class _RemixMultiSelectTrigger extends StatelessWidget {
       },
     );
   }
+}
+
+/// Keep short chips at their natural width. Longer labels can shrink to an
+/// equal share of the available space, even for a single unbroken word.
+class _ChipColumnWidth extends IntrinsicColumnWidth {
+  const _ChipColumnWidth(this.count);
+
+  final int count;
+
+  @override
+  double minIntrinsicWidth(Iterable<RenderBox> cells, double containerWidth) =>
+      math.min(
+        maxIntrinsicWidth(cells, containerWidth),
+        containerWidth / count,
+      );
 }
 
 /// One option row. The list owns focus, keys, taps and semantics; the row adds

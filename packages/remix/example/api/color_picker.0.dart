@@ -1,18 +1,14 @@
 import 'package:flutter/widgets.dart';
 import 'package:remix/remix.dart';
 
-void main() {
-  runApp(
-    WidgetsApp(
-      color: const Color(0xFFFFFFFF),
-      pageRouteBuilder: <T>(settings, builder) =>
-          PageRouteBuilder<T>(pageBuilder: (context, _, _) => builder(context)),
-      home: const Center(
-        child: SizedBox(width: 280, child: ColorPickerExample()),
-      ),
-    ),
-  );
-}
+void main() => runApp(buildExample());
+
+Widget buildExample() => WidgetsApp(
+  color: const Color(0xFFFFFFFF),
+  pageRouteBuilder: <T>(settings, builder) =>
+      PageRouteBuilder<T>(pageBuilder: (context, _, _) => builder(context)),
+  home: const Center(child: SizedBox(width: 280, child: ColorPickerExample())),
+);
 
 class ColorPickerExample extends StatefulWidget {
   const ColorPickerExample({super.key});

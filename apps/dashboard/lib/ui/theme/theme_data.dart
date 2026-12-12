@@ -69,10 +69,8 @@ class UiThemeConfig {
   final UiScaling? scaling;
   final bool? hasBackground;
 
-  /// Moves the foundation's low-contrast boundaries (control borders, the off
-  /// track, thumb outlines, mark fills and accent text) to values that meet
-  /// Fortal's contrast gates. Per-family `highContrast` parameters keep their
-  /// step-12 treatment on top of it.
+  /// Strengthens text and control outlines beyond the default 3:1 control
+  /// cues. Per-family `highContrast` parameters keep their step-12 treatment.
   final bool? highContrast;
 
   /// Family of body text, `text1` to `text6` and typed field text.
@@ -371,7 +369,7 @@ Map<MixToken<Object?>, Object> _buildScopeTokens(UiThemeData theme) {
     UiTokens.colorOverlay: tokens.colorOverlay,
     UiTokens.controlBorder: tokens.controlBorder,
     UiTokens.controlTrack: tokens.controlTrack,
-    UiTokens.controlTrackHover: functional.controlTrackHover,
+    UiTokens.controlTrackHover: tokens.gray.scale.step(10),
     UiTokens.controlThumb: functional.controlThumb,
     UiTokens.accentThumbRing: tokens.accentThumbRing,
     UiTokens.success: functional.success,

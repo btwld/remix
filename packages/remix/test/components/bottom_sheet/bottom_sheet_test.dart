@@ -178,6 +178,34 @@ void main() {
       expect(find.byKey(_panelKey), findsNothing);
     });
 
+    for (final curve in [Curves.linear, Curves.easeOutCubic]) {
+      testWidgets('closing halfway through $curve reverses in place', (
+        tester,
+      ) async {
+        final results = <Object?>[];
+        final opener = await _pumpOpener(
+          tester,
+          _sheet,
+          curve: curve,
+          onResult: results.add,
+        );
+        await tester.tap(find.byKey(_openerKey));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+        final top = _panel(tester).top;
+
+        Navigator.of(tester.element(find.byKey(_panelKey))).pop('closed');
+        await tester.pump();
+        expect(_panel(tester).top, closeTo(top, 1));
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(_panel(tester).top, greaterThan(top));
+        await tester.pumpAndSettle();
+        expect(find.byKey(_panelKey), findsNothing);
+        expect(results, ['closed']);
+        expect(opener.hasPrimaryFocus, isTrue);
+      });
+    }
+
     testWidgets('appears at rest, named, on its first reduced-motion frame', (
       tester,
     ) async {
@@ -351,6 +379,44 @@ void main() {
       expect(find.byKey(_panelKey), findsOneWidget);
       semantics.dispose();
     });
+
+    for (final opening in [true, false]) {
+      testWidgets('Close keeps keyboard focus when the keyboard '
+          '${opening ? 'opens' : 'closes'}', (tester) async {
+        var calls = 0;
+        await _pumpOpener(
+          tester,
+          (context) => _sheet(
+            context,
+            onClose: () {
+              calls++;
+              Navigator.pop(context);
+            },
+          ),
+        );
+        if (!opening)
+          tester.view.viewInsets = const FakeViewPadding(bottom: 100);
+        await tester.tap(find.byKey(_openerKey));
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        final close = FocusManager.instance.primaryFocus!;
+        expect(
+          find.ancestor(
+            of: find.byElementPredicate((e) => e == close.context),
+            matching: find.byType(RemixIconButton),
+          ),
+          findsOneWidget,
+        );
+        tester.view.viewInsets = FakeViewPadding(bottom: opening ? 100 : 0);
+        await tester.pumpAndSettle();
+        expect(close.hasPrimaryFocus, isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(calls, 1);
+        expect(find.byKey(_panelKey), findsNothing);
+      });
+    }
 
     testWidgets('Tab stays inside the sheet and focus returns to the opener', (
       tester,

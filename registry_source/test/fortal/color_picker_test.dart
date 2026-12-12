@@ -48,7 +48,25 @@ Finder _thumbOf(Finder control) =>
 BoxSpec _box(WidgetTester tester, Finder finder) =>
     tester.widget<Box>(finder).styleSpec!.spec;
 
-/// The outermost box inside [control]: the area, a bar's track, or a swatch.
+// The foreground around the gradient is the visible rail. The thumb has
+// its own border and can extend beyond the rail at both ends.
+Finder _rail(Finder bar) => find
+    .ancestor(
+      of: find.descendant(of: bar, matching: find.byType(CustomPaint)),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox &&
+            widget.position == DecorationPosition.foreground,
+      ),
+    )
+    .first;
+
+Color _railEdge(WidgetTester tester, Finder bar) {
+  final decoration = tester.widget<DecoratedBox>(_rail(bar)).decoration;
+  return (decoration as BoxDecoration).border!.top.color;
+}
+
+/// The outermost box inside [control], either the area or a swatch.
 BoxSpec _outer(WidgetTester tester, Finder control) => _box(
   tester,
   find.descendant(of: control, matching: find.byType(Box)).first,
@@ -132,14 +150,11 @@ void main() {
     expect(area.size, const Size(274, 164));
     // A bar is drawn 14px tall in the middle of its 24px target.
     expect(hue.height, 24);
-    expect(
-      tester
-          .getSize(
-            find.descendant(of: _bars.first, matching: find.byType(Box)).first,
-          )
-          .height,
-      14,
-    );
+    for (final bar in [_bars.first, _bars.at(1)]) {
+      final rail = tester.getRect(_rail(bar));
+      expect(rail.height, 14);
+      expect(rail.center, tester.getCenter(bar));
+    }
     expect(hue.center.dy - 7 - area.bottom, 14);
     expect(alpha.center.dy - hue.center.dy, 28);
     expect(input.top - (alpha.center.dy + 7), 16);
@@ -401,8 +416,8 @@ void main() {
           'panel':
               (_panel(tester).decoration! as BoxDecoration).border!.top.color,
           'area': _edge(_outer(tester, _area)),
-          'hue bar': _edge(_outer(tester, _bars.first)),
-          'opacity bar': _edge(_outer(tester, _bars.at(1))),
+          'hue bar': _railEdge(tester, _bars.first),
+          'opacity bar': _railEdge(tester, _bars.at(1)),
           'input': (_inputBox(tester).decoration! as BoxDecoration)
               .border!
               .top

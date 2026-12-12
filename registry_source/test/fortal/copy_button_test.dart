@@ -4,7 +4,6 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mix/mix.dart';
 import 'package:registry_source/fortal.dart';
 import 'package:remix/remix.dart';
 
@@ -26,8 +25,12 @@ Rect _box(WidgetTester tester) => tester.getRect(
       .first,
 );
 
-/// Answers clipboard writes, recording each one, or refuses them.
-List<String> _mockClipboard(WidgetTester tester, {bool refuse = false}) {
+/// Records clipboard writes. Pass [pending] to choose when each completes.
+List<String> _mockClipboard(
+  WidgetTester tester, {
+  bool refuse = false,
+  List<Completer<void>>? pending,
+}) {
   final written = <String>[];
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
     SystemChannels.platform,
@@ -35,6 +38,11 @@ List<String> _mockClipboard(WidgetTester tester, {bool refuse = false}) {
       if (call.method != 'Clipboard.setData') return null;
       if (refuse) throw PlatformException(code: 'denied');
       written.add((call.arguments as Map)['text'] as String);
+      if (pending != null) {
+        final write = Completer<void>();
+        pending.add(write);
+        await write.future;
+      }
 
       return null;
     },
@@ -170,25 +178,90 @@ void main() {
       expect(tester.takeAnnouncements(), isEmpty);
     });
 
-    testWidgets('an earlier copy finishing late does not cut the later '
+    testWidgets('changing the value keeps the original callback but clears '
+        'feedback and pending announcements', (tester) async {
+      final writes = <Completer<void>>[];
+      final written = _mockClipboard(tester, pending: writes);
+      final copied = <String>[];
+      Future<void> pump(String value) => tester.pumpRemixApp(
+        FortalCopyButton(value: value, onCopied: () => copied.add(value)),
+      );
+      await pump('A');
+      await tester.tap(_button);
+      await pump('B');
+      writes.first.complete();
+      await tester.pump();
+      expect(written, ['A']);
+      expect(copied, ['A']);
+      expect(tester.widget<RemixButton>(_button).label, 'Copy');
+      expect(tester.takeAnnouncements(), isEmpty);
+
+      await tester.tap(_button);
+      writes.last.complete();
+      await tester.pump();
+      expect(written, ['A', 'B']);
+      expect(copied, ['A', 'B']);
+      expect(tester.widget<RemixButton>(_button).label, 'Copied');
+      expect(tester.takeAnnouncements().single.message, 'Copied');
+      await pump('C');
+      expect(tester.widget<RemixButton>(_button).label, 'Copy');
+    });
+
+    for (final firstSucceeds in [true, false]) {
+      testWidgets('an older ${firstSucceeds ? 'success' : 'refusal'} cannot '
+          'replace or reannounce the newer result', (tester) async {
+        final writes = <Completer<void>>[];
+        _mockClipboard(tester, pending: writes);
+        final copied = <int>[];
+        for (final press in [1, 2]) {
+          await tester.pumpRemixApp(
+            FortalCopyButton(value: 'a', onCopied: () => copied.add(press)),
+          );
+          await tester.tap(_button);
+        }
+        final refusal = PlatformException(code: 'denied');
+        if (firstSucceeds) {
+          writes.last.completeError(refusal);
+        } else {
+          writes.last.complete();
+        }
+        await tester.pump();
+        final latest = firstSucceeds ? 'Failed' : 'Copied';
+        expect(tester.takeAnnouncements().single.message, latest);
+        await tester.pump(const Duration(milliseconds: 1000));
+        if (firstSucceeds) {
+          writes.first.complete();
+        } else {
+          writes.first.completeError(refusal);
+        }
+        await tester.pump();
+        expect(copied, [firstSucceeds ? 1 : 2]);
+        expect(tester.widget<RemixButton>(_button).label, latest);
+        expect(tester.takeAnnouncements(), isEmpty);
+        await tester.pump(const Duration(milliseconds: 800));
+        expect(tester.widget<RemixButton>(_button).label, 'Copy');
+      });
+    }
+
+    testWidgets('disposal cancels pending notifications', (tester) async {
+      final writes = <Completer<void>>[];
+      _mockClipboard(tester, pending: writes);
+      var copies = 0;
+      await tester.pumpRemixApp(
+        FortalCopyButton(value: 'a', onCopied: () => copies++),
+      );
+      await tester.tap(_button);
+      await tester.pumpRemixApp(const SizedBox());
+      writes.single.complete();
+      await tester.pump();
+      expect(copies, 0);
+      expect(tester.takeAnnouncements(), isEmpty);
+    });
+
+    testWidgets('an earlier copy finishing first does not cut the later '
         'one short', (tester) async {
       final writes = <Completer<void>>[];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) {
-          if (call.method != 'Clipboard.setData') return Future.value();
-          final write = Completer<void>();
-          writes.add(write);
-
-          return write.future;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
-      );
+      _mockClipboard(tester, pending: writes);
       await tester.pumpRemixApp(const FortalCopyButton(value: 'a'));
       await tester.tap(_button);
       await tester.pump();
