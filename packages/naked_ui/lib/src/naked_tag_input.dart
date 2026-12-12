@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -219,7 +222,8 @@ enum _AddResult { added, empty, duplicate, full }
 class _NakedTagInputState extends State<NakedTagInput>
     with FocusNodeMixin<NakedTagInput> {
   TextEditingController? _ownedController;
-  int? _picked;
+  String? _composingText;
+  ({int index, String value})? _picked;
 
   TextEditingController get _controller =>
       widget.controller ?? _ownedController!;
@@ -236,10 +240,16 @@ class _NakedTagInputState extends State<NakedTagInput>
   bool get _isFull =>
       widget.maxTags != null && widget.value.length >= widget.maxTags!;
 
+  bool get _isComposing {
+    final value = _controller.value;
+    return value.isComposingRangeValid && !value.composing.isCollapsed;
+  }
+
   @override
   void initState() {
     super.initState();
     if (widget.controller == null) _ownedController = TextEditingController();
+    _controller.addListener(_handleCompositionEnd);
   }
 
   @override
@@ -247,19 +257,26 @@ class _NakedTagInputState extends State<NakedTagInput>
     super.didUpdateWidget(oldWidget);
     if (widget.controller != oldWidget.controller) {
       final previous = oldWidget.controller ?? _ownedController!;
+      previous.removeListener(_handleCompositionEnd);
       _ownedController?.dispose();
       _ownedController = widget.controller == null
           ? TextEditingController.fromValue(previous.value)
           : null;
+      if (widget.controller != null) _composingText = null;
+      _controller.addListener(_handleCompositionEnd);
     }
     final picked = _picked;
-    if (picked != null && (!_editable || picked >= widget.value.length)) {
+    if (picked != null &&
+        (!_editable ||
+            picked.index >= widget.value.length ||
+            widget.value[picked.index] != picked.value)) {
       _picked = null;
     }
   }
 
   @override
   void dispose() {
+    _controller.removeListener(_handleCompositionEnd);
     _ownedController?.dispose();
     super.dispose();
   }
@@ -297,13 +314,24 @@ class _NakedTagInputState extends State<NakedTagInput>
     }
     if (widget.maxTags != null && tags.length >= widget.maxTags!) return .full;
     tags.add(tag);
-    _announce(widget.messages.added(tag));
     return .added;
   }
 
-  void _propose(List<String> next) {
+  void _propose(List<String> next, {String? removed}) {
+    final previousLength = widget.value.length;
     setState(() => _picked = null);
     widget.onChanged!(List.unmodifiable(next));
+    // Announce only what the owner accepted when it rebuilt the field.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !listEquals(widget.value, next)) return;
+      if (removed != null) {
+        _announce(widget.messages.removed(removed));
+      } else {
+        for (final tag in next.skip(previousLength)) {
+          _announce(widget.messages.added(tag));
+        }
+      }
+    });
   }
 
   void _setDraft(String text) {
@@ -322,9 +350,32 @@ class _NakedTagInputState extends State<NakedTagInput>
     return null;
   }
 
-  void _handleEditorChanged(String text) {
+  void _handleCompositionEnd() {
+    final text = _composingText;
+    if (text == null || _isComposing) return;
+    _composingText = null;
+    // EditableText skips onChanged if only the composing range changed.
+    // Let it finish the edit before writing the remaining draft back.
+    final controller = _controller;
+    if (controller.text != text) return;
+    scheduleMicrotask(() {
+      if (mounted &&
+          controller == _controller &&
+          controller.text == text &&
+          !_isComposing) {
+        // On blur EditableText clears composition after our focus listener.
+        _handleEditorChanged(text, commitTail: !effectiveFocusNode.hasFocus);
+      }
+    });
+  }
+
+  void _handleEditorChanged(String text, {bool commitTail = false}) {
     if (_picked != null) setState(() => _picked = null);
     if (!_editable) return;
+    if (_isComposing) {
+      _composingText = text;
+      return;
+    }
     final next = [...widget.value];
     var start = 0;
     String? draft;
@@ -346,13 +397,16 @@ class _NakedTagInputState extends State<NakedTagInput>
       i = end;
       start = end;
     }
+    if (commitTail && draft == null && start < text.length) {
+      if (_addTo(next, text.substring(start)) == .added) draft = '';
+    }
     if (draft == null && start == 0) return;
     if (next.length != widget.value.length) _propose(next);
     _setDraft(draft ?? text.substring(start));
   }
 
   void _commitDraft() {
-    if (!_editable) return;
+    if (!_editable || _isComposing) return;
     final next = [...widget.value];
     if (_addTo(next, _controller.text) != .added) return;
     _controller.clear();
@@ -371,22 +425,23 @@ class _NakedTagInputState extends State<NakedTagInput>
   }
 
   void _pick(int? index) {
-    if (_picked == index) return;
-    setState(() => _picked = index);
-    if (index != null) _announce(widget.messages.picked(widget.value[index]));
+    if (_picked?.index == index) return;
+    final picked = index == null
+        ? null
+        : (index: index, value: widget.value[index]);
+    setState(() => _picked = picked);
+    if (picked != null) _announce(widget.messages.picked(picked.value));
   }
 
   void _remove(int index) {
     if (!_editable || index >= widget.value.length) return;
-    final removed = widget.value[index];
-    _propose([...widget.value]..removeAt(index));
-    _announce(widget.messages.removed(removed));
+    _propose([...widget.value]..removeAt(index), removed: widget.value[index]);
     requestEffectiveFocus();
   }
 
   void _togglePick(int index) {
     if (!_editable) return;
-    _pick(_picked == index ? null : index);
+    _pick(_picked?.index == index ? null : index);
     requestEffectiveFocus();
   }
 
@@ -400,10 +455,7 @@ class _NakedTagInputState extends State<NakedTagInput>
     if (event is KeyUpEvent || !_editable || widget.value.isEmpty) {
       return .ignored;
     }
-    final value = _controller.value;
-    if (value.isComposingRangeValid && !value.composing.isCollapsed) {
-      return .ignored;
-    }
+    if (_isComposing) return .ignored;
     final keyboard = HardwareKeyboard.instance;
     if (keyboard.isShiftPressed ||
         keyboard.isControlPressed ||
@@ -412,7 +464,7 @@ class _NakedTagInputState extends State<NakedTagInput>
       return .ignored;
     }
     final key = event.logicalKey;
-    final picked = _picked;
+    final picked = _picked?.index;
     final isRepeat = event is KeyRepeatEvent;
     final rtl = Directionality.maybeOf(context) == TextDirection.rtl;
     final backward = rtl
@@ -459,7 +511,7 @@ class _NakedTagInputState extends State<NakedTagInput>
         NakedTagInputItem._(
           index: index,
           value: value,
-          isPicked: index == _picked,
+          isPicked: index == _picked?.index,
           removeActionLabel: widget.messages.removeAction,
           remove: editable ? () => _remove(index) : null,
           pick: editable ? () => _togglePick(index) : null,
