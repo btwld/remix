@@ -186,12 +186,26 @@ class RemixColorPicker extends StatefulWidget {
 
   /// Commits a pending hex edit in the nearest picker above [context].
   ///
-  /// Buttons in [header] or [swatchesLeading] can call this before acting.
-  /// A valid change reaches [onChanged] synchronously, so the owner can
-  /// accept or decline it. Calling this outside a picker has no effect.
-  static void commitInput(BuildContext context) {
+  /// A valid change reaches [onChanged] synchronously. When a request is
+  /// pending, [onCommitted] runs after the frame, if [context] is still
+  /// mounted. Read the updated widget there to use the color the owner
+  /// accepted, including the previous color if the owner declined.
+  ///
+  /// With no pending request, or outside a picker, [onCommitted] runs
+  /// immediately.
+  static void commitInput(BuildContext context, {VoidCallback? onCommitted}) {
     if (!context.mounted) return;
-    context.findAncestorStateOfType<_RemixColorPickerState>()?._commitText();
+    final picker = context.findAncestorStateOfType<_RemixColorPickerState>();
+    picker?._commitText();
+    if (onCommitted == null) return;
+    // A pointer down or a focus change may already have consumed the edit.
+    if (picker?._requested == null) {
+      onCommitted();
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) onCommitted();
+      });
+    }
   }
 
   @override
