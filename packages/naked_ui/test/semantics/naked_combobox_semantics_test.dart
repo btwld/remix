@@ -1,5 +1,6 @@
 import 'dart:ui' show Tristate;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,7 +64,12 @@ void main() {
     option.owner!.performAction(option.id, SemanticsAction.tap);
     await tester.pumpAndSettle();
     expect(selected, ['apple']);
-    expect(find.byType(NakedComboboxOption<String>), findsOneWidget);
+    // With web semantics the panel must leave immediately to keep DOM focus
+    // on the editor. Native platforms retain an inaccessible exit copy.
+    expect(
+      find.byType(NakedComboboxOption<String>),
+      kIsWeb ? findsNothing : findsOneWidget,
+    );
     expect(
       tester.semantics.simulatedAccessibilityTraversal().where((node) {
         final label = node.getSemanticsData().label;
