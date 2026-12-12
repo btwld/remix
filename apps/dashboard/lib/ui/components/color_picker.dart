@@ -957,7 +957,7 @@ class _RenderContrastLayout extends RenderWrap {
 /// [onPressed] only reports the request. Under the pointer the plus turns
 /// `gray12`; the button shrinks to 0.96 while held. [highContrast], or the
 /// theme's switch, moves the dashed edge to `gray10`.
-class UiColorPickerAddSwatch extends StatelessWidget {
+class UiColorPickerAddSwatch extends StatefulWidget {
   /// Creates the add button.
   const UiColorPickerAddSwatch({
     super.key,
@@ -968,7 +968,9 @@ class UiColorPickerAddSwatch extends StatelessWidget {
 
   /// Called when the button is pressed. Null disables it.
   ///
-  /// Inside a picker, [RemixColorPicker.commitInput] runs before [onPressed].
+  /// Inside a picker, [RemixColorPicker.commitInput] runs first. If a color
+  /// change is pending, the button calls the callback from the rebuilt
+  /// swatch row so it captures the color the owner accepted.
   final VoidCallback? onPressed;
 
   /// The button's accessible name, such as "Save #2F6BFF".
@@ -978,24 +980,30 @@ class UiColorPickerAddSwatch extends StatelessWidget {
   final bool highContrast;
 
   @override
+  State<UiColorPickerAddSwatch> createState() => _UiColorPickerAddSwatchState();
+}
+
+class _UiColorPickerAddSwatchState extends State<UiColorPickerAddSwatch> {
+  void _save() {
+    RemixColorPicker.commitInput(
+      context,
+      onCommitted: () => widget.onPressed?.call(),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     return CustomPaint(
       foregroundPainter: _DashedRingPainter(
-        (_contrastMode(context, highContrast)
+        (_contrastMode(context, widget.highContrast)
                 ? UiTokens.gray10
                 : UiTokens.gray8)
             .resolve(context),
       ),
       child: RemixIconButton(
         icon: RemixIcons.plus,
-        semanticLabel: semanticLabel,
-        onPressed: switch (onPressed) {
-          final onPressed? => () {
-            RemixColorPicker.commitInput(context);
-            onPressed();
-          },
-          null => null,
-        },
+        semanticLabel: widget.semanticLabel,
+        onPressed: widget.onPressed == null ? null : _save,
         style: _partButtonStyle()
             .size(_swatchSize, _swatchSize)
             .borderRadius(.circular(_swatchSize / 2))

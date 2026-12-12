@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart' show AlertDialog, MaterialApp;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -587,6 +588,108 @@ void main() {
     handle.dispose();
   });
 
+  // A screen reader activates by semantics, with no pointer down outside
+  // the input to commit its edit first.
+  final activations = <(String, _Activate, bool)>[
+    (
+      'touching',
+      (tester, label) => tester.tap(find.bySemanticsLabel(label)),
+      // EditableTextTapOutsideIntent unfocuses even touch input on web.
+      !kIsWeb,
+    ),
+    (
+      'pressing Enter on',
+      (tester, label) async {
+        await _tabTo(tester, () => _focused(tester, label));
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      },
+      false,
+    ),
+    (
+      'assistive tap on',
+      (tester, label) async {
+        tester.semantics.tap(find.semantics.byLabel(label));
+      },
+      true,
+    ),
+  ];
+
+  group('inline picker', () {
+    for (final (how, activate, _) in activations) {
+      const blue = HSVColor.fromAHSV(1, 210, .5, .8);
+      const red = HSVColor.fromAHSV(1, 0, 1, 1);
+      const green = HSVColor.fromAHSV(1, 120, 1, 1);
+      for (final (owner, initial, response) in [
+        ('uncontrolled', null, null),
+        ('accepted', blue, red),
+        ('declined', blue, null),
+        ('replaced', blue, green),
+      ]) {
+        testWidgets('$how Save uses the accepted color ($owner)', (
+          tester,
+        ) async {
+          final log = <String>[];
+          var color = initial;
+          String hex(HSVColor hsv) => RemixColorPicker.formatHex(hsv.toColor());
+          await tester.pumpRemixApp(
+            StatefulBuilder(
+              builder: (context, update) => FortalColorPicker(
+                initialValue: blue,
+                value: color,
+                onChanged: (next) {
+                  log.add('changed ${hex(next)}');
+                  if (response != null) update(() => color = response);
+                },
+                swatchesLeading: (context, value) => FortalColorPickerAddSwatch(
+                  onPressed: () => log.add('saved ${hex(value)}'),
+                ),
+              ),
+            ),
+            accent: .orla,
+          );
+          final input = find.byType(EditableText);
+          await tester.enterText(input, '#FF0000');
+          await tester.pump();
+          expect(log, isEmpty);
+          await activate(tester, 'Save color');
+          await tester.pumpAndSettle();
+          final expected = hex(response ?? initial ?? red);
+          expect(log, ['changed #FF0000', 'saved $expected']);
+          expect(tester.widget<EditableText>(input).controller.text, expected);
+        });
+      }
+    }
+    for (final remove in [false, true]) {
+      testWidgets(
+        'Save is canceled if the owner ${remove ? "removes" : "disables"} the button',
+        (tester) async {
+          var active = true;
+          var saves = 0;
+          await tester.pumpRemixApp(
+            StatefulBuilder(
+              builder: (context, update) => FortalColorPicker(
+                onChanged: (_) => update(() => active = false),
+                swatchesLeading: !active && remove
+                    ? null
+                    : (context, value) => FortalColorPickerAddSwatch(
+                        onPressed: active ? () => saves++ : null,
+                      ),
+              ),
+            ),
+            accent: .orla,
+          );
+          await tester.enterText(find.byType(EditableText), '#FF0000');
+          await tester.pump();
+          tester.semantics.tap(find.semantics.byLabel('Save color'));
+          await tester.pumpAndSettle();
+          expect(active, isFalse);
+          expect(_add, remove ? findsNothing : findsOneWidget);
+          expect(saves, 0);
+        },
+      );
+    }
+  });
+
   group('popover', () {
     testWidgets('the trigger is a 44px pill; the panel opens over it and '
         'Done closes it', (tester) async {
@@ -651,17 +754,7 @@ void main() {
       handle.dispose();
     });
 
-    // A screen reader activates by semantics, with no pointer down outside
-    // the input to commit its edit first.
-    for (final (how, activate) in <(String, _Activate)>[
-      ('touching', (tester, label) => tester.tap(find.bySemanticsLabel(label))),
-      (
-        'assistive tap on',
-        (tester, label) async {
-          tester.semantics.tap(find.semantics.byLabel(label));
-        },
-      ),
-    ]) {
+    for (final (how, activate, keepsFocus) in activations) {
       testWidgets('$how Done commits the typed hex once, then closes', (
         tester,
       ) async {
@@ -711,8 +804,8 @@ void main() {
         expect(log, ['changed #FF0000', 'add #FF0000']);
       });
 
-      testWidgets('$how Save color or Done with text that is not a color '
-          'reports no change and keeps the text', (tester) async {
+      testWidgets('$how Save color or Done with invalid text keeps '
+          'the last accepted color', (tester) async {
         final log = <String>[];
         await tester.pumpRemixApp(
           _Popover(color: const Color(0xFF6699CC), log: log),
@@ -723,13 +816,9 @@ void main() {
         await activate(tester, 'Save color');
         await tester.pump();
         expect(log, ['add #6699CC']);
-        expect(
-          tester
-              .widget<EditableText>(find.byType(EditableText))
-              .controller
-              .text,
-          '#FF000',
-        );
+        final field = tester.widget<EditableText>(find.byType(EditableText));
+        expect(field.focusNode.hasFocus, keepsFocus);
+        expect(field.controller.text, keepsFocus ? '#FF000' : '#6699CC');
 
         await activate(tester, 'Done');
         await tester.pumpAndSettle();

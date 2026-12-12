@@ -504,9 +504,11 @@ control is hidden. A Display P3 color or background is measured in sRGB.
 Assistive technology gets the row as one sentence.
 `FortalColorPickerAddSwatch` is a 30px circle with a dashed gray-8 edge and a
 16px plus in gray 11; it reports a press and stores nothing, so the app owns
-the swatch list. Done and Save commit a valid pending hex edit before their
-callbacks run, including when activated by assistive technology. Both buttons
-take Fortal's focus ring.
+the swatch list. Done and Save commit a valid pending hex edit once, including
+when activated by assistive technology. Save uses the color the owner accepts
+on rebuild. If the owner declines or the edit is invalid, Save uses the last
+accepted color. Removing or disabling Save during that rebuild cancels the
+request. Both buttons take Fortal's focus ring.
 
 `FortalColorPickerPopover` opens the whole panel from a swatch trigger: a 44px
 pill on `colorPanelSolid` with a gray-7 frame, the resting shadow, the 32px
