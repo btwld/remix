@@ -99,7 +99,7 @@ class FortalSplitButton<T> extends StatefulWidget {
 
   final ValueChanged<T>? onSelected;
 
-  /// False disables both halves.
+  /// False disables both halves and closes any open menu.
   final bool enabled;
 
   final String? menuSemanticLabel;
@@ -159,9 +159,12 @@ class _FortalSplitButtonState<T> extends State<FortalSplitButton<T>> {
     );
 
     final menu = FortalMenu<T>(
+      // Disabling removes the entire open menu, including any submenu and
+      // its item callbacks, without waiting for an exit animation.
+      key: ValueKey(enabled),
       size: .size1,
       items: widget.items,
-      onSelected: widget.onSelected,
+      onSelected: enabled ? widget.onSelected : null,
       positioning: const OverlayPositionConfig(
         alignment: OverlayAlignment.end,
         sideOffset: _menuGap,

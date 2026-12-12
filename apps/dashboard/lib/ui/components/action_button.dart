@@ -68,6 +68,9 @@ class UiActionButton extends StatefulWidget {
   /// Runs on press while idle or after success.
   final Future<void> Function()? onAction;
 
+  /// The handler at the time of the press receives the failure, even if the
+  /// button rebuilds. Disposal cancels delivery. Without a handler, failures
+  /// still reach the zone.
   final void Function(Object error, StackTrace stackTrace)? onActionError;
 
   /// How long the success phase shows. [Duration.zero] keeps it until the
@@ -122,15 +125,15 @@ class _UiActionButtonState extends State<UiActionButton> {
 
   Future<void> _run() async {
     if (_phase == .pending) return;
+    final onError = widget.onActionError;
     _reset?.cancel();
     _go(.pending);
     try {
       await widget.onAction!();
     } catch (error, stackTrace) {
       _go(.idle);
-      final onError = widget.onActionError;
       if (onError == null) rethrow;
-      onError(error, stackTrace);
+      if (mounted) onError(error, stackTrace);
 
       return;
     }

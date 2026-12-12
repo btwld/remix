@@ -19,7 +19,8 @@ import 'text_field.dart';
 ///
 /// Whether the password shows is the only state the field holds. The toggle
 /// is named [showSemanticLabel] or [hideSemanticLabel] for what it will do;
-/// the editor keeps its own focus, keys and semantics.
+/// the editor keeps its focus and selection on pointer activation. Showing
+/// the password leaves suggestions, corrections and smart punctuation off.
 ///
 /// ```dart
 /// UiPasswordField(label: 'Password', controller: password)
@@ -98,16 +99,25 @@ class _UiPasswordFieldState extends State<UiPasswordField> {
       textInputAction: widget.textInputAction,
       autofillHints: widget.autofillHints,
       obscureText: !_shown,
-      trailing: RemixIconButton(
-        icon: _eyeGlyph,
-        semanticLabel: _shown
-            ? widget.hideSemanticLabel
-            : widget.showSemanticLabel,
-        enabled: widget.enabled,
-        onPressed: () => setState(() => _shown = !_shown),
-        iconBuilder: (context, spec, _) =>
-            _Eye(slashed: _shown, color: spec.color ?? const Color(0xFF000000)),
-        style: uiPasswordToggleStyle(shown: _shown),
+      autocorrect: false,
+      enableSuggestions: false,
+      smartDashesType: .disabled,
+      smartQuotesType: .disabled,
+      enableIMEPersonalizedLearning: false,
+      trailing: TextFieldTapRegion(
+        child: RemixIconButton(
+          icon: _eyeGlyph,
+          semanticLabel: _shown
+              ? widget.hideSemanticLabel
+              : widget.showSemanticLabel,
+          enabled: widget.enabled,
+          onPressed: () => setState(() => _shown = !_shown),
+          iconBuilder: (context, spec, _) => _Eye(
+            slashed: _shown,
+            color: spec.color ?? const Color(0xFF000000),
+          ),
+          style: uiPasswordToggleStyle(shown: _shown),
+        ),
       ),
       style: TextFieldStyler()
           .spacing(0)

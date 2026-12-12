@@ -117,6 +117,33 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('the mark and current hint agree when the range shrinks '
+        'and grows without changing the controlled page', (tester) async {
+      final changes = <int>[];
+      for (final (count, current) in [(12, 8), (3, 3), (0, 0), (12, 8)]) {
+        await tester.pumpRemixApp(
+          FortalPagination(
+            page: 8,
+            pageCount: count,
+            onPageChanged: changes.add,
+          ),
+        );
+        await tester.pumpAndSettle();
+        if (count == 0) {
+          expect(_numbers(tester), isEmpty);
+        } else {
+          expect(_mark(tester), tester.getRect(_page(current)));
+          for (final number in _numbers(tester)) {
+            final node = tester.getSemantics(
+              find.bySemanticsLabel('Page $number'),
+            );
+            expect(node.hint, number == '$current' ? 'Current page' : '');
+          }
+        }
+      }
+      expect(changes, isEmpty);
+    });
+
     testWidgets('the mark springs to the current page', (tester) async {
       await tester.pumpRemixApp(const _Host(initial: 2));
       final from = _mark(tester);

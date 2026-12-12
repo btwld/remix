@@ -749,9 +749,12 @@ phase (`FortalActionPhase` idle, pending, success) and runs `onAction`:
 pending shows `pendingLabel` ("Saving") beside a 16px spinner, keeps the
 button enabled and focused, ignores presses and does not scale; success shows
 `successLabel` ("Saved") beside a check that draws its stroke over 200ms
-after 50ms, and returns to idle after `resetAfter` (2400ms). A throw returns
-to idle and goes to `onActionError`. Labels crossfade (in: 2px rise over
-150ms ease-enter; out: 100ms) while the width follows on the snappy spring.
+after 50ms, and returns to idle after `resetAfter` (2400ms). A failure
+returns the button to idle. The `onActionError` supplied at the press
+receives the error and stack trace even if the button has since rebuilt.
+Disposal cancels delivery to that handler. Without a handler, errors reach
+the zone. The new label rises 2px over 150ms with ease-enter as the old
+label fades over 100ms. The width follows on the snappy spring.
 The arrow leaves 8px forward and returns from 6px behind; the spinner and
 the check grow from 0.6 out of a 2px blur. Under reduced motion everything
 crossfades over 100ms and the check is drawn at once. Semantics, focus and
@@ -769,9 +772,13 @@ and keeps its colors. The label keeps the width of the widest of `label`,
 makes it a 32px square named by `label`. A press writes `value` to the
 clipboard. Success draws a check in `success` and shows "Copied"; a refused
 write shows an alert mark in `error9` and "Failed"; both reset after
-`resetAfter` (1800ms). Glyphs grow from 0.7 on the snappy spring and fade
-over 100ms; the check draws over 200ms after 60ms and redraws on every copy;
-the new word rises 3px over 200ms after 40ms while the old one lifts 3px
+`resetAfter` (1800ms). Each successful write calls its original `onCopied`
+while the button remains mounted. Only the latest press can update the
+label, glyph and announcement. Changing `value` clears feedback and
+invalidates pending visual and spoken updates, even if the old value returns.
+Glyphs grow from 0.7 on the snappy spring and fade over 100ms.
+The check draws over 200ms after 60ms and redraws on every copy.
+The new word rises 3px over 200ms after 40ms while the old one lifts 3px
 over 100ms; the glyph color moves over 150ms. Under the theme's high
 contrast the outline border is gray 10.
 
@@ -791,8 +798,10 @@ The pill presses to 0.97 over 100ms with the main half and springs back on
 the 440ms spring; the chevron half never scales. The 16px chevron turns
 over on the 440ms spring while the menu is open. The menu is a `size1`
 `FortalMenu` opened 4px below the chevron half, aligned to its end, 12px
-from the viewport. A changed label rises in and the main half's width
-follows on the snappy spring; a changed icon swaps on the icon motion.
+from the viewport. Disabling the split button immediately dismisses the
+menu and cancels any pending selection. A changed label rises in and the
+main half's width follows on the snappy spring. A changed icon swaps on
+the icon motion.
 
 ## Pagination
 
@@ -810,7 +819,9 @@ shift's slots along (a slot is ten ninths of a control) and springs home on
 the smooth spring, and arriving numbers fade in over 200ms (ease-enter);
 leaving numbers go at once. Under reduced motion nothing slides and the mark
 jumps. Pages are named "Page n"; the steps "Previous page" and "Next
-page".
+page". The mark, step targets and "Current page" hint all use the nearest
+available page. A range change never calls `onPageChanged`. An empty
+range has no current page and both steps are disabled.
 
 ## Password field
 
@@ -823,8 +834,10 @@ gray 12 under the pointer over gray 3 and while the password shows; it
 presses to 0.96. Showing draws a slash across the eye over 200ms
 (ease-standard), cutting a 5-unit gap in the outline beneath it; hiding
 undraws it. Under reduced motion the slash jumps. The toggle is named "Show
-password" or "Hide password" for what it will do. Autofill hints default to
-`password`.
+password" or "Hide password" for what it will do. Pointer activation keeps
+editor focus and selection. Keyboard users can Tab to the toggle. Corrections,
+suggestions, smart quotes, smart dashes and personalized keyboard learning
+stay off in both states. Autofill hints default to `password`.
 
 ## Button group
 
@@ -855,7 +868,12 @@ frame's end edge, 12px from the viewport. A disabled group shows at 52%; a
 disabled segment shows its content at 40%. A segment keeps the width of
 the widest label in its `reserve`, so a change between them swaps in
 place; any other label change springs the width. Keyboard focus draws the
-focus ring on the segment.
+focus ring on the segment. A segment follows its action across a reorder,
+including a move into the first position. The group matches the accessible
+name and occurrence by default. Supply a stable `FortalButtonGroupItem.key`
+when names repeat or change to preserve focus and label transitions.
+Removing a focused action lets Flutter restore the previous focus in the
+scope. Disabling the group closes the menu.
 
 ## Surface
 

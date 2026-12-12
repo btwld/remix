@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mix/mix.dart';
 import 'package:registry_source/fortal.dart';
 import 'package:remix/remix.dart';
 
@@ -96,6 +96,59 @@ void main() {
       expect(button.enabled, isTrue);
       expect(button.onPressed, isNotNull);
       expect(button.mouseCursor, SystemMouseCursors.progress);
+    });
+
+    testWidgets('a pending action keeps focus and its original error handler '
+        'through a rebuild', (tester) async {
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      final done = Completer<void>();
+      final runs = <String>[];
+      final errors = <(String, Object)>[];
+      Future<void> pump(String label) => tester.pumpRemixApp(
+        FortalActionButton(
+          label: label,
+          focusNode: focus,
+          onAction: () {
+            runs.add(label);
+            return done.future;
+          },
+          onActionError: (error, _) => errors.add((label, error)),
+        ),
+      );
+
+      await pump('Save');
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await pump('Publish');
+      expect(focus.hasPrimaryFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      expect(runs, ['Save']);
+
+      final failure = StateError('offline');
+      done.completeError(failure);
+      await tester.pumpAndSettle();
+      expect(errors, [('Save', failure)]);
+      expect(find.text('Publish'), findsOneWidget);
+      expect(focus.hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('disposal cancels a pending error callback', (tester) async {
+      final done = Completer<void>();
+      final errors = <Object>[];
+      await tester.pumpRemixApp(
+        FortalActionButton(
+          label: 'Save',
+          onAction: () => done.future,
+          onActionError: (error, _) => errors.add(error),
+        ),
+      );
+      await tester.tap(_button);
+      await tester.pumpRemixApp(const SizedBox());
+      done.completeError(StateError('offline'));
+      await tester.pump();
+      expect(errors, isEmpty);
     });
 
     testWidgets('a failed action returns to idle and reports the error', (
