@@ -585,12 +585,16 @@ class NakedTagInputTag extends StatelessWidget {
           ? null
           : {CustomSemanticsAction(label: item.removeActionLabel): remove},
       child: ExcludeSemantics(
-        child: MouseRegion(
-          cursor: pick == null ? MouseCursor.defer : mouseCursor,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: pick,
-            child: child,
+        // An outside pointer down would blur the editor and clear the pick
+        // before the tap can toggle it.
+        child: TextFieldTapRegion(
+          child: MouseRegion(
+            cursor: pick == null ? MouseCursor.defer : mouseCursor,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: pick,
+              child: child,
+            ),
           ),
         ),
       ),

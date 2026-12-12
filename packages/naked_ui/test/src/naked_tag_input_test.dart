@@ -1,4 +1,4 @@
-import 'dart:ui' show Tristate;
+import 'dart:ui' show PointerDeviceKind, Tristate;
 
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -703,18 +703,41 @@ void main() {
   });
 
   group('pointer', () {
-    testWidgets('a tap toggles the pick and focuses the editor', (
+    testWidgets('a mouse click outside the field still commits a draft', (
       tester,
     ) async {
-      await tester.pumpWidget(_Host(initial: const ['a', 'b'], proposals: []));
-      await tester.tap(find.byKey(const ValueKey('tag-0')));
+      final proposals = <List<String>>[];
+      await tester.pumpWidget(
+        _Host(initial: const ['a'], proposals: proposals),
+      );
+      await _enter(tester, 'b');
+      await tester.tapAt(const Offset(10, 150), kind: PointerDeviceKind.mouse);
       await tester.pump();
-      expect(find.text('[a]'), findsOneWidget);
-      expect(_focus(tester).hasFocus, isTrue);
-      await tester.tap(find.byKey(const ValueKey('tag-0')));
-      await tester.pump();
-      expect(find.text('[a]'), findsNothing);
+      expect(_focus(tester).hasFocus, isFalse);
+      expect(proposals, [
+        ['a', 'b'],
+      ]);
     });
+
+    for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+      testWidgets(
+        'a tap toggles the pick and focuses the editor (${kind.name})',
+        (tester) async {
+          await tester.pumpWidget(
+            _Host(initial: const ['a', 'b'], proposals: []),
+          );
+          final tag = find.byKey(const ValueKey('tag-0'));
+          await tester.tap(tag, kind: kind);
+          await tester.pump();
+          expect(find.text('[a]'), findsOneWidget);
+          expect(_focus(tester).hasFocus, isTrue);
+          await tester.tap(tag, kind: kind);
+          await tester.pump();
+          expect(find.text('[a]'), findsNothing);
+          expect(_focus(tester).hasFocus, isTrue);
+        },
+      );
+    }
   });
 
   group('disabled and read-only', () {
