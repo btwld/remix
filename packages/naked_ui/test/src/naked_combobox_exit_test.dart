@@ -154,7 +154,9 @@ int _overlayNodes(WidgetTester tester) {
     return true;
   }
 
-  visit(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
+  visit(
+    tester.binding.renderViews.single.owner!.semanticsOwner!.rootSemanticsNode!,
+  );
   return count;
 }
 
@@ -201,7 +203,12 @@ void main() {
     }, semanticsEnabled: false);
   });
 
-  group('NakedCombobox exitBuilder', () {
+  group('NakedCombobox exitBuilder on native platforms', () {
+    // These cases exercise the retained panel, including its semantics.
+    // The web cases above cover immediate removal with semantics enabled.
+    setUp(() => debugNakedIsWeb = false);
+    tearDown(() => debugNakedIsWeb = kIsWeb);
+
     for (final reason in [
       'Escape',
       'selection',
