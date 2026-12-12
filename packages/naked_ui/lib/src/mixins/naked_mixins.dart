@@ -252,7 +252,8 @@ mixin FocusNodeMixin<T extends StatefulWidget> on State<T> {
     }
 
     final oldEffective = _effectiveFocusNode!;
-    final bool hadFocus = oldEffective.hasFocus;
+    // A focused descendant keeps its own focus across a parent node swap.
+    final hadPrimaryFocus = oldEffective.hasPrimaryFocus;
 
     oldEffective.removeListener(_notifyFocusChanged);
 
@@ -269,7 +270,7 @@ mixin FocusNodeMixin<T extends StatefulWidget> on State<T> {
 
     newEffective.addListener(_notifyFocusChanged);
 
-    if (hadFocus) {
+    if (hadPrimaryFocus) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && identical(_effectiveFocusNode, newEffective)) {
           newEffective.requestFocus();

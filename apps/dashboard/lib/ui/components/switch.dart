@@ -141,8 +141,7 @@ SwitchStyler _surface(bool highContrast) => SwitchStyler()
       ),
     );
 
-/// A 2px ring on the on thumb: transparent by default, where the thumb's
-/// shadow carries it, and a contrasting tone under the theme's high contrast.
+/// A 2px ring separates the on thumb from a similar track.
 SwitchStyler _thumbRing() => SwitchStyler().thumb(
   BoxStyler().border(
     .all(.color(UiTokens.accentThumbRing()).width(UiTokens.borderWidth2())),

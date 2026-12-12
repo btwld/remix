@@ -179,7 +179,10 @@ class {{typePrefix}}DatePicker extends StatelessWidget {
     navigationStyle: {{valuePrefix}}CalendarNavigationStyle(
       context,
     ).merge(navigationStyle),
-    selectorStyle: {{valuePrefix}}CalendarSelectorStyle(context).merge(selectorStyle),
+    selectorStyle: {{valuePrefix}}CalendarSelectorStyle(
+      context,
+      panelRows: 6,
+    ).merge(selectorStyle),
     calendarStyle: {{valuePrefix}}CalendarStyle(
       style: {{valuePrefix}}CalendarGeometry(context, width: 288).merge(calendarStyle),
     ),
