@@ -1016,6 +1016,109 @@ void main() {
       expect(requests, isEmpty);
     });
 
+    testWidgets('replacing the primary area node keeps keyboard focus', (
+      tester,
+    ) async {
+      final first = FocusNode();
+      final second = FocusNode();
+      addTearDown(first.dispose);
+      addTearDown(second.dispose);
+      final log = <String>[];
+      final requests = <Offset>[];
+      for (final node in [first, second]) {
+        await tester.pumpWidget(
+          harness(
+            value: const Offset(0.4, 0.8),
+            requests: requests,
+            log: log,
+            focusNode: node,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(node.hasPrimaryFocus, isTrue);
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      expect(requests.map(rounded), const [Offset(0.41, 0.8)]);
+      expect(log, ['focus true', 'changed']);
+    });
+
+    for (final disable in [false, true]) {
+      final change = disable ? 'a pending request on disable' : 'a node swap';
+      testWidgets('Copy keeps focus across $change', (tester) async {
+        final first = FocusNode();
+        final second = FocusNode();
+        final copy = FocusNode();
+        for (final node in [first, second, copy]) {
+          addTearDown(node.dispose);
+        }
+        final log = <String>[];
+        Widget host({bool update = false}) => WidgetsApp(
+          color: const Color(0xFF000000),
+          builder: (context, _) {
+            // Queue the request in the same build that disables the area.
+            if (update && disable) first.requestFocus();
+
+            return NakedAreaSlider(
+              value: Offset.zero,
+              focusNode: update && !disable ? second : first,
+              enabled: !update || !disable,
+              onChanged: (_) => log.add('changed'),
+              onFocusChange: (focused) => log.add('focus $focused'),
+              builder: (context, state, child) => NakedButton(
+                focusNode: copy,
+                onPressed: () => log.add('copy'),
+                child: const Text('Copy color'),
+              ),
+            );
+          },
+        );
+        await tester.pumpWidget(host());
+        copy.requestFocus();
+        await tester.pumpAndSettle();
+        expect(first.hasFocus, isTrue);
+        expect(copy.hasPrimaryFocus, isTrue);
+
+        await tester.pumpWidget(host(update: true));
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(log, ['copy']);
+        expect(copy.hasPrimaryFocus, isTrue);
+      });
+    }
+
+    testWidgets('only interactive areas accept focus requested before mount', (
+      tester,
+    ) async {
+      for (final (enabled, readOnly) in [
+        (false, false),
+        (true, true),
+        (true, false),
+      ]) {
+        final node = FocusNode()..requestFocus();
+        addTearDown(node.dispose);
+        final log = <String>[];
+        Widget area({bool activate = false}) => harness(
+          value: const Offset(0.4, 0.8),
+          requests: [],
+          enabled: activate || enabled,
+          readOnly: !activate && readOnly,
+          autofocus: false,
+          focusNode: node,
+          log: log,
+        );
+        await tester.pumpWidget(area());
+        await tester.pumpAndSettle();
+        final focused = enabled && !readOnly;
+        expect(node.hasPrimaryFocus, focused);
+        await tester.pumpWidget(area(activate: true));
+        await tester.pumpAndSettle();
+        expect(node.hasPrimaryFocus, focused);
+        expect(log, [if (focused) 'focus true']);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
     testWidgets('replacing a focused node while disabling clears focus', (
       tester,
     ) async {
@@ -1288,6 +1391,100 @@ void main() {
       );
       handle.dispose();
     });
+
+    testWidgets('a disabled area leaves focus semantics to its builder child', (
+      tester,
+    ) async {
+      final copy = FocusNode();
+      addTearDown(copy.dispose);
+      Widget host(bool enabled) => WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => NakedAreaSlider(
+          value: Offset.zero,
+          enabled: enabled,
+          onChanged: (_) {},
+          semanticLabel: 'Area',
+          builder: (context, state, child) =>
+              Focus(focusNode: copy, child: const Text('Copy')),
+        ),
+      );
+      await tester.pumpWidget(host(true));
+      copy.requestFocus();
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(host(false));
+      await tester.pumpAndSettle();
+      expect(copy.hasPrimaryFocus, isTrue);
+      final area = find.semantics
+          .byLabel('Area')
+          .evaluate()
+          .single
+          .getSemanticsData();
+      expect(area.flagsCollection.isFocused.toBoolOrNull(), isNull);
+      expect(area.hasAction(SemanticsAction.focus), isFalse);
+      expect(area.value, '0%, 0%');
+      final child = find.semantics.byLabel('Copy').evaluate().single;
+      expect(
+        child.getSemanticsData().flagsCollection.isFocused.toBoolOrNull(),
+        isTrue,
+      );
+      copy.unfocus();
+      await tester.pumpAndSettle();
+      expect(copy.hasPrimaryFocus, isFalse);
+      child.owner!.performAction(child.id, SemanticsAction.focus);
+      await tester.pumpAndSettle();
+      expect(copy.hasPrimaryFocus, isTrue);
+    });
+
+    for (final allowed in [false, true]) {
+      testWidgets(
+        'replacing a focus ancestor updates eligibility to $allowed',
+        (tester) async {
+          final node = FocusNode();
+          final before = FocusNode(descendantsAreFocusable: !allowed);
+          final after = FocusNode(descendantsAreFocusable: allowed);
+          for (final focus in [node, before, after]) {
+            addTearDown(focus.dispose);
+          }
+          final requests = <Offset>[];
+          final area = NakedAreaSlider(
+            value: const Offset(0.4, 0.8),
+            focusNode: node,
+            semanticLabel: 'Area',
+            onChanged: requests.add,
+            child: const SizedBox.expand(),
+          );
+          Widget host(FocusNode parent) => WidgetsApp(
+            color: const Color(0xFF000000),
+            builder: (context, _) => Focus.withExternalFocusNode(
+              focusNode: parent,
+              includeSemantics: false,
+              child: area,
+            ),
+          );
+          final finder = find.semantics.byLabel('Area');
+          bool canFocus() => finder
+              .evaluate()
+              .single
+              .getSemanticsData()
+              .hasAction(SemanticsAction.focus);
+
+          await tester.pumpWidget(host(before));
+          expect(canFocus(), !allowed);
+          await tester.pumpWidget(host(after));
+          await tester.pumpAndSettle();
+          expect(node.canRequestFocus, allowed);
+          expect(canFocus(), allowed);
+          node.requestFocus();
+          await tester.pumpAndSettle();
+          expect(node.hasPrimaryFocus, allowed);
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+          expect(requests.map(rounded), [if (allowed) const Offset(0.41, 0.8)]);
+          after.descendantsAreFocusable = !allowed;
+          await tester.pumpAndSettle();
+          expect(canFocus(), !allowed);
+        },
+      );
+    }
 
     testWidgets('focus actions follow the attached node eligibility', (
       tester,

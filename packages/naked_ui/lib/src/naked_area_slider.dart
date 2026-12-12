@@ -291,10 +291,11 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     if (!_isEnabled) {
       // The framework is mid-build here, so the end callbacks wait a frame.
       _finishPointerInteraction(deferCallbacks: true);
-      if (effectiveFocusNode.hasPrimaryFocus) {
-        effectiveFocusNode.unfocus(
-          disposition: UnfocusDisposition.previouslyFocusedChild,
-        );
+      // The scope records a request before Flutter applies primary focus.
+      // Leave a focused builder child alone when the area becomes inactive.
+      final node = effectiveFocusNode;
+      if (node.enclosingScope?.focusedChild == node) {
+        node.unfocus(disposition: UnfocusDisposition.previouslyFocusedChild);
       }
     }
     if (oldWidget.focusNode != widget.focusNode) {
@@ -487,6 +488,7 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
 
     return Semantics(
       container: true,
+      explicitChildNodes: true,
       enabled: _isEnabled,
       slider: true,
       focusable: focusable,
@@ -513,10 +515,12 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
   }
 
   Widget _buildFocusTarget(FocusNode areaParent, Widget gesture) {
-    // Keep both nodes attached. The builder inherits the slider when enabled
-    // and a nonfocusable node when inactive. Only the unused node is excluded.
+    // Keep both nodes attached so that the builder remains focusable when
+    // the area is inactive. Flutter processes a pre-mount request before it
+    // applies parentNode, so exclude focus only when the area is inactive.
     final node = effectiveFocusNode;
     return ExcludeFocus(
+      excluding: !_isEnabled,
       child: Focus.withExternalFocusNode(
         focusNode: _isEnabled ? _inactiveNode : node,
         includeSemantics: false,
@@ -540,6 +544,8 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
 
   @override
   Widget build(BuildContext context) {
+    // Refresh the ancestor listeners when a parent replaces its focus node.
+    Focus.maybeOf(context, scopeOk: true);
     final state = NakedAreaSliderState(
       states: widgetStates,
       value: _value,
