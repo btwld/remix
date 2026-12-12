@@ -18,17 +18,6 @@
 - Accordion: add `AccordionSpec.contentMotion` for the open and close timing,
   a curve or spring config. The default trigger shows the `trailingIcon`
   style's icon, when set, in place of the plus and minus.
-
-### Fixes
-
-- Text field selection handles take the platform shape: a stem along the
-  selected line with a dot on iOS, with no visible caret handle, and a
-  teardrop under the selection on Android. Desktop platforms, including
-  desktop browsers, draw no touch handles, as in Flutter's own text fields.
-  Before, every handle hung below the line with its dot to one side, and an
-  autofocused field on desktop showed a handle under the caret.
-- Accordion: toggling a panel mid-transition turns the same panel around
-  instead of growing a second one while the first fades.
 - Add `CheckboxSpec.indicatorBuilder`, set from a style, which builds the
   checkbox indicator in every state so it can animate its mark in and out.
 - Add `RadioSpec.keepIndicatorMounted`, which keeps the radio indicator built
@@ -114,12 +103,6 @@
   and, declared after `onDisabled`, overrides the disabled look.
 - Add `RemixSegmentedControlItem.trailing` for content after the label, such
   as a count badge.
-
-### Fixes
-
-- `RemixButton` and `RemixIconButton` keep their subtree mounted and their
-  size under tight constraints when `loading` changes. A loading button in a
-  fixed-width parent no longer shrinks to its content.
 - Color picker: add `RemixColorPicker` on `NakedAreaSlider`, `NakedSlider`,
   `NakedTextField` and `NakedRadioGroup`: a saturation and brightness area, a
   hue bar, an optional opacity bar, an optional hex input and optional
@@ -140,6 +123,20 @@
   release.
 - Re-export `NakedPopoverState`, so a popover's trigger content can read the
   trigger's hovered and focused states.
+
+### Fixes
+
+- Text field selection handles take the platform shape: a stem along the
+  selected line with a dot on iOS, with no visible caret handle, and a
+  teardrop under the selection on Android. Desktop platforms, including
+  desktop browsers, draw no touch handles, as in Flutter's own text fields.
+  Before, every handle hung below the line with its dot to one side, and an
+  autofocused field on desktop showed a handle under the caret.
+- Accordion: toggling a panel mid-transition turns the same panel around
+  instead of growing a second one while the first fades.
+- `RemixButton` and `RemixIconButton` keep their subtree mounted and their
+  size under tight constraints when `loading` changes. A loading button in a
+  fixed-width parent no longer shrinks to its content.
 
 ## 1.0.0-rc.7
 

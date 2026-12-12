@@ -1,11 +1,15 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:registry_source/src/default/components/menu.dart';
 import 'package:registry_source/src/default/components/sidebar_layout.dart';
 import 'package:registry_source/src/default/theme/theme_scope.dart';
 import 'package:registry_source/src/fortal/components/sidebar_layout.dart';
 import 'package:registry_source/src/fortal/theme/theme.dart';
+import 'package:registry_source/src/heroui/components/dropdown.dart';
 import 'package:registry_source/src/heroui/components/sidebar_layout.dart';
 import 'package:registry_source/src/heroui/theme/theme.dart';
+import 'package:remix/remix.dart';
 
 const _sidebar = ValueKey('sidebar');
 
@@ -57,6 +61,86 @@ Widget _host(
 );
 
 void main() {
+  const trigger = RemixMenuTrigger(label: 'Actions');
+  const items = [RemixMenuItem(value: 'copy', label: 'Copy')];
+  for (final reduce in [false, true]) {
+    testWidgets('Vanilla menu hover on the first frame, reduceMotion=$reduce', (
+      tester,
+    ) async {
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpWidget(
+        _host(
+          _Preset.vanilla,
+          const Center(
+            child: VanillaMenu(trigger: trigger, items: items),
+          ),
+        ),
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+      await tester.pumpAndSettle();
+      final label = find.text('Actions');
+      final accent = VanillaTheme.of(tester.element(label)).accent;
+      Color? fill() => tester
+          .widgetList<DecoratedBox>(
+            find.descendant(
+              of: find.byType(VanillaMenu<String>),
+              matching: find.byType(DecoratedBox),
+            ),
+          )
+          .map((box) => box.decoration)
+          .whereType<BoxDecoration>()
+          .map((decoration) => decoration.color)
+          .whereType<Color>()
+          .firstOrNull;
+      expect(fill(), isNot(accent));
+
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(reduceMotion: reduce);
+      await mouse.moveTo(tester.getCenter(label));
+      await tester.pump();
+      expect(fill() == accent, reduce);
+      expect(tester.hasRunningAnimations, !reduce);
+      await tester.pumpAndSettle();
+      expect(fill(), accent);
+    });
+
+    testWidgets(
+      'HeroUI trigger press on the first frame, reduceMotion=$reduce',
+      (tester) async {
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        await tester.pumpWidget(
+          _host(
+            _Preset.heroui,
+            const Center(
+              child: HeroUiDropdown(trigger: trigger, items: items),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final label = find.text('Actions');
+        double scale() =>
+            tester.renderObject(label).getTransformTo(null).entry(0, 0);
+        expect(scale(), 1);
+
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(reduceMotion: reduce);
+        final press = await tester.startGesture(tester.getCenter(label));
+        await tester.pump();
+        expect(scale(), closeTo(reduce ? .97 : 1, .001));
+        expect(tester.hasRunningAnimations, !reduce);
+        await tester.pumpAndSettle();
+        expect(scale(), closeTo(.97, .001));
+        await press.cancel();
+      },
+    );
+  }
+
   for (final preset in _Preset.values) {
     testWidgets('${preset.name}: rail follows platform reduce motion changes', (
       tester,
