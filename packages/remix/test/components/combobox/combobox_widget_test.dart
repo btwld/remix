@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remix/remix.dart';
 import 'package:naked_ui/naked_ui.dart' show NakedComboboxOption;
-import 'combobox_test_host.dart';
+import 'combobox_fixture.dart';
 
 void main() {
   for (final height in [32.0, 64.0]) {
