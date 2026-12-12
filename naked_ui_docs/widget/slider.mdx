@@ -191,6 +191,7 @@ const NakedSlider({
   this.child,
   this.builder,
   required this.values,
+  this.readInputValues,
   this.min = 0,
   this.max = 100,
   this.step = 1,
@@ -231,6 +232,15 @@ Builds the slider visuals from its interaction state.
 #### values → `List<double>`
 
 Required, controlled nonempty ascending values. Use a one-item list for a single thumb.
+
+#### readInputValues → `ValueGetter<List<double>>?`
+
+Supply the latest values when a slider shares pending edits with another
+control. For instance, add `readInputValues: () => [_value]` to the example
+so a second arrow key builds on the first before a rebuild. Each key,
+semantic adjustment or pointer position reads the starting values once.
+Return one value per thumb, ordered and spaced as in `values`. The builder,
+spoken values and available actions still follow `values`.
 
 #### min → `double`
 

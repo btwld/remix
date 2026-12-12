@@ -2,6 +2,14 @@
 
 ### Features
 
+- Add `NakedAreaSlider` for one thumb that moves on two axes,
+  with pointer drag, arrow, Shift, Page, Home and End keys, right-to-left
+  mirroring, and one slider semantics node with a formatted two-axis value.
+  `NakedAreaSliderTrack` marks a painted area that is inset from the hit
+  target.
+- `NakedAreaSlider.readInputValue` and `NakedSlider.readInputValues` let
+  pointer, keyboard and assistive actions start from edits made since the
+  last build. The displayed and announced values remain controlled.
 - Tab view: add `transitionBuilder` and `animationStyle` to `NakedTabView`.
   A deselected view keeps painting where it sat, out of layout and inert,
   until its reverse animation ends. Views still swap at once by default.
@@ -25,11 +33,6 @@
   Controls built on it, such as `NakedButton`, no longer rebuild their
   subtree from scratch when they become disabled, so child state survives
   and style animations to the disabled state can play.
-- Area slider: add `NakedAreaSlider` for one thumb that moves on two axes,
-  with pointer drag, arrow, Shift, Page, Home and End keys, right-to-left
-  mirroring, and one slider semantics node with a formatted two-axis value.
-  `NakedAreaSliderTrack` marks a painted area that is inset from the hit
-  target.
 
 ## 2.0.0-rc.4
 

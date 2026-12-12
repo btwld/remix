@@ -202,6 +202,7 @@ class NakedSlider extends StatefulWidget {
     this.child,
     this.builder,
     required this.values,
+    this.readInputValues,
     this.min = 0,
     this.max = 100,
     this.step = 1,
@@ -270,6 +271,15 @@ class NakedSlider extends StatefulWidget {
 
   /// The current controlled values, in ascending order.
   final List<double> values;
+
+  /// Reads the starting values for a pointer position, key or semantic action.
+  ///
+  /// Use this to include edits pending in another control or requests made
+  /// since the last build. Return one value per thumb, in the same order and
+  /// with the same constraints as [values]. Only input invokes it. The builder
+  /// and semantics always describe [values]. Without it, each new interaction
+  /// uses [values].
+  final ValueGetter<List<double>>? readInputValues;
 
   /// The minimum value of the range.
   final double min;
@@ -387,6 +397,22 @@ class _NakedSliderState extends State<NakedSlider>
   ValueChanged<bool>? _pointerDragCallback;
 
   bool get _isEnabled => widget.enabled && widget.onChanged != null;
+
+  List<double> _readInputValues() {
+    final values = widget.readInputValues?.call();
+    if (values == null) return List<double>.unmodifiable(widget.values);
+    assert(values.length == widget.values.length);
+    assert(
+      _debugValidSliderValues(
+        values,
+        widget.min,
+        widget.max,
+        widget.minSpacing,
+      ),
+    );
+
+    return List<double>.unmodifiable(values);
+  }
 
   TextDirection get _textDirection => Directionality.of(context);
 
@@ -693,15 +719,15 @@ class _NakedSliderState extends State<NakedSlider>
     final box = context.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
 
-    _workingValues = List<double>.of(widget.values);
     final pointerValue = _valueForPosition(localPosition, box);
     if (pointerValue == null) return;
+    _workingValues = _readInputValues();
     _pendingThumbSelection = null;
     final thumbIndex = _nearestThumbIndex(pointerValue);
     _isDragging = true;
     _activeThumbIndex = thumbIndex;
     _lastRequestedValues = null;
-    _pointerStartValues = List<double>.unmodifiable(widget.values);
+    _pointerStartValues = _workingValues;
     _pointerEndCallback = widget.onChangeEnd;
     _pointerDragCallback = widget.onDragChange;
     updateState(WidgetState.pressed, true);
@@ -735,6 +761,7 @@ class _NakedSliderState extends State<NakedSlider>
       _activeThumbIndex = thumbIndex;
       _effectiveFocusNodes[thumbIndex].requestFocus();
     }
+    if (widget.readInputValues != null) _workingValues = _readInputValues();
     _emitValues(_replaceThumb(_workingValues, thumbIndex, value));
   }
 
@@ -857,29 +884,33 @@ class _NakedSliderState extends State<NakedSlider>
     return positive ? magnitude : -magnitude;
   }
 
+  void _adjustThumb(int index, double Function(double) move) {
+    _workingValues = _readInputValues();
+    _emitValues(
+      _replaceThumb(_workingValues, index, move(_workingValues[index])),
+    );
+  }
+
   KeyEventResult _handleThumbKey(int index, KeyEvent event) {
     if (!_isEnabled || event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
 
     final key = event.logicalKey;
-    double? requestedValue;
     if (key == LogicalKeyboardKey.home) {
-      requestedValue = widget.min;
+      _adjustThumb(index, (_) => widget.min);
     } else if (key == LogicalKeyboardKey.end) {
-      requestedValue = widget.max;
+      _adjustThumb(index, (_) => widget.max);
     } else if (key == LogicalKeyboardKey.arrowLeft ||
         key == LogicalKeyboardKey.arrowRight ||
         key == LogicalKeyboardKey.arrowUp ||
         key == LogicalKeyboardKey.arrowDown ||
         key == LogicalKeyboardKey.pageUp ||
         key == LogicalKeyboardKey.pageDown) {
-      requestedValue = widget.values[index] + _keyboardDelta(key);
+      _adjustThumb(index, (value) => value + _keyboardDelta(key));
+    } else {
+      return KeyEventResult.ignored;
     }
-    if (requestedValue == null) return KeyEventResult.ignored;
-
-    _workingValues = List<double>.of(widget.values);
-    _emitValues(_replaceThumb(_workingValues, index, requestedValue));
 
     return KeyEventResult.handled;
   }
@@ -943,16 +974,10 @@ class _NakedSliderState extends State<NakedSlider>
               ? null
               : _semanticValue(index, decreased),
           onIncrease: _isEnabled && increased != value
-              ? () {
-                  _workingValues = List<double>.of(widget.values);
-                  _emitValues(_replaceThumb(_workingValues, index, increased));
-                }
+              ? () => _adjustThumb(index, (from) => from + widget.step)
               : null,
           onDecrease: _isEnabled && decreased != value
-              ? () {
-                  _workingValues = List<double>.of(widget.values);
-                  _emitValues(_replaceThumb(_workingValues, index, decreased));
-                }
+              ? () => _adjustThumb(index, (from) => from - widget.step)
               : null,
           onFocus: _isEnabled
               ? () => _effectiveFocusNodes[index].requestFocus()

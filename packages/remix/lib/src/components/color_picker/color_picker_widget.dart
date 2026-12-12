@@ -85,9 +85,9 @@ typedef RemixColorPickerPartBuilder =
 ///
 /// Every control is keyboard operable. The area and the bars take arrow keys,
 /// Shift for larger steps, Page Up and Page Down, Home and End. The hex input
-/// commits on Enter or when it loses focus, and Escape restores the current
-/// color's text. The swatches are one focus stop with arrow keys between
-/// them.
+/// commits on Enter, focus loss or a pointer down outside the field. Escape
+/// restores the current color's text. Hiding or disabling the field discards
+/// a pending edit. The swatches are one focus stop with arrow keys between them.
 ///
 /// [header], [details] and [swatchesLeading] place a caller's widgets inside
 /// the picker's container: above the area, between the input and the
@@ -129,13 +129,18 @@ class RemixColorPicker extends StatefulWidget {
 
   /// Called with each requested color.
   ///
+  /// Edits before the next build use the latest request. The picker still
+  /// displays and announces [value] in controlled mode. Rebuilding with a
+  /// new or unchanged [value] settles the request. If the owner does not
+  /// rebuild, the request expires at the end of the frame.
+  ///
   /// With a [value] and no [onChanged] the picker is read-only.
   final ValueChanged<HSVColor>? onChanged;
 
   /// Whether the picker responds to input.
   final bool enabled;
 
-  /// Whether to show the opacity bar and accept alpha digits in the input.
+  /// Whether to show the opacity bar and apply alpha digits from the input.
   ///
   /// When false, every color the picker requests keeps the current alpha.
   final bool showAlpha;
@@ -249,12 +254,16 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
   @override
   void didUpdateWidget(RemixColorPicker oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // A new owner value supersedes any proposal, even when unchanged.
+    _requested = null;
     _states.update(WidgetState.disabled, !_interactive);
     // Dropping `value` hands the color over at the last one the caller showed.
     if (widget.value == null && oldWidget.value != null) {
       _own = oldWidget.value!;
     }
-    _syncText(force: !_interactive);
+    // A removed input has no listener left to report losing focus or hover.
+    if (oldWidget.showInput && !widget.showInput) _inputStates.value = {};
+    _syncText(force: !_interactive || !widget.showInput);
   }
 
   @override
@@ -301,11 +310,12 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
     return widget.showAlpha ? next : next.withAlpha(current.alpha);
   }
 
-  /// Applies a change from another control after the input's pending edit,
-  /// so neither undoes the other.
-  void _change(HSVColor Function(HSVColor current) apply) {
+  /// Commit before the slider calculates a step or drops a duplicate.
+  /// The painted color and semantic previews still come from [_hsv].
+  HSVColor _inputColor() {
     _commitText();
-    _request(apply(_base));
+
+    return _base;
   }
 
   /// Applies the input's pending edit. Returns false when it is not a color.
@@ -354,7 +364,7 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
   KeyEventResult _handleInputKey(FocusNode _, KeyEvent event) {
     if (event is! KeyDownEvent ||
         event.logicalKey != LogicalKeyboardKey.escape ||
-        _text.text == _formatHex(_color)) {
+        !_edited) {
       return KeyEventResult.ignored;
     }
     setState(() => _syncText(force: true));
@@ -412,13 +422,13 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
 
   Widget _buildArea(HSVColor hsv) {
     final labels = widget.labels;
+    Offset position(HSVColor color) => Offset(color.saturation, color.value);
 
     return NakedAreaSlider(
-      value: Offset(hsv.saturation, hsv.value),
+      value: position(hsv),
+      readInputValue: () => position(_inputColor()),
       onChanged: _interactive
-          ? (next) => _change(
-              (current) => current.withSaturation(next.dx).withValue(next.dy),
-            )
+          ? (next) => _request(_base.withSaturation(next.dx).withValue(next.dy))
           : null,
       enabled: widget.enabled,
       mouseCursor: SystemMouseCursors.precise,
@@ -462,7 +472,7 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
   }
 
   Widget _buildBar({
-    required double value,
+    required double Function(HSVColor color) valueOf,
     required double max,
     required String label,
     required String Function(double value) formatter,
@@ -471,8 +481,11 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
     required Color thumbColor,
     bool checkered = false,
   }) {
+    List<double> values(HSVColor color) => [valueOf(color).clamp(0, max)];
+
     return NakedSlider(
-      values: [value.clamp(0, max)],
+      values: values(_hsv),
+      readInputValues: () => values(_inputColor()),
       max: max,
       step: max / 100 >= 1 ? 1 : max / 100,
       onChanged: _interactive ? (values) => onChanged(values.single) : null,
@@ -492,49 +505,58 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
           final thickness = _boxSize(spec.track.spec, 12).height;
           final inset = thumb.width / 2;
 
-          final track = spec.track.spec;
-          // The gradient, the thumb's travel and the pointer map share the
-          // track's content box, inside its margin, border and padding. The
-          // thumb sits outside the track box so the track's foreground
-          // decoration paints under it.
-          final content = (track.margin ?? EdgeInsets.zero)
-              .add(track.decoration?.padding ?? EdgeInsets.zero)
-              .add(track.padding ?? EdgeInsets.zero);
-
           return SizedBox(
             height: math.max(_minHitExtent, math.max(thumb.height, thickness)),
             child: Center(
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Box(
-                    styleSpec: spec.track,
-                    child: SizedBox.expand(
-                      child: CustomPaint(
-                        painter: _TrackPainter(
-                          track,
-                          Directionality.of(context),
-                          colors: colors,
-                          inset: inset,
-                          checker: checkered ? _Checker.of(spec) : null,
+              child: StyleSpecBuilder(
+                styleSpec: spec.track,
+                // One transformed box measures the rail. Clip and paint its
+                // foreground below the thumb, which can overhang both edges.
+                builder: (context, track) {
+                  final padding = (track.padding ?? EdgeInsets.zero).add(
+                    track.decoration?.padding ?? EdgeInsets.zero,
+                  );
+                  return Container(
+                    margin: track.margin,
+                    constraints: track.constraints,
+                    transform: track.transform,
+                    transformAlignment: track.transformAlignment,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      fit: StackFit.expand,
+                      children: [
+                        Container(
+                          alignment: track.alignment,
+                          decoration: track.decoration,
+                          foregroundDecoration: track.foregroundDecoration,
+                          padding: track.padding,
+                          clipBehavior: track.clipBehavior ?? Clip.none,
+                          child: CustomPaint(
+                            size: Size.infinite,
+                            painter: _TrackPainter(
+                              track,
+                              Directionality.of(context),
+                              colors: colors,
+                              inset: inset,
+                              checker: checkered ? _Checker.of(spec) : null,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
-                  Positioned.fill(
-                    child: Padding(
-                      padding: content.add(
-                        EdgeInsets.symmetric(horizontal: inset),
-                      ),
-                      child: NakedSliderTrack(
-                        child: _centeredOn(
-                          Alignment(state.visualPercentageAt(0) * 2 - 1, 0),
-                          _thumb(context, spec, thumbColor),
+                        Padding(
+                          padding: padding.add(
+                            EdgeInsets.symmetric(horizontal: inset),
+                          ),
+                          child: NakedSliderTrack(
+                            child: _centeredOn(
+                              Alignment(state.visualPercentageAt(0) * 2 - 1, 0),
+                              _thumb(context, spec, thumbColor),
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                  ),
-                ],
+                  );
+                },
               ),
             ),
           );
@@ -566,7 +588,14 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
               focusNode: _inputFocus,
               enabled: _interactive,
               error: _invalid,
-              maxLines: 1,
+              // EditableText removes newlines before custom formatters when
+              // maxLines is 1. Let the formatter reject the original edit.
+              maxLines: null,
+              // On web a DOM input also strips newlines before Flutter sees
+              // the paste. A textarea preserves them and Done still submits.
+              keyboardType: kIsWeb
+                  ? TextInputType.multiline
+                  : TextInputType.text,
               autocorrect: false,
               enableSuggestions: false,
               textInputAction: TextInputAction.done,
@@ -574,7 +603,7 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
                 // Rejects an edit that cannot become a hex color whole, so
                 // no filtering or truncation turns it into another color.
                 TextInputFormatter.withFunction(
-                  (old, next) => _hexDraft.hasMatch(next.text) ? next : old,
+                  (old, next) => _isHexDraft(next.text) ? next : old,
                 ),
               ],
               cursorColor: textStyle?.color,
@@ -598,9 +627,17 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
               semanticErrorText: _invalid ? widget.labels.invalidInput : null,
               builder: (context, _, editableText) => Box(
                 styleSpec: spec.input,
-                child: DefaultTextStyle.merge(
-                  style: textStyle,
-                  child: editableText,
+                child: StyleSpecBuilder(
+                  styleSpec: spec.inputText,
+                  builder: (context, text) => DefaultTextStyle.merge(
+                    style: text.style,
+                    // Keep the edit on one line at large text scales while
+                    // allowing the caret to scroll horizontally into view.
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: IntrinsicWidth(child: editableText),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -615,7 +652,9 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
     ColorPickerSpec rootSpec,
     HSVColor hsv,
   ) {
-    final swatches = widget.swatches;
+    // The draft callback can mutate the caller's list on pointer down,
+    // before the radio reports the chosen index on pointer up.
+    final swatches = List<Color>.of(widget.swatches, growable: false);
     final leading = widget.swatchesLeading;
     final current = _color;
     final selected = swatches.indexWhere(
@@ -662,7 +701,8 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
       onChanged: _interactive
           ? (index) {
               if (index == null) return;
-              _change((current) => _withColor(current, swatches[index]));
+              final swatch = swatches[index];
+              _request(_withColor(_inputColor(), swatch));
             }
           : null,
       enabled: _interactive,
@@ -680,14 +720,12 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
       children: [
         leading(context, hsv),
         if (radios.isNotEmpty)
-          Flexible(
-            child: group(
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                textDirection: rootSpec.swatches.spec.flex?.spec.textDirection,
-                spacing: rootSpec.swatches.spec.flex?.spec.spacing ?? 0,
-                children: radios,
-              ),
+          group(
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              textDirection: rootSpec.swatches.spec.flex?.spec.textDirection,
+              spacing: rootSpec.swatches.spec.flex?.spec.spacing ?? 0,
+              children: radios,
             ),
           ),
       ],
@@ -718,22 +756,21 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
               if (widget.header case final header?) header(context, hsv),
               _buildArea(hsv),
               _buildBar(
-                value: hsv.hue,
+                valueOf: (color) => color.hue,
                 max: 360,
                 label: labels.hue,
                 formatter: labels.hueValue,
-                onChanged: (hue) => _change((current) => current.withHue(hue)),
+                onChanged: (hue) => _request(_base.withHue(hue)),
                 colors: _hueStops,
                 thumbColor: HSVColor.fromAHSV(1, hsv.hue, 1, 1).toColor(),
               ),
               if (widget.showAlpha)
                 _buildBar(
-                  value: hsv.alpha,
+                  valueOf: (color) => color.alpha,
                   max: 1,
                   label: labels.alpha,
                   formatter: labels.alphaValue,
-                  onChanged: (alpha) =>
-                      _change((current) => current.withAlpha(alpha)),
+                  onChanged: (alpha) => _request(_base.withAlpha(alpha)),
                   colors: [opaque.withValues(alpha: 0), opaque],
                   thumbColor: hsv.toColor(),
                   checkered: true,
@@ -753,8 +790,13 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
 /// The smallest pointer target a bar offers, whatever its painted thickness.
 const double _minHitExtent = 24;
 
-/// Text that a hex color can still grow from, with optional outer spaces.
-final _hexDraft = RegExp(r'^\s*#?[0-9a-fA-F]{0,8}\s*$');
+// Trim once. Two optional runs of whitespace around an empty draft can
+// otherwise backtrack quadratically on an invalid paste.
+final _hexDraft = RegExp(r'^#?[0-9a-fA-F]{0,8}$');
+bool _isHexDraft(String text) =>
+    !text.contains('\n') &&
+    !text.contains('\r') &&
+    _hexDraft.hasMatch(text.trim());
 
 /// Centers [child] on the point [alignment] names, so a thumb overhangs the
 /// edges at the extremes instead of stopping short of them.

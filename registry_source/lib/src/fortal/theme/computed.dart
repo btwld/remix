@@ -2,10 +2,8 @@
 ///
 /// Resolves the roles a palette does not store, such as content and focus
 /// colors, control borders, backgrounds and shadows, for the selected accent
-/// and appearance. Built-in accents pin most roles ([FortalColorRoles]); the
-/// fitting functions here serve custom palettes and the theme's high contrast
-/// switch, which moves the foundation's low-contrast boundaries to the
-/// accessible values.
+/// and appearance. Built-in accents pin most roles ([FortalColorRoles]).
+/// Essential control cues are fitted in both contrast modes.
 ///
 /// Components should use these functional roles rather than raw color steps.
 library;
@@ -89,8 +87,7 @@ Color computeColorSurface(FortalColorScale gray) => gray.step(2);
 Color computeColorOverlay({required bool isDark}) =>
     _functional(isDark: isDark).overlay;
 
-/// Computes the neutral boundary of active empty controls under high
-/// contrast.
+/// Computes the neutral boundary of active empty controls.
 ///
 /// Unchecked checkboxes and radios, the off switch's track and thumb, and
 /// surface text inputs draw this line where it is the visual cue that a
@@ -442,7 +439,7 @@ Map<MixToken<Object?>, Object> buildFortalShadows({required bool isDark}) {
 /// Holds the resolved color system for one theme configuration, as returned
 /// by [resolveFortalTokens].
 class FortalThemeColors {
-  /// The accent, with its mark fills already fitted under high contrast.
+  /// The accent, with the built-in mark fills already fitted.
   final FortalColor accent;
   final FortalColor gray;
   final FortalFunctionalColors functional;
@@ -528,10 +525,9 @@ const Map<String, FortalColorTheme> _accentThemesByName = {
 
 /// Resolves all computed tokens for a theme configuration.
 ///
-/// In the default mode a built-in accent's pinned [FortalColorRoles] are used
-/// as they are. A custom palette without roles has them fitted. Under
-/// `highContrast` every palette takes the fitted path, and the neutral
-/// control boundaries and the accent's mark fills are fitted as well.
+/// The default mode preserves the foundation scales and fits the roles that
+/// identify a control or its state. High contrast also fits the text roles.
+/// Unpinned custom palettes keep their own mark fills in the default mode.
 FortalThemeColors resolveFortalTokens(FortalThemeConfig theme) {
   final accentColor = theme.accent ?? FortalAccentColor.orla;
   final accentTheme =
@@ -556,17 +552,16 @@ FortalThemeColors resolveFortalTokens(FortalThemeConfig theme) {
     colorPanelTranslucent,
   );
 
-  final controlTrack = highContrast
-      ? _fitForeground(
-          functional.controlTrack,
-          gray.step(12),
-          markSurfaces,
-          _markMargin,
-        )
-      : functional.controlTrack;
-  final controlBorder = highContrast
-      ? computeControlBorder(gray, surfaces: [...markSurfaces, controlTrack])
-      : gray.step(8);
+  final controlTrack = _fitForeground(
+    functional.controlTrack,
+    gray.step(12),
+    markSurfaces,
+    _markMargin,
+  );
+  final controlBorder = computeControlBorder(
+    gray,
+    surfaces: [...markSurfaces, if (highContrast) controlTrack],
+  );
 
   if (highContrast) {
     // Strong text keeps 7:1 on steps 1 to 5; only dark amber falls short.
@@ -583,8 +578,17 @@ FortalThemeColors resolveFortalTokens(FortalThemeConfig theme) {
           step: step == 12 ? strong : accent.alphaStep(step),
       }),
     );
-    Color fit(Color fill) =>
-        computeMarkFill(fill, accent, surfaces: markSurfaces);
+  }
+  final roles = highContrast ? null : accentRC.roles;
+  if (highContrast || roles != null) {
+    // A soft check, dot or thumb sits on a 10% tint of its own ink. Fit
+    // against the strongest tint it can reach as well as the plain surfaces.
+    final tint = accent.step(10).withValues(alpha: .1);
+    final surfaces = [
+      ...markSurfaces,
+      for (final surface in markSurfaces) Color.alphaBlend(tint, surface),
+    ];
+    Color fit(Color fill) => computeMarkFill(fill, accent, surfaces: surfaces);
     accentRC = FortalColor(
       accent,
       accentRC.surface,
@@ -595,9 +599,16 @@ FortalThemeColors resolveFortalTokens(FortalThemeConfig theme) {
       solidHover: accentRC.solidHover,
       markContrast: accentRC.markContrast,
       markHover: fit(accentRC.markHover),
+      roles: roles,
     );
   }
-  final roles = accentRC.roles;
+
+  // The shadow alone suffices only when both the slider on its surface
+  // and the selected switch thumb on its track already stand out.
+  final keepRing =
+      roles != null &&
+      _keepsContrast(functional.controlThumb, markSurfaces, _markMargin) &&
+      _keepsMarkContrast(roles.thumb, accentRC.track);
 
   final accentContent =
       roles?.content ??
@@ -622,12 +633,14 @@ FortalThemeColors resolveFortalTokens(FortalThemeConfig theme) {
     shadowStroke: computeShadowStroke(gray, isDark: isDark),
     controlBorder: controlBorder,
     controlTrack: controlTrack,
-    accentThumbRing:
-        roles?.thumbRing ??
-        computeAccentThumbRing(accentRC, controlBorder, surfaces: markSurfaces),
-    accentIndicatorContrast: roles != null
-        ? accentRC.markContrast ?? computeAccentIndicatorContrast(accentRC)
-        : computeAccentIndicatorContrast(accentRC),
+    accentThumbRing: keepRing
+        ? roles.thumbRing
+        : computeAccentThumbRing(
+            accentRC,
+            controlBorder,
+            surfaces: markSurfaces,
+          ),
+    accentIndicatorContrast: computeAccentIndicatorContrast(accentRC),
     accentContent: accentContent,
     accentContentAlpha:
         roles?.contentAlpha ??
@@ -640,9 +653,14 @@ FortalThemeColors resolveFortalTokens(FortalThemeConfig theme) {
     accentRange: roles?.range ?? accentRC.track,
     accentThumb: roles?.thumb ?? _white,
     accentSwatchContrast: roles?.swatchContrast ?? accentRC.contrast,
-    focus8:
-        roles?.focus ??
-        computeFocus8(accent, surfaces: [colorBackground, colorPanelSolid]),
+    focus8: roles == null
+        ? computeFocus8(accent, surfaces: markSurfaces)
+        : _fitForeground(
+            roles.focus,
+            accent.step(12),
+            markSurfaces,
+            _markMargin,
+          ),
     focusA5: computeFocusA5(accent),
     focusA8: roles?.focus ?? computeFocusA8(accent),
   );

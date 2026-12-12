@@ -172,13 +172,14 @@ CheckboxStyler _surface(UiCheckboxSize size, bool highContrast) {
 /// inside a control-ink frame, with a control-ink mark.
 CheckboxStyler _soft(UiCheckboxSize size, bool highContrast) {
   final ink = highContrast ? UiTokens.accent12 : UiTokens.accentIndicator;
-  final selected = _frame(ink()).color(_tint(ink)()).indicatorColor(ink());
+  // The painter provides the tint for both states. A second tint behind
+  // the checked mark would reduce its contrast and darken it on toggle.
+  final selected = _frame(ink()).indicatorColor(ink());
 
   return _rest()
       .indicatorBuilder(_mark(size, ink, tint: true))
       .onSelected(selected)
-      // The painted fill carries the tint; the frame and mark follow.
-      .onIndeterminate(_frame(ink()).indicatorColor(ink()));
+      .onIndeterminate(selected);
 }
 
 /// The control ink at 10%, one token per ink so equal arguments build equal

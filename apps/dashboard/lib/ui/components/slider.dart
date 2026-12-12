@@ -104,8 +104,7 @@ SliderStyler _base(UiSliderSize size) {
             .decoration(
               BoxDecorationMix.create(boxShadow: UiTokens.shadowThumb.mix()),
             )
-            // Transparent by default, where the shadow carries the thumb;
-            // a contrasting ring under the theme's high contrast.
+            // The ring separates the thumb from a similar surface.
             .border(
               .all(
                 .color(

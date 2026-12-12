@@ -33,7 +33,7 @@ enum FortalTextFieldVariant {
   /// The surface fill inside a 1px strong frame.
   surface,
 
-  /// The muted surface fill with no frame until hovered or focused.
+  /// The muted surface fill inside a 1px strong frame.
   soft,
 }
 
@@ -85,13 +85,13 @@ TextFieldStyler fortalTextAreaStyle({
   disabledOpacity: 0.6,
 ).merge(style);
 
-TextFieldStyler _look(FortalTextFieldVariant variant) => switch (variant) {
-  .surface => _framed(
-    rest: FortalTokens.controlBorder(),
-    fill: FortalTokens.gray2(),
-  ),
-  .soft => _framed(rest: _softFrame(), fill: FortalTokens.gray3()),
-};
+TextFieldStyler _look(FortalTextFieldVariant variant) => _framed(
+  rest: FortalTokens.controlBorder(),
+  fill: switch (variant) {
+    .surface => FortalTokens.gray2(),
+    .soft => FortalTokens.gray3(),
+  },
+);
 
 /// A text field or area: the shared base, then [size] and [look], then the
 /// error and disabled states.
@@ -267,14 +267,6 @@ TextFieldStyler _frame(Color color) => TextFieldStyler()
     .containerEffects(
       RemixBoxEffectsMix.overContent(fortalInsetSurface(strokes: [color])),
     );
-
-/// A soft field shows no frame at rest, or the control border once the theme
-/// asks for high contrast so an unlabelled field can still be found.
-final _softFrame = ContextToken<Color>(
-  (context) => fortalThemeHighContrast(context)
-      ? FortalTokens.controlBorder.resolve(context)
-      : FortalTokens.gray3.resolve(context).withValues(alpha: 0),
-);
 
 /// The focus ring, drawn only under the theme's high contrast switch.
 RemixBoxEffectsMix _highContrastFocusOutline() => fortalFocusOutline().merge(
