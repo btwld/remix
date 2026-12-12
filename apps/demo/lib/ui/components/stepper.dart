@@ -46,8 +46,9 @@ enum FortalStepperDetails { all, current }
 /// underneath. A compact vertical stepper shows markers only.
 ///
 /// The app owns [current]; pass `steps.length` once every step is done. The
-/// stepper takes no input. Each step reads its label and status, and a
-/// change of [current] is announced with [stepAnnouncement].
+/// stepper takes no input. Each step reads its label and status. A change
+/// of step number, total or current label triggers [stepAnnouncement].
+/// Entering completion announces [completeLabel] once.
 ///
 /// ```dart
 /// FortalStepper(
@@ -131,16 +132,16 @@ class _FortalStepperState extends State<FortalStepper> {
     final was = _activeOf(oldWidget);
     final active = _active;
     final steps = widget.steps;
-    if (was != active) {
-      _from = was;
+    if (was != active) _from = was;
+
+    // An unchanged index can move into or out of completion as steps change.
+    if (active == steps.length) {
+      if (was < oldWidget.steps.length) _announce(widget.completeLabel);
+    } else if (was != active ||
+        oldWidget.steps.length != steps.length ||
+        oldWidget.steps[was].label != steps[active].label) {
       _announce(
-        active < steps.length
-            ? widget.stepAnnouncement(
-                active + 1,
-                steps.length,
-                steps[active].label,
-              )
-            : widget.completeLabel,
+        widget.stepAnnouncement(active + 1, steps.length, steps[active].label),
       );
     }
     for (var index = 0; index < steps.length; index++) {

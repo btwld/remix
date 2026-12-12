@@ -75,6 +75,29 @@ void main() {
     expect(board, families);
   });
 
+  testWidgets('time picker shows 12h and 24h in both themes', (tester) async {
+    await _pumpBoard(
+      tester,
+      const FortalPolishContents(group: 'Inputs', fontFamily: 'FortalReview'),
+    );
+    for (final dark in [false, true]) {
+      final pickers = find.byElementPredicate(
+        (element) =>
+            element.widget is FortalTimePicker &&
+            FortalTheme.of(element).isDark == dark,
+      );
+      expect(pickers, findsNWidgets(2));
+      expect(
+        find.descendant(of: pickers.first, matching: find.text('9:00 AM')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: pickers.last, matching: find.text('09:00')),
+        findsOneWidget,
+      );
+    }
+  });
+
   // Skia text rasterization is host-specific; canonical masters are Ubuntu 24.04 x64.
   for (final group in polishGroups) {
     testWidgets('$group: every size and variant in light and dark', (

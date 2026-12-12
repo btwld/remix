@@ -521,14 +521,57 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        find.descendant(
-          of: find.byType(FortalScrollArea),
-          matching: find.byType(ShaderMask),
-        ),
-        findsNothing,
+        tester.layerListOf(find.byKey(_boundary)).whereType<ShaderMaskLayer>(),
+        isEmpty,
       );
       expect(await _greys(tester, 20, [99]), [0]);
     });
+
+    testWidgets(
+      'changing fades, contrast or label keeps the scrollable in place',
+      (tester) async {
+        final scroll = ScrollController(keepScrollOffset: false);
+        addTearDown(scroll.dispose);
+        Future<void> pump({
+          double fade = 28,
+          bool contrast = false,
+          String? label,
+        }) async {
+          await tester.pumpRemixApp(
+            _area(controller: scroll, fade: fade, semanticLabel: label),
+            highContrast: contrast,
+          );
+          await tester.pumpAndSettle();
+          final layers = tester.layerListOf(find.byKey(_boundary));
+          expect(
+            layers.whereType<ShaderMaskLayer>(),
+            hasLength(contrast || fade == 0 ? 0 : 1),
+          );
+        }
+
+        await pump();
+        scroll.jumpTo(60);
+        await tester.pumpAndSettle();
+        final initial = tester.state(find.byType(Scrollable));
+        void checkPosition() {
+          expect(tester.state(find.byType(Scrollable)), same(initial));
+          expect(scroll.offset, 60);
+        }
+
+        await pump(fade: 0);
+        checkPosition();
+        await pump();
+        checkPosition();
+        await pump(contrast: true);
+        checkPosition();
+        await pump(label: 'Activity');
+        checkPosition();
+        expect(find.bySemanticsLabel('Activity'), findsOneWidget);
+        await pump();
+        checkPosition();
+        expect(find.bySemanticsLabel('Activity'), findsNothing);
+      },
+    );
 
     testWidgets('horizontal fades follow the reading direction', (
       tester,

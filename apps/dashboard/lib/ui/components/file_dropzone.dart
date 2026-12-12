@@ -1330,7 +1330,11 @@ class _FileRowState extends State<_FileRow>
         offset: Offset(_shakeOffset(_shakeValue()), 0),
         child: child,
       ),
-      child: _rowBox(context),
+      // A swap can still be painting an old Retry button during the fold.
+      child: ExcludeFocus(
+        excluding: widget.leaving,
+        child: IgnorePointer(ignoring: widget.leaving, child: _rowBox(context)),
+      ),
     );
 
     return UiSizeMorph(
@@ -1450,7 +1454,7 @@ class _FileRowState extends State<_FileRow>
 
   Widget _retryButton(UiDropzoneFile file) {
     final semanticLabel = '${widget.messages.retry} ${file.name}';
-    void retry() => widget.onRetry!(file);
+    final retry = widget.leaving ? null : () => widget.onRetry?.call(file);
     if (widget.iconOnlyRetry) {
       return UiIconButton.surface(
         size: .size1,

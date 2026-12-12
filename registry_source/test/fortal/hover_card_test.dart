@@ -155,6 +155,74 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('Escape closes the preview and leaves focus on the link', (
+      tester,
+    ) async {
+      final link = FocusNode();
+      addTearDown(link.dispose);
+      final changes = <bool>[];
+      await tester.pumpRemixApp(
+        FortalHoverCard(
+          content: const FortalHoverCardProfile(name: 'e\u0301lodie Li'),
+          onOpenChanged: changes.add,
+          child: FortalLink('@elodie', focusNode: link, onPressed: () {}),
+        ),
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(find.text('E\u0301L'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byType(FortalHoverCardProfile), findsNothing);
+      expect(link.hasFocus, isTrue);
+      expect(changes, [true, false]);
+    });
+
+    testWidgets(
+      'long press in a dialog previews the profile without following the link',
+      (tester) async {
+        var visits = 0;
+        void openProfile() => visits++;
+
+        await tester.pumpRemixApp(
+          Builder(
+            builder: (context) => FortalButton(
+              label: 'Open',
+              onPressed: () => showFortalDialog<void>(
+                context: context,
+                barrierLabel: 'Dismiss',
+                builder: (_) => FortalDialog(
+                  title: 'Team',
+                  child: FortalHoverCard(
+                    content: const FortalHoverCardProfile(
+                      name: 'Ana Souza',
+                      role: 'Product designer, Payments',
+                    ),
+                    child: FortalLink('@ana', onPressed: openProfile),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+        expect(find.text('Ana Souza'), findsNothing);
+        await tester.longPress(find.text('@ana'));
+        await tester.pumpAndSettle();
+        expect(find.text('Ana Souza'), findsOneWidget);
+        expect(visits, 0);
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pumpAndSettle();
+        expect(find.text('Ana Souza'), findsNothing);
+        expect(find.text('Team'), findsOneWidget);
+        await tester.tap(find.text('@ana'));
+        await tester.pumpAndSettle();
+        expect(visits, 1);
+      },
+    );
+
     testWidgets('the trigger keeps its own tap, name and role', (tester) async {
       final semantics = tester.ensureSemantics();
       var presses = 0;

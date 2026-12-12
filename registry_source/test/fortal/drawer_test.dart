@@ -278,6 +278,11 @@ void main() {
         ),
         findsNothing,
       );
+
+      tester.view.padding = const FakeViewPadding(top: 48);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 500);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(_panel), const Rect.fromLTRB(0, 48, 1024, 400));
     });
 
     testWidgets('a side drawer leaves 16px of a smaller screen', (
@@ -439,6 +444,80 @@ void main() {
   });
 
   group('FortalDrawer behavior', () {
+    for (final side in FortalDrawerSide.values) {
+      testWidgets('${side.name} keeps the focused editor and Close clear of '
+          'system UI and the keyboard', (tester) async {
+        _screen(tester, const Size(800, 600));
+        tester.view.padding = const FakeViewPadding(
+          left: 44,
+          top: 48,
+          right: 36,
+          bottom: 32,
+        );
+        final focus = FocusNode();
+        addTearDown(focus.dispose);
+        final results = <String?>[];
+        await tester.pumpRemixApp(
+          Builder(
+            builder: (context) => FortalButton(
+              label: 'Open',
+              onPressed: () => showFortalDrawer<String>(
+                context: context,
+                barrierLabel: 'Dismiss',
+                builder: (context) => Directionality(
+                  textDirection: .rtl,
+                  child: FortalDrawer(
+                    title: _title,
+                    side: side,
+                    closeLabel: 'Close drawer',
+                    onClose: () => Navigator.of(context).pop('close'),
+                    child: FortalTextField(
+                      focusNode: focus,
+                      hintText: 'Search',
+                    ),
+                  ),
+                ),
+              ).then(results.add),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+        final input = find.byType(EditableText);
+        final panel = tester.getRect(_panel);
+        switch (side) {
+          case .left:
+            expect(panel.left, 0);
+          case .right:
+            expect(panel.right, 800);
+          case .top:
+            expect(panel.top, 0);
+          case .bottom:
+            expect(panel.bottom, 600);
+        }
+        expect(tester.getRect(input).bottom, lessThanOrEqualTo(568));
+        await tester.tap(input);
+        await tester.pump();
+        tester.view.padding = const FakeViewPadding(
+          left: 44,
+          top: 48,
+          right: 36,
+        );
+        tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+        await tester.pumpAndSettle();
+
+        expect(focus.hasFocus, isTrue);
+        const usable = Rect.fromLTRB(44, 48, 764, 360);
+        for (final control in [_close, input]) {
+          final rect = tester.getRect(control);
+          expect(rect.intersect(usable), rect);
+        }
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(results, [null]);
+      });
+    }
+
     testWidgets('the close button calls onClose; Escape and a scrim tap '
         'dismiss', (tester) async {
       await _show(tester);

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:remix/remix.dart';
 
@@ -95,7 +96,7 @@ class UiScrollArea extends StatefulWidget {
 }
 
 class _UiScrollAreaState extends State<UiScrollArea> {
-  final _edges = ValueNotifier(_Edges.none);
+  final _edges = ValueNotifier(EdgeInsets.zero);
   bool _hovered = false;
 
   int get _maxDepth => widget.orientation == .both ? 1 : 0;
@@ -109,7 +110,17 @@ class _UiScrollAreaState extends State<UiScrollArea> {
       };
 
   bool _onMetrics(ScrollMetrics metrics, int depth) {
-    if (_tracks(metrics, depth)) _edges.value = _edges.value.update(metrics);
+    if (!_tracks(metrics, depth)) return false;
+
+    final before = metrics.extentBefore;
+    final after = metrics.extentAfter;
+    final edges = _edges.value;
+    _edges.value = switch (metrics.axisDirection) {
+      .down => edges.copyWith(top: before, bottom: after),
+      .up => edges.copyWith(top: after, bottom: before),
+      .right => edges.copyWith(left: before, right: after),
+      .left => edges.copyWith(left: after, right: before),
+    };
 
     return false;
   }
@@ -171,23 +182,37 @@ class _UiScrollAreaState extends State<UiScrollArea> {
 
   @override
   Widget build(BuildContext context) {
-    Widget content = widget.child;
-    // Faded rows would read under the text floors, so high contrast keeps
-    // the edges sharp.
-    if (widget.fade > 0 && !uiThemeHighContrast(context)) {
-      content = _EdgeFade(
-        edges: _edges,
-        fade: widget.fade,
-        vertical: widget.orientation != .horizontal,
-        horizontal: widget.orientation != .vertical,
-        child: content,
-      );
-    }
-    content = NotificationListener<ScrollMetricsNotification>(
+    // High contrast keeps the edges sharp without replacing the scrollable.
+    final fade = uiThemeHighContrast(context) ? 0.0 : widget.fade;
+    final content = NotificationListener<ScrollMetricsNotification>(
       onNotification: (n) => _onMetrics(n.metrics, n.depth),
       child: NotificationListener<ScrollNotification>(
         onNotification: (n) => _onMetrics(n.metrics, n.depth),
-        child: content,
+        child: ValueListenableBuilder<EdgeInsets>(
+          valueListenable: _edges,
+          child: widget.child,
+          builder: (context, edges, child) {
+            Widget masked = child!;
+            if (widget.orientation != .vertical) {
+              masked = _EdgeFade(
+                axis: Axis.horizontal,
+                start: math.min(fade, edges.left),
+                end: math.min(fade, edges.right),
+                child: masked,
+              );
+            }
+            if (widget.orientation != .horizontal) {
+              masked = _EdgeFade(
+                axis: Axis.vertical,
+                start: math.min(fade, edges.top),
+                end: math.min(fade, edges.bottom),
+                child: masked,
+              );
+            }
+
+            return masked;
+          },
+        ),
       ),
     );
 
@@ -227,71 +252,31 @@ class _UiScrollAreaState extends State<UiScrollArea> {
       child: MouseRegion(
         onEnter: (_) => _setHovered(true),
         onExit: (_) => _setHovered(false),
-        child: label == null
-            ? area
-            : Semantics(container: true, label: label, child: area),
+        child: Semantics(container: label != null, label: label, child: area),
       ),
     );
   }
 }
 
-/// How far, in px, content extends past each edge.
-@immutable
-class _Edges {
-  const _Edges(this.top, this.bottom, this.left, this.right);
-
-  static const none = _Edges(0, 0, 0, 0);
-
-  final double top;
-  final double bottom;
-  final double left;
-  final double right;
-
-  _Edges update(ScrollMetrics metrics) {
-    final before = math.max(0.0, metrics.pixels - metrics.minScrollExtent);
-    final after = math.max(0.0, metrics.maxScrollExtent - metrics.pixels);
-
-    return switch (metrics.axisDirection) {
-      .down => _Edges(before, after, left, right),
-      .up => _Edges(after, before, left, right),
-      .right => _Edges(top, bottom, before, after),
-      .left => _Edges(top, bottom, after, before),
-    };
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is _Edges &&
-      other.top == top &&
-      other.bottom == bottom &&
-      other.left == left &&
-      other.right == right;
-
-  @override
-  int get hashCode => Object.hash(top, bottom, left, right);
-}
-
-/// Fades each edge over `min(fade, hidden distance)` px. The masks stay in
-/// the tree at rest so the scrollable below never moves and keeps its state.
-class _EdgeFade extends StatelessWidget {
+/// Keep the child in place even when both edges are sharp.
+class _EdgeFade extends SingleChildRenderObjectWidget {
   const _EdgeFade({
-    required this.edges,
-    required this.fade,
-    required this.vertical,
-    required this.horizontal,
-    required this.child,
+    required this.axis,
+    required this.start,
+    required this.end,
+    required super.child,
   });
 
-  final ValueNotifier<_Edges> edges;
-  final double fade;
-  final bool vertical;
-  final bool horizontal;
-  final Widget child;
+  final Axis axis;
+  final double start;
+  final double end;
 
-  Shader _gradient(Rect rect, Axis axis, double start, double end) {
+  bool get _enabled => start > 0 || end > 0;
+
+  Shader _gradient(Rect rect) {
     final extent = axis == Axis.vertical ? rect.height : rect.width;
-    final a = extent == 0 ? 0.0 : math.min(fade, start) / extent;
-    final b = extent == 0 ? 0.0 : math.min(fade, end) / extent;
+    final a = extent == 0 ? 0.0 : start / extent;
+    final b = extent == 0 ? 0.0 : end / extent;
 
     return LinearGradient(
       begin: axis == Axis.vertical ? Alignment.topCenter : Alignment.centerLeft,
@@ -309,31 +294,43 @@ class _EdgeFade extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<_Edges>(
-    valueListenable: edges,
-    child: child,
-    builder: (context, edges, child) {
-      Widget masked = child!;
-      if (horizontal) {
-        masked = ShaderMask(
-          blendMode: BlendMode.dstIn,
-          shaderCallback: (rect) =>
-              _gradient(rect, Axis.horizontal, edges.left, edges.right),
-          child: masked,
-        );
-      }
-      if (vertical) {
-        masked = ShaderMask(
-          blendMode: BlendMode.dstIn,
-          shaderCallback: (rect) =>
-              _gradient(rect, Axis.vertical, edges.top, edges.bottom),
-          child: masked,
-        );
-      }
+  _RenderEdgeFade createRenderObject(BuildContext context) =>
+      _RenderEdgeFade(_enabled, shaderCallback: _gradient);
 
-      return masked;
-    },
-  );
+  @override
+  void updateRenderObject(BuildContext context, _RenderEdgeFade renderObject) {
+    renderObject
+      ..enabled = _enabled
+      ..shaderCallback = _gradient;
+  }
+}
+
+/// Skip the shader layer entirely when the fade is off.
+class _RenderEdgeFade extends RenderShaderMask {
+  _RenderEdgeFade(this._enabled, {required super.shaderCallback})
+    : super(blendMode: BlendMode.dstIn);
+
+  bool _enabled;
+
+  set enabled(bool value) {
+    if (_enabled == value) return;
+    _enabled = value;
+    markNeedsCompositingBitsUpdate();
+    markNeedsPaint();
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => _enabled && super.alwaysNeedsCompositing;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (_enabled) {
+      super.paint(context, offset);
+    } else {
+      layer = null;
+      if (child case final child?) context.paintChild(child, offset);
+    }
+  }
 }
 
 const _restThickness = 5.0;

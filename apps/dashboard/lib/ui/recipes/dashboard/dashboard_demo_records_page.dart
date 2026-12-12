@@ -331,6 +331,7 @@ class _UiDashboardCustomersPageState extends State<UiDashboardCustomersPage> {
             _page = 0;
           }),
           emptyBuilder: (_) => UiEmptyState(
+            headingLevel: 2,
             icon: RemixIcons.search,
             title: 'No customers found',
             body: 'Try a different name, email or city.',
@@ -574,6 +575,7 @@ class _UiDashboardOrdersPageState extends State<UiDashboardOrdersPage> {
             _page = 0;
           }),
           emptyBuilder: (_) => UiEmptyState(
+            headingLevel: 2,
             icon: RemixIcons.table,
             title: 'No matching orders',
             body: 'Try another status or search term.',

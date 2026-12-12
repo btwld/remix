@@ -186,7 +186,8 @@ class UiTimePicker extends StatelessWidget {
   /// The field's visible label and the trigger's accessible name.
   final String label;
 
-  /// The chosen time, or null to show [placeholder].
+  /// The chosen time, or null to show [placeholder]. A time between two
+  /// [minuteStep] options stays selected until the caller replaces it.
   final UiTime? value;
 
   /// Called with the time the user picks. Null disables the field.
@@ -215,6 +216,28 @@ class UiTimePicker extends StatelessWidget {
 
   /// Merged over [uiTimePickerStyle].
   final SelectStyler style;
+
+  List<RemixSelectItem<UiTime>> _items() {
+    // The loop must advance even when constructor assertions are off.
+    if (minuteStep <= 0) {
+      throw ArgumentError.value(minuteStep, 'minuteStep', 'Must be positive');
+    }
+    RemixSelectItem<UiTime> item(UiTime time) =>
+        RemixSelectItem(value: time, label: time.format(format));
+
+    final items = [
+      for (var at = 0; at < Duration.minutesPerDay; at += minuteStep)
+        item(UiTime(at ~/ 60, at % 60)),
+    ];
+    // Keep the selected row in time order so the arrow keys still move
+    // to the adjacent options after an interval change.
+    if (value case final time?) {
+      final at = time.hour * 60 + time.minute;
+      if (at % minuteStep != 0) items.insert(at ~/ minuteStep + 1, item(time));
+    }
+
+    return items;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -246,13 +269,7 @@ class UiTimePicker extends StatelessWidget {
                 // Holds the clock's place; the clock is painted over it.
                 icon: const IconData(0x20),
               ),
-              items: [
-                for (var at = 0; at < Duration.minutesPerDay; at += minuteStep)
-                  RemixSelectItem(
-                    value: UiTime(at ~/ 60, at % 60),
-                    label: UiTime(at ~/ 60, at % 60).format(format),
-                  ),
-              ],
+              items: _items(),
               selectedValue: value,
               onChanged: onChanged == null
                   ? null

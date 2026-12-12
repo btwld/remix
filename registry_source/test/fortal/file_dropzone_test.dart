@@ -1037,6 +1037,51 @@ void main() {
           find.ancestor(of: named, matching: focused).evaluate().isNotEmpty;
     }
 
+    for (final width in [400.0, 540.0]) {
+      testWidgets('Tab skips both actions on a folding row at ${width}px', (
+        tester,
+      ) async {
+        final retried = <Object>[];
+        final removed = <Object>[];
+        Future<void> show(List<FortalDropzoneFile> files) =>
+            tester.pumpRemixApp(
+              _zone(
+                width: width,
+                files: files,
+                onRetry: (file) => retried.add(file.id),
+                onRemove: (file) => removed.add(file.id),
+              ),
+            );
+        Future<void> tab() async {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+        }
+
+        await show(const [_video, _brief]);
+        await tester.pumpAndSettle();
+        await tab();
+        await tab();
+        expect(holdsFocus('Retry video.mov'), isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(retried, ['d']);
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tab();
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        expect(holdsFocus('Add files'), isTrue);
+        await show(const [_brief]);
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.text('video.mov'), findsOneWidget);
+        await tab();
+        expect(holdsFocus('Remove brief.pdf'), isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(retried, ['d']);
+        expect(removed, ['a']);
+      });
+    }
+
     testWidgets('removing the focused row moves focus to the next row, then '
         'the previous one, then the zone', (tester) async {
       final semantics = tester.ensureSemantics();

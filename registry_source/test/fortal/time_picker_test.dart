@@ -295,19 +295,63 @@ void main() {
     });
 
     test('minuteStep is 1, 5, 10, 15 or 30', () {
-      expect(
-        () => FortalTimePicker(
-          label: _label,
-          value: null,
-          onChanged: null,
-          minuteStep: 7,
-        ),
-        throwsAssertionError,
-      );
+      for (final step in [-1, 0, 7]) {
+        expect(
+          () => FortalTimePicker(
+            label: _label,
+            value: null,
+            onChanged: null,
+            minuteStep: step,
+          ),
+          throwsAssertionError,
+        );
+      }
     });
   });
 
   group('FortalTimePicker menu', () {
+    testWidgets('changing the interval keeps the chosen time between its '
+        'new neighbours until the owner accepts a pick', (tester) async {
+      final picks = <FortalTime>[];
+      Future<void> show(int step, FortalTime time) async {
+        await tester.pumpRemixApp(
+          SizedBox(
+            width: 280,
+            child: FortalTimePicker(
+              label: _label,
+              value: time,
+              minuteStep: step,
+              onChanged: picks.add,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      const start = FortalTime(9, 5);
+      await show(5, start);
+      await show(15, start);
+      expect(find.text('9:05 AM'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(_label)).value,
+        '9:05 AM',
+      );
+      expect(picks, isEmpty);
+
+      await _open(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(picks, [const FortalTime(9, 15)]);
+      expect(find.text('9:05 AM'), findsOneWidget);
+
+      await show(15, picks.single);
+      expect(find.text('9:15 AM'), findsOneWidget);
+      final items = tester.widget<RemixSelect<FortalTime>>(_trigger).items;
+      expect(items.map((item) => item.value), isNot(contains(start)));
+    });
+
     testWidgets('lists every 15 minutes from midnight by default and every '
         'minuteStep otherwise', (tester) async {
       await tester.pumpRemixApp(const _Host());

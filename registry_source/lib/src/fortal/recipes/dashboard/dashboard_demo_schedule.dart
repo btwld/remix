@@ -163,6 +163,7 @@ class _FortalDashboardSchedulePageState
                   ),
                   if (inRange.isEmpty)
                     const FortalEmptyState(
+                      headingLevel: 2,
                       icon: RemixIcons.calendar,
                       title: 'Nothing in this range',
                       body: 'Widen the range or add an event.',

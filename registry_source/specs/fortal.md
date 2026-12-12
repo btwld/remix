@@ -965,7 +965,8 @@ tooltip; `semanticLabel` replaces that text.
 anchored to one screen edge (`fortalDrawerStyle`), shown with
 `showFortalDrawer` over `showRemixDialog`. `side` is right (the default),
 left, top or bottom, and is physical: it does not flip in right-to-left
-layouts.
+layouts. The panel fits above the keyboard. Its surface reaches the screen
+on the anchored edge while its header and body stay inside the safe area.
 
 A side panel is `min(480px, screen width - 16px)` wide and full height. A
 top or bottom panel is full width and at most `min(512px, screen height)`
@@ -1010,7 +1011,11 @@ strengthen the frame and take the muted fill; the chevron turns and a new
 time rolls in as in the select.
 
 Options run every `minuteStep` minutes from midnight (15 by default; 1, 5,
-10, 15 or 30). The menu opens 6px under the trigger at its width, at most
+10, 15 or 30). If the caller's time falls between options, it keeps its
+own selected row in time order until the caller replaces it. Changing the
+interval alone never calls `onChanged`.
+
+The menu opens 6px under the trigger at its width, at most
 250px tall, with 5px padding, a 20px (`radius6`) corner, a 1px gray-7
 border, the raised surface and the floating shadow. Options are 36px rows
 with a 12px inset, a 15px corner and 13px tabular text; the highlighted row
@@ -1090,8 +1095,9 @@ check once the bar is full, and the bar folds away; a failure shows its
 reason in error 9, tints the border 26% toward error 9, shakes, and offers
 a 30px pill Retry when `onRetry` is set and the file is retryable. Remove
 is a ghost icon button. New rows open from nothing, rising 22px from 0.94
-out of a 4px blur, 56ms apart; removed rows leave the semantics tree at
-once and fold away. Under 440px Retry keeps only its icon; under 300px the
+out of a 4px blur, 56ms apart. Removed rows leave the semantics tree and
+keyboard traversal immediately. Their actions are disabled as they fold
+away. Under 440px Retry keeps only its icon; under 300px the
 glyph steps aside. Each status change is announced once: a file added, removed,
 uploaded or failed, and a new error. Removing the row that holds keyboard
 focus moves focus to the nearest row that stays, or to the zone.

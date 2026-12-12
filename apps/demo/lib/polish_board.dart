@@ -688,7 +688,7 @@ Widget _timePickerMatrix(BuildContext context) => CatalogMatrix(
     label: 'Start time',
     description: 'Every 15 minutes.',
     value: const FortalTime(9, 0),
-    format: column == '24h'
+    format: column == 1
         ? FortalTimeFormat.twentyFourHour
         : FortalTimeFormat.twelveHour,
     onChanged: (_) {},

@@ -171,8 +171,7 @@ class {{typePrefix}}EmptyState extends StatelessWidget {
   }
 }
 
-/// Wraps its text into lines of even length: the narrowest box that keeps
-/// the line count of the full width, so no word is left hanging.
+/// Balances lines without adding a line or splitting a word that would fit.
 class _Balanced extends SingleChildRenderObjectWidget {
   const _Balanced({super.key, super.child});
 
@@ -184,14 +183,19 @@ class _RenderBalanced extends RenderProxyBox {
   @override
   void performLayout() {
     final child = this.child;
-    if (child == null || !constraints.hasBoundedWidth) {
+    final full = constraints.maxWidth;
+    if (child == null ||
+        !constraints.hasBoundedWidth ||
+        child.getMaxIntrinsicWidth(double.infinity) <= full) {
       super.performLayout();
 
       return;
     }
-    final full = constraints.maxWidth;
     final height = child.getMinIntrinsicHeight(full);
-    var low = constraints.minWidth;
+    // A broken word can still fit on the same number of lines.
+    var low = constraints.constrainWidth(
+      child.getMinIntrinsicWidth(double.infinity),
+    );
     var high = full;
     while (high - low > 1) {
       final middle = (low + high) / 2;

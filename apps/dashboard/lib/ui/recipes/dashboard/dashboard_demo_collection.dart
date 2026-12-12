@@ -244,6 +244,7 @@ class _UiDashboardCollectionPageState extends State<UiDashboardCollectionPage> {
           UiSurface(
             variant: .quiet,
             child: UiEmptyState(
+              headingLevel: 2,
               icon: RemixIcons.search,
               title: 'No editions found',
               body: 'Try another title, artist, status or price.',

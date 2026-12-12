@@ -332,6 +332,7 @@ class _FortalDashboardCustomersPageState
             _page = 0;
           }),
           emptyBuilder: (_) => FortalEmptyState(
+            headingLevel: 2,
             icon: RemixIcons.search,
             title: 'No customers found',
             body: 'Try a different name, email or city.',
@@ -577,6 +578,7 @@ class _FortalDashboardOrdersPageState extends State<FortalDashboardOrdersPage> {
             _page = 0;
           }),
           emptyBuilder: (_) => FortalEmptyState(
+            headingLevel: 2,
             icon: RemixIcons.table,
             title: 'No matching orders',
             body: 'Try another status or search term.',

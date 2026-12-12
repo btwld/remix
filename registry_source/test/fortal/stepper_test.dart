@@ -341,6 +341,33 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('a changed step list announces each change of progress once', (
+      tester,
+    ) async {
+      Future<List<String>> show(int count, {int current = 3}) async {
+        await tester.pumpRemixApp(
+          _stepper(
+            current: current,
+            compact: true,
+            steps: _steps.take(count).toList(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        return [for (final event in tester.takeAnnouncements()) event.message];
+      }
+
+      expect(await show(3), isEmpty);
+      expect(await show(4), ['Step 4 of 4: Review']);
+      expect(find.text('Review'), findsOneWidget);
+      expect(await show(4), isEmpty);
+      expect(await show(3), ['All steps complete']);
+      expect(find.text('All steps complete'), findsOneWidget);
+      expect(await show(2), isEmpty);
+      expect(await show(2, current: 1), ['Step 2 of 2: Workspace']);
+      expect(await show(4, current: 1), ['Step 2 of 4: Workspace']);
+    });
+
     testWidgets('announces the new current step, completion and errors '
         'politely', (tester) async {
       await tester.pumpRemixApp(_stepper());

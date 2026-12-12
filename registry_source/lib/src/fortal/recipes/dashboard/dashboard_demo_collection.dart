@@ -250,6 +250,7 @@ class _FortalDashboardCollectionPageState
           FortalSurface(
             variant: .quiet,
             child: FortalEmptyState(
+              headingLevel: 2,
               icon: RemixIcons.search,
               title: 'No editions found',
               body: 'Try another title, artist, status or price.',

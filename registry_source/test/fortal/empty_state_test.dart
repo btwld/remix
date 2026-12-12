@@ -19,10 +19,12 @@ Widget _state({
   String? semanticLabel,
   double width = 420,
   double window = 1024,
+  TextScaler textScaler = TextScaler.noScaling,
   bool reduceMotion = false,
 }) => MediaQuery(
   data: MediaQueryData(
     size: Size(window, 768),
+    textScaler: textScaler,
     disableAnimations: reduceMotion,
   ),
   child: SizedBox(
@@ -168,6 +170,41 @@ void main() {
         tester.getSize(find.text(_longBody)).width,
         lessThanOrEqualTo(200 - 36),
       );
+    });
+
+    testWidgets('balancing at 200% keeps the line count and whole words', (
+      tester,
+    ) async {
+      const title = 'No editions found';
+      const body = 'Try another title, artist, status or price.';
+      await tester.pumpRemixApp(
+        _state(
+          title: title,
+          body: body,
+          width: 320,
+          textScaler: const TextScaler.linear(2),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final text in [title, body]) {
+        final balanced = _paragraph(tester, text);
+        final regular = TextPainter(
+          text: balanced.text,
+          textAlign: balanced.textAlign,
+          textDirection: balanced.textDirection,
+          textHeightBehavior: balanced.textHeightBehavior,
+          textScaler: balanced.textScaler,
+        )..layout(maxWidth: 320 - 2 * 18);
+        addTearDown(regular.dispose);
+        expect(balanced.textScaler.scale(13), 26);
+        expect(regular.computeLineMetrics().length, greaterThan(1));
+        expect(balanced.size.height, regular.height);
+        expect(
+          balanced.size.width,
+          inInclusiveRange(regular.minIntrinsicWidth, regular.width),
+        );
+      }
     });
 
     testWidgets('the body wraps into lines of even length', (tester) async {

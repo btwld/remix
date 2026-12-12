@@ -70,7 +70,7 @@ final _edge = ContextToken<Color>(
 ///     name: 'Ana Souza',
 ///     role: 'Product designer, Payments',
 ///   ),
-///   child: UiLink(label: '@ana', onPressed: openProfile),
+///   child: UiLink('@ana', onPressed: openProfile),
 /// )
 /// ```
 class UiHoverCard extends StatelessWidget {
@@ -150,10 +150,10 @@ class UiHoverCardProfile extends StatelessWidget {
   final Widget? meta;
 
   String get _initials => name
-      .trim()
       .split(RegExp(r'\s+'))
+      .where((part) => part.isNotEmpty)
       .take(2)
-      .map((part) => part.isEmpty ? '' : part.substring(0, 1).toUpperCase())
+      .map((part) => part.characters.first.toUpperCase())
       .join();
 
   @override

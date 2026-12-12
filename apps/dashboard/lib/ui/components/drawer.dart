@@ -32,6 +32,15 @@ enum UiDrawerSide {
   final Offset away;
 
   bool get _vertical => this == .top || this == .bottom;
+
+  // The free edge stops at the safe area. At the other three edges the
+  // panel reaches the screen and only its contents are inset.
+  EdgeInsets _oppositePadding(EdgeInsets safe) => switch (this) {
+    .right => EdgeInsets.only(left: safe.left),
+    .left => EdgeInsets.only(right: safe.right),
+    .top => EdgeInsets.only(bottom: safe.bottom),
+    .bottom => EdgeInsets.only(top: safe.top),
+  };
 }
 
 const _sideWidth = 480.0;
@@ -103,11 +112,12 @@ DialogStyler uiDrawerStyle({
 /// variant, so it lands after the dialog's own header layout.
 DialogStyler _panelGeometry(BuildContext context, UiDrawerSide side) {
   final screen = MediaQuery.sizeOf(context);
+  final safe = MediaQuery.paddingOf(context);
   final narrow = screen.width <= _narrowWidth;
   final inset = (narrow ? UiTokens.space18 : UiTokens.space20).resolve(context);
   final radius = narrow ? _narrowRadius : _radius;
   final style = DialogStyler()
-      .padding(.all(0))
+      .padding(EdgeInsetsMix.value(safe - side._oppositePadding(safe)))
       .header(FlexBoxStyler().padding(.all(inset)))
       .body(
         BoxStyler()
@@ -238,9 +248,14 @@ class UiDrawer extends StatelessWidget {
       );
     }
 
-    return Align(
-      alignment: side.alignment,
-      child: _EdgeMotion(away: side.away, child: panel),
+    return Padding(
+      padding:
+          MediaQuery.viewInsetsOf(context) +
+          side._oppositePadding(MediaQuery.paddingOf(context)),
+      child: Align(
+        alignment: side.alignment,
+        child: _EdgeMotion(away: side.away, child: panel),
+      ),
     );
   }
 }
