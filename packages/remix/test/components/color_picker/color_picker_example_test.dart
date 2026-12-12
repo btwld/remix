@@ -1,32 +1,33 @@
-@TestOn('vm')
-library;
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:naked_ui/naked_ui.dart' show NakedAreaSlider;
 import 'package:remix/remix.dart';
 
-import '../../../example/api/color_picker.0.dart' as example;
+// Flutter's web test server serves only files under test/. Run the public
+// navigator example on the VM and the custom router example in the browser.
+import 'color_picker_router_example.dart'
+    if (dart.library.io) '../../../example/api/color_picker.0.dart'
+    as example;
 
 void main() {
-  testWidgets('the example picks a color and focuses the area', (tester) async {
+  const host = kIsWeb ? 'custom router' : 'API';
+  testWidgets('the $host example supports field and slider focus', (
+    tester,
+  ) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(
-      WidgetsApp(
-        color: const Color(0xFF000000),
-        builder: (context, _) => Overlay.wrap(
-          child: const Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(width: 200, child: example.ColorPickerExample()),
-          ),
-        ),
-      ),
-    );
+    example.main();
+    await tester.pumpAndSettle();
     final area = find.byType(NakedAreaSlider);
     final input = find.byType(EditableText);
     expect(tester.widget<EditableText>(input).controller.text, '#2E69FF');
 
-    await tester.tapAt(tester.getTopLeft(area) + const Offset(100, 80));
+    expect(Overlay.maybeOf(tester.element(input)), isNotNull);
+    await tester.tap(input);
+    await tester.pump();
+    expect(tester.widget<EditableText>(input).focusNode.hasFocus, isTrue);
+
+    await tester.tap(area);
     await tester.pumpAndSettle();
 
     expect(

@@ -135,6 +135,9 @@
   The hex input commits only an edit the user typed, and a press outside it
   commits that edit before the press lands. Sizes the style leaves unset fall
   back to defaults under any inherited or local style, for `styleSpec` too.
+  Consecutive edits build on the latest request until the owner rebuilds
+  or the frame ends. This uses the input callbacks in the next Naked UI
+  release.
 - Re-export `NakedPopoverState`, so a popover's trigger content can read the
   trigger's hovered and focused states.
 
