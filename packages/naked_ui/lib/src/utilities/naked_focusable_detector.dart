@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../mixins/naked_mixins.dart';
@@ -121,6 +122,22 @@ class _NakedFocusableDetectorState extends State<NakedFocusableDetector>
     }
   }
 
+  // Focus updates the node during build, but its cached semantics wait for
+  // the focus notification. Read the attached node below Focus so an enabled
+  // change and its accessibility action land in the same frame.
+  Widget _buildFocusSemantics(BuildContext context) {
+    final node = Focus.of(context, scopeOk: true);
+    final focusable = node.canRequestFocus;
+    return Semantics(
+      focusable: focusable,
+      focused: focusable ? node.hasPrimaryFocus : null,
+      onFocus: focusable && defaultTargetPlatform != TargetPlatform.iOS
+          ? node.requestFocus
+          : null,
+      child: widget.child,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final navigationMode =
@@ -141,8 +158,10 @@ class _NakedFocusableDetectorState extends State<NakedFocusableDetector>
       skipTraversal: widget.skipTraversal,
       descendantsAreFocusable: widget.descendantsAreFocusable,
       descendantsAreTraversable: widget.descendantsAreTraversable,
-      includeSemantics: widget.includeSemantics,
-      child: widget.child,
+      includeSemantics: false,
+      child: widget.includeSemantics
+          ? Builder(builder: _buildFocusSemantics)
+          : widget.child,
     );
 
     // Keep the hover region and cursor when disabled, but suppress callbacks.
