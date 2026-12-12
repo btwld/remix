@@ -753,7 +753,13 @@ after 50ms, and returns to idle after `resetAfter` (2400ms). A failure
 returns the button to idle. The `onActionError` supplied at the press
 receives the error and stack trace even if the button has since rebuilt.
 Disposal cancels delivery to that handler. Without a handler, errors reach
-the zone. The new label rises 2px over 150ms with ease-enter as the old
+the zone. If the idle, pending, success or accessible label changes during
+a run, the button keeps the original progress text and accessible name
+until completion. It then shows the replacement action idle, without a
+success announcement. A replacement during success immediately clears that
+feedback. Rebuilding callbacks alone preserves the run and reset deadline.
+Use a new widget key to distinguish actions that share every label.
+The new label rises 2px over 150ms with ease-enter as the old
 label fades over 100ms. The width follows on the snappy spring.
 The arrow leaves 8px forward and returns from 6px behind; the spinner and
 the check grow from 0.6 out of a 2px blur. Under reduced motion everything

@@ -134,6 +134,76 @@ void main() {
       expect(focus.hasPrimaryFocus, isTrue);
     });
 
+    testWidgets('a pending save cannot report progress or success for its '
+        'replacement', (tester) async {
+      final save = Completer<void>();
+      final runs = <String>[];
+      Future<void> pump({bool publish = false}) => tester.pumpRemixApp(
+        FortalActionButton(
+          label: publish ? 'Publish' : 'Save',
+          pendingLabel: publish ? 'Publishing' : 'Saving',
+          successLabel: publish ? 'Published' : 'Saved',
+          semanticLabel: publish ? 'Publish draft' : 'Save draft',
+          onAction: () {
+            runs.add(publish ? 'Publish' : 'Save');
+            return publish ? Future.value() : save.future;
+          },
+        ),
+      );
+
+      await pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      final focus = FocusManager.instance.primaryFocus;
+      await pump(publish: true);
+      final pending = tester.widget<RemixButton>(_button);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      save.complete();
+      await tester.pumpAndSettle();
+
+      expect(runs, ['Save']);
+      expect(tester.takeAnnouncements().map((a) => a.message), ['Saving']);
+      expect(pending.label, 'Saving');
+      expect(pending.semanticLabel, 'Save draft');
+      expect(find.text('Publish'), findsOneWidget);
+      expect(find.byType(FortalDrawnStroke), findsNothing);
+      expect(FocusManager.instance.primaryFocus, same(focus));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(runs, ['Save', 'Publish']);
+      expect(tester.takeAnnouncements().map((a) => a.message), [
+        'Publishing',
+        'Published',
+      ]);
+      await pump();
+      expect(tester.widget<RemixButton>(_button).label, 'Save');
+    });
+
+    testWidgets('recreating callbacks preserves progress and the original '
+        'success deadline', (tester) async {
+      final done = Completer<void>();
+      Future<void> pump() => tester.pumpRemixApp(
+        FortalActionButton(label: 'Save', onAction: () => done.future),
+      );
+      await pump();
+      await tester.tap(_button);
+      await pump();
+      expect(tester.widget<RemixButton>(_button).label, 'Saving');
+      done.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 2200));
+      await pump();
+      expect(tester.widget<RemixButton>(_button).label, 'Saved');
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.widget<RemixButton>(_button).label, 'Save');
+      expect(tester.takeAnnouncements().map((a) => a.message), [
+        'Saving',
+        'Saved',
+      ]);
+    });
+
     testWidgets('disposal cancels a pending error callback', (tester) async {
       final done = Completer<void>();
       final errors = <Object>[];
