@@ -1,14 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:remix/remix.dart';
 
-void main() {
-  runApp(
-    WidgetsApp.router(
-      color: const Color(0xFFFFFFFF),
-      routerDelegate: _PickerRouter(),
-    ),
-  );
-}
+Widget buildExample() => WidgetsApp.router(
+  color: const Color(0xFFFFFFFF),
+  routerDelegate: _PickerRouter(),
+);
 
 /// A custom router can build its page directly, without a Navigator.
 class _PickerRouter extends RouterDelegate<Object> with ChangeNotifier {

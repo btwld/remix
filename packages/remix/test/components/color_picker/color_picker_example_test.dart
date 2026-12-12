@@ -16,7 +16,7 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    example.main();
+    await tester.pumpWidget(example.buildExample());
     await tester.pumpAndSettle();
     final area = find.byType(NakedAreaSlider);
     final input = find.byType(EditableText);

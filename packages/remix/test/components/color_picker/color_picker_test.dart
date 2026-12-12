@@ -970,6 +970,13 @@ void main() {
                   value: color,
                   showInput: visible,
                   onChanged: requests.add,
+                  style: _style
+                      .inputText(TextStyler().color(const Color(0xFF000000)))
+                      .onFocused(
+                        ColorPickerStyler().inputText(
+                          TextStyler().color(const Color(0xFFFF0000)),
+                        ),
+                      ),
                 );
               },
             ),
@@ -992,7 +999,13 @@ void main() {
           visible = true;
         });
         await tester.pump();
-        expect(tester.widget<EditableText>(input).controller.text, '#00FF00');
+        final field = tester.widget<EditableText>(input);
+        expect(field.controller.text, '#00FF00');
+        expect(field.focusNode.hasFocus, !hide);
+        expect(
+          field.style.color,
+          hide ? const Color(0xFF000000) : const Color(0xFFFF0000),
+        );
         await tester.tap(input);
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();

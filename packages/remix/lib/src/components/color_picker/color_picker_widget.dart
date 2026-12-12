@@ -261,6 +261,8 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
     if (widget.value == null && oldWidget.value != null) {
       _own = oldWidget.value!;
     }
+    // A removed input has no listener left to report losing focus or hover.
+    if (oldWidget.showInput && !widget.showInput) _inputStates.value = {};
     _syncText(force: !_interactive || !widget.showInput);
   }
 
