@@ -77,6 +77,12 @@ class _SaturationBrightnessState extends State<SaturationBrightness> {
 - `onChanged` receives each requested value. Without it the area is read-only:
   it takes no focus and no input. If you decline a request, the area keeps
   showing your value.
+- For a control that shares its value with another editor, supply
+  `readInputValue` to include pending edits. For instance, add
+  `readInputValue: () => _value` to the example to let two arrow keys
+  pressed before a rebuild move both axes. Each key, semantic adjustment
+  or pointer position reads the starting value once. The builder, spoken
+  value and available actions still follow `value`.
 - One pointer gesture calls `onDragChange(true)`, `onChangeStart`, any number
   of `onChanged`, then `onDragChange(false)` and `onChangeEnd` once. The
   gesture ends when the pointer lifts, when the platform cancels it, or when

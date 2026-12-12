@@ -23,6 +23,7 @@ void main() {
   Widget harness({
     required Offset value,
     required List<Offset> requests,
+    ValueGetter<Offset>? readInputValue,
     List<String>? log,
     double step = 0.01,
     double largeStep = 0.1,
@@ -45,6 +46,7 @@ void main() {
         builder: (context, setState) => NakedAreaSlider(
           key: areaKey,
           value: current,
+          readInputValue: readInputValue,
           step: step,
           largeStep: largeStep,
           enabled: enabled,
@@ -863,6 +865,57 @@ void main() {
   });
 
   group('semantics', () {
+    testWidgets('only input reads pending values, even at a displayed bound', (
+      tester,
+    ) async {
+      final requests = <Offset>[];
+      var pending = const Offset(0.25, 0.75);
+      var reads = 0;
+      await tester.pumpWidget(
+        harness(
+          value: const Offset(1, 0),
+          requests: requests,
+          readInputValue: () {
+            reads++;
+            return pending;
+          },
+          accept: (next) {
+            pending = next;
+            return false;
+          },
+        ),
+      );
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      final node = find.semantics
+          .byLabel('Saturation and brightness')
+          .evaluate()
+          .single;
+      final data = node.getSemanticsData();
+      expect(data.value, 'Saturation 100%, brightness 0%');
+      expect(data.decreasedValue, 'Saturation 99%, brightness 0%');
+      expect(data.hasAction(SemanticsAction.increase), isFalse);
+      expect(reads, 0);
+
+      node.owner!.performAction(node.id, SemanticsAction.decrease);
+      node.owner!.performAction(
+        node.id,
+        SemanticsAction.customAction,
+        CustomSemanticsAction.getIdentifier(
+          const CustomSemanticsAction(label: 'Increase brightness'),
+        ),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.end);
+      await tester.pump();
+      expect(requests.map(rounded), const [
+        Offset(0.24, 0.75),
+        Offset(0.24, 0.76),
+        Offset(1, 0.76),
+      ]);
+      expect(reads, 3);
+      expect(node.getSemanticsData().value, data.value);
+    });
+
     testWidgets('one slider node with a two-axis value and actions', (
       tester,
     ) async {
