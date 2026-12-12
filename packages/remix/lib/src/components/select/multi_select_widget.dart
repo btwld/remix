@@ -372,36 +372,31 @@ class _RemixMultiSelectTrigger extends StatelessWidget {
                           styleSpec: spec.placeholder,
                         ),
                       )
-                    // The chips keep their natural width and the row clips
-                    // where the trigger ends, rather than squeezing them.
-                    : UnconstrainedBox(
-                        alignment: AlignmentDirectional.centerStart,
-                        constrainedAxis: Axis.vertical,
-                        clipBehavior: Clip.hardEdge,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            for (final label in visible)
-                              Box(
+                    // Lay out the count first and share the rest between chips.
+                    : Row(
+                        children: [
+                          for (final label in visible)
+                            Flexible(
+                              child: Box(
                                 styleSpec: spec.chip,
                                 child: StyledText(
                                   label,
                                   styleSpec: spec.chipLabel,
                                 ),
                               ),
-                            if (hidden > 0)
-                              Box(
-                                key: const ValueKey(
-                                  'remix-multi-select-overflow',
-                                ),
-                                styleSpec: spec.chip,
-                                child: StyledText(
-                                  '+$hidden',
-                                  styleSpec: spec.overflowLabel,
-                                ),
+                            ),
+                          if (hidden > 0)
+                            Box(
+                              key: const ValueKey(
+                                'remix-multi-select-overflow',
                               ),
-                          ],
-                        ),
+                              styleSpec: spec.chip,
+                              child: StyledText(
+                                '+$hidden',
+                                styleSpec: spec.overflowLabel,
+                              ),
+                            ),
+                        ],
                       ),
               ),
             ),

@@ -90,6 +90,50 @@ Color? _optionFill(WidgetTester tester, String label) =>
     _decorationAround(tester, _inList(label)).color;
 
 void main() {
+  for (final direction in TextDirection.values) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('long chips leave room for +1 at ${scale}x in $direction', (
+        tester,
+      ) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        const first = 'Customer Experience and Community';
+        const second = 'Product Engineering and Infrastructure';
+        await tester.pumpRemixApp(
+          SizedBox(
+            width: 280,
+            child: FortalMultiSelect<int>(
+              trigger: const RemixSelectTrigger(placeholder: 'Teams'),
+              items: const [
+                RemixSelectItem(value: 1, label: first),
+                RemixSelectItem(value: 2, label: second),
+                RemixSelectItem(value: 3, label: 'Design'),
+              ],
+              selectedValues: const {1, 2, 3},
+              onChanged: (_) {},
+            ),
+          ),
+          textDirection: direction,
+        );
+
+        final bounds = tester.getRect(_trigger);
+        final indicator = tester.getRect(
+          find.byKey(const ValueKey('remix-select-indicator')),
+        );
+        final count = tester.getRect(_inTrigger('+1'));
+        expect(bounds.intersect(count), count);
+        expect(count.overlaps(indicator), isFalse);
+        for (final label in [first, second]) {
+          final chip = tester.getRect(_inTrigger(label));
+          expect(chip.width, greaterThan(0));
+          expect(bounds.intersect(chip), chip);
+          expect(chip.overlaps(count), isFalse);
+        }
+        expect(tester.getSemantics(_trigger).value, '$first, $second, Design');
+      });
+    }
+  }
+
   for (final dark in [false, true]) {
     final mode = dark ? FortalThemeMode.dark : FortalThemeMode.light;
     final name = dark ? 'dark' : 'light';
