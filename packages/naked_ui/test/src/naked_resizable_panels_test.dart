@@ -11,6 +11,12 @@ const _group = Key('group');
 Key _handleKey(int index) => ValueKey('handle-$index');
 Key _paneKey(int index) => ValueKey('pane-$index');
 
+// The keyed SizedBox marks the handle's bounds. Its parent handles gestures.
+Finder _handleTarget(int index) => find.ancestor(
+  of: find.byKey(_handleKey(index)),
+  matching: find.byType(GestureDetector),
+);
+
 NakedResizablePanel _panel(
   int index, {
   double min = 0,
@@ -370,7 +376,7 @@ void main() {
         ),
       );
       await tester.drag(
-        find.byKey(_handleKey(0)),
+        _handleTarget(0),
         const Offset(200, 0),
         kind: PointerDeviceKind.mouse,
       );
@@ -384,7 +390,7 @@ void main() {
         _Host(panels: [_panel(0), _panel(1)], textDirection: TextDirection.rtl),
       );
       await tester.drag(
-        find.byKey(_handleKey(0)),
+        _handleTarget(0),
         const Offset(-30, 0),
         kind: PointerDeviceKind.mouse,
       );
@@ -402,7 +408,7 @@ void main() {
         ),
       );
       await tester.drag(
-        find.byKey(_handleKey(0)),
+        _handleTarget(0),
         const Offset(0, 30),
         kind: PointerDeviceKind.mouse,
       );
@@ -736,7 +742,7 @@ void main() {
       await _focusHandle(tester, 0);
       await _press(tester, LogicalKeyboardKey.arrowRight);
       await tester.drag(
-        find.byKey(_handleKey(0)),
+        _handleTarget(0),
         const Offset(30, 0),
         kind: PointerDeviceKind.mouse,
       );
@@ -753,6 +759,96 @@ void main() {
       _panel(0, min: 80, collapsible: true),
       _panel(1, min: 80),
     ];
+
+    for (final method in ['Enter', 'Right', 'tap', 'semantic expand']) {
+      testWidgets('$method reopens a pane with no minimum or history', (
+        tester,
+      ) async {
+        final log = <String>[];
+        await tester.pumpWidget(
+          _Host(
+            panels: [_panel(0, collapsible: true), _panel(1)],
+            initialSizes: const [0, 1],
+            log: log,
+          ),
+        );
+        await _focusHandle(tester, 0);
+        SemanticsData handle() =>
+            tester.getSemantics(find.byKey(_handleKey(0))).getSemanticsData();
+        expect(handle().hasAction(SemanticsAction.expand), isTrue);
+        expect(handle().increasedValue, '4%');
+
+        switch (method) {
+          case 'Enter':
+            await _press(tester, LogicalKeyboardKey.enter);
+          case 'Right':
+            await _press(tester, LogicalKeyboardKey.arrowRight);
+          case 'tap':
+            await tester.tapAt(tester.getCenter(find.byKey(_handleKey(0))));
+          case 'semantic expand':
+            tester.semantics.performAction(
+              find.semantics.byLabel('Pane 0'),
+              SemanticsAction.expand,
+            );
+        }
+        await tester.pump();
+
+        final width = method == 'Right' ? 16 : 200;
+        expect(log, ['sizes $width,${400 - width}']);
+        final sizes = tester.state<_HostState>(find.byType(_Host)).last!;
+        expect(sizes.first + sizes.last, closeTo(1, 1e-9));
+        expect(_extents(tester), [width, 400 - width]);
+        expect(handle().hasAction(SemanticsAction.collapse), isTrue);
+        expect(handle().hasAction(SemanticsAction.expand), isFalse);
+      });
+    }
+
+    testWidgets(
+      'a declined restore keeps the pane hidden at its minimum of zero',
+      (tester) async {
+        final log = <String>[];
+        await tester.pumpWidget(
+          _Host(
+            panels: [_panel(0, collapsible: true), _panel(1)],
+            sizes: const [0, 1],
+            acceptChanges: false,
+            log: log,
+          ),
+        );
+        await _focusHandle(tester, 0);
+        await _press(tester, LogicalKeyboardKey.enter);
+        expect(log, ['sizes 200,200']);
+        expect(_extents(tester), [0, 400]);
+        expect(tester.getSemantics(find.byKey(_handleKey(0))).value, '0%');
+      },
+    );
+
+    testWidgets('a hidden trailing pane respects limits and restores in RTL', (
+      tester,
+    ) async {
+      final log = <String>[];
+      await tester.pumpWidget(
+        _Host(
+          panels: [_panel(0, min: 250), _panel(1, collapsible: true)],
+          initialSizes: const [1, 0],
+          textDirection: TextDirection.rtl,
+          log: log,
+        ),
+      );
+      await _focusHandle(tester, 0);
+      await _press(tester, LogicalKeyboardKey.enter);
+      expect(_extents(tester), [250, 150]);
+      await _press(tester, LogicalKeyboardKey.arrowLeft);
+      await _press(tester, LogicalKeyboardKey.enter);
+      await _press(tester, LogicalKeyboardKey.enter);
+      expect(_extents(tester), [266, 134]);
+      expect(log, [
+        'sizes 250,150',
+        'sizes 266,134',
+        'sizes 400,0',
+        'sizes 266,134',
+      ]);
+    });
 
     testWidgets('Enter hides the pane and Enter brings it back as it was', (
       tester,
@@ -888,7 +984,7 @@ void main() {
       );
       expect(_extents(tester), [0, 400]);
 
-      await tester.tap(find.byKey(_handleKey(0)));
+      await tester.tap(_handleTarget(0));
       await tester.pump();
 
       expect(_extents(tester), [80, 320]);
@@ -954,7 +1050,7 @@ void main() {
     testWidgets('a drag never hides an open pane', (tester) async {
       await tester.pumpWidget(_Host(panels: panels()));
       await tester.drag(
-        find.byKey(_handleKey(0)),
+        _handleTarget(0),
         const Offset(-390, 0),
         kind: PointerDeviceKind.mouse,
       );

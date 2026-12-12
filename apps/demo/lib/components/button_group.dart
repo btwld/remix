@@ -21,6 +21,7 @@ Widget buildButtonGroupUseCase(BuildContext context) => Center(
       initialOption: FortalButtonGroupSize.size2,
     ),
     enabled: context.knobs.boolean(label: 'enabled', initialValue: true),
+    rebaseFirst: context.knobs.boolean(label: 'Rebase first'),
   ),
 );
 
@@ -51,11 +52,13 @@ class _ButtonGroupStory extends StatefulWidget {
     required this.variant,
     required this.size,
     required this.enabled,
+    required this.rebaseFirst,
   });
 
   final FortalButtonGroupVariant variant;
   final FortalButtonGroupSize size;
   final bool enabled;
+  final bool rebaseFirst;
 
   @override
   State<_ButtonGroupStory> createState() => _ButtonGroupStoryState();
@@ -76,15 +79,7 @@ class _ButtonGroupStoryState extends State<_ButtonGroupStory> {
         size: widget.size,
         enabled: widget.enabled,
         items: [
-          FortalButtonGroupItem(
-            label: 'Merge',
-            icon: Icons.merge,
-            onPressed: () => _run('Merged into main'),
-          ),
-          FortalButtonGroupItem(
-            label: 'Rebase',
-            onPressed: () => _run('Rebased onto main'),
-          ),
+          ..._actions,
           FortalButtonGroupItem(
             icon: Icons.refresh,
             semanticLabel: 'Update branch',
@@ -107,4 +102,22 @@ class _ButtonGroupStoryState extends State<_ButtonGroupStory> {
       ),
     ],
   );
+
+  Iterable<FortalButtonGroupItem> get _actions {
+    final actions = [
+      FortalButtonGroupItem(
+        key: const ValueKey('merge'),
+        label: 'Merge',
+        icon: Icons.merge,
+        onPressed: () => _run('Merged into main'),
+      ),
+      FortalButtonGroupItem(
+        key: const ValueKey('rebase'),
+        label: 'Rebase',
+        onPressed: () => _run('Rebased onto main'),
+      ),
+    ];
+
+    return widget.rebaseFirst ? actions.reversed : actions;
+  }
 }

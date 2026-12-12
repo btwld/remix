@@ -1,10 +1,12 @@
 name: "Pull-Request Check"
 
 on:
-  pull_request_target:
-    # Exactly these types. ready_for_review re-runs the title check when a
-    # draft is marked ready. Title-only edits do not; the next synchronize does.
-    types: [opened, synchronize, reopened, ready_for_review]
+  pull_request:
+    # A title edit can fix the check without requiring another commit.
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  pull-requests: read
 
 concurrency:
   group: pr-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
@@ -19,28 +21,9 @@ jobs:
       - uses: amannn/action-semantic-pull-request@v5.5.3
         id: lint_pr_title
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
 
-      - uses: marocchino/sticky-pull-request-comment@v2
-        # When the previous steps fails, the workflow would stop. By adding this
-        # condition you can continue the execution with the populated error message.
-        if: always() && (steps.lint_pr_title.outputs.error_message != null)
-        with:
-          header: pr-title-lint-error
-          message: |
-            Hey there and thank you for opening this pull request! 👋🏼
-
-            We require pull request titles to follow the [Conventional Commits specification](https://www.conventionalcommits.org/en/v1.0.0/) and it looks like your proposed title needs to be adjusted.
-
-            Details:
-
-            ```
-            ${{ steps.lint_pr_title.outputs.error_message }}
-            ```
-
-      # Delete a previous comment when the issue has been resolved
-      - if: ${{ steps.lint_pr_title.outputs.error_message == null }}
-        uses: marocchino/sticky-pull-request-comment@v2
-        with:
-          header: pr-title-lint-error
-          delete: true
+      - name: Explain the required title format
+        if: failure() && steps.lint_pr_title.outputs.error_message != ''
+        run: |
+          echo 'Use a [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) title such as `fix(remix): keep the slider focused`. See the validation step for details.' >> "$GITHUB_STEP_SUMMARY"

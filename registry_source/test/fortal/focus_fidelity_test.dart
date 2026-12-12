@@ -86,7 +86,7 @@ void main() {
               FortalTheme(
                 mode: mode,
                 radius: radius,
-                // The thumb edge is drawn only under high contrast.
+                // High contrast always draws an edge in both modes.
                 highContrast: true,
                 child: RepaintBoundary(
                   key: slider,

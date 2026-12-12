@@ -457,13 +457,14 @@ class _PanelLayout {
 
   /// Moves [handle] one [step]; [forward] grows the pane before it. A step
   /// past a limit hides the pane it runs into when that pane allows it, and
-  /// a step out of a hidden pane opens it at its minimum.
+  /// a step out of a hidden pane opens it at its minimum or by one step
+  /// when the minimum is zero.
   _PanelLayout stepped(int handle, bool forward, double step) {
     final side = collapsedAt(handle);
     final before = extents[handle];
     if (side != null) {
       return forward == (side == NakedResizablePanelSide.before)
-          ? restore(handle, null)
+          ? restore(handle, step: step)
           : this;
     }
     if (!forward && before <= lowerLimit(handle) + precisionErrorTolerance) {
@@ -495,26 +496,23 @@ class _PanelLayout {
           side,
         );
 
-  /// Shows the hidden pane next to [handle] again at [extent], or at its
-  /// minimum when [extent] is null.
-  _PanelLayout restore(int handle, double? extent) {
+  /// Restores the remembered [extent] or opens at the first feasible size.
+  /// Zero would leave the pane hidden, so use one [step] for an arrow or
+  /// share the pair equally for an explicit restore.
+  _PanelLayout restore(int handle, {double? extent, double? step}) {
     final side = collapsedAt(handle);
     final lo = lowerLimit(handle), hi = upperLimit(handle);
     if (side == null || lo > hi) return this;
     final pair = _pair(handle);
+    final before = side == NakedResizablePanelSide.before;
+    final minimum = before ? lo : pair - hi;
+    final size = extent ?? (minimum > 0 ? minimum : step ?? pair / 2);
 
-    return switch (side) {
-      NakedResizablePanelSide.before => _withBefore(
-        handle,
-        (extent ?? lo).clamp(lo, hi),
-        null,
-      ),
-      NakedResizablePanelSide.after => _withBefore(
-        handle,
-        (pair - (extent ?? pair - hi)).clamp(lo, hi),
-        null,
-      ),
-    };
+    return _withBefore(
+      handle,
+      (before ? size : pair - size).clamp(lo, hi),
+      null,
+    );
   }
 }
 
@@ -553,12 +551,12 @@ class _NakedResizablePanelsState extends State<NakedResizablePanels> {
   @override
   void didUpdateWidget(NakedResizablePanels oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.panels.length != oldWidget.panels.length) {
+    final countChanged = widget.panels.length != oldWidget.panels.length;
+    if (countChanged) {
       _sizes = _initialSizes();
       _extentBeforeCollapse.clear();
-      _endDrag();
     }
-    if (!widget.enabled) _endDrag();
+    if (countChanged || !widget.enabled) _endDrag(deferCallback: true);
   }
 
   _PanelLayout _layout() =>
@@ -616,7 +614,10 @@ class _NakedResizablePanelsState extends State<NakedResizablePanels> {
 
   void _restore(int handle) {
     final layout = _layout();
-    _propose(layout, layout.restore(handle, _rememberedExtent(layout, handle)));
+    _propose(
+      layout,
+      layout.restore(handle, extent: _rememberedExtent(layout, handle)),
+    );
   }
 
   void _collapse(int handle) {
@@ -708,13 +709,21 @@ class _NakedResizablePanelsState extends State<NakedResizablePanels> {
     _propose(_layout(), drag.start.moveTo(drag.handle, target));
   }
 
-  void _endDrag() {
+  void _endDrag({bool deferCallback = false}) {
     final drag = _drag;
     if (drag == null) return;
     _drag = null;
     if (!drag.moved) return;
-    if (mounted) setState(() {});
-    widget.onResizeEnd?.call(drag.handle);
+    if (deferCallback) {
+      // didUpdateWidget already triggers a build. Let the owner rebuild
+      // safely in response to cancellation once this frame is complete.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onResizeEnd?.call(drag.handle);
+      });
+    } else {
+      if (mounted) setState(() {});
+      widget.onResizeEnd?.call(drag.handle);
+    }
   }
 
   String _format(NakedResizableHandleState state) =>

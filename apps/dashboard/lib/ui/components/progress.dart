@@ -58,14 +58,19 @@ ProgressStyler uiProgressStyle({
     )
     .merge(style);
 
-/// Picks [complete] inside a full [UiProgress].
+/// Picks [complete] inside a full [UiProgress]. Before completion the
+/// fill must stand out from the unfilled track as well as the page.
 ContextToken<Color> _whenComplete(
   MixToken<Color> complete, {
   required MixToken<Color> otherwise,
-}) => ContextToken<Color>(
-  (context) =>
-      (_ProgressCompletion.of(context) ? complete : otherwise).resolve(context),
-);
+}) => ContextToken<Color>((context) {
+  if (_ProgressCompletion.of(context)) return complete.resolve(context);
+  final fill = otherwise.resolve(context);
+  final track = UiTokens.gray3.resolve(context);
+  return computeContrastRatio(fill, track) >= 3
+      ? fill
+      : UiTokens.accent10.resolve(context);
+});
 
 /// Draws [RemixProgress] and tells the recipe when the bar is full: the
 /// recipe is built without the value, so it reads completion from here.
@@ -130,7 +135,7 @@ ProgressStyler _bar(UiProgressSize size, bool highContrast) {
           .all(
             .color(
               uiContrastLift(
-                UiTokens.gray7,
+                UiTokens.controlBorder,
                 UiTokens.gray10,
                 force: highContrast,
               )(),

@@ -50,7 +50,7 @@
     "focusRing": {
       "width": 2,
       "offset": 2,
-      "color": "accentA8"
+      "color": "focus8"
     },
     "typeSizes": [
       12,
@@ -75,11 +75,13 @@
     }
   },
   "contrast": {
-    "appliesTo": "highContrast",
     "solidAndHover": 4.5,
-    "secondaryOnBackground": 4.5,
-    "primaryOnFills": 7,
-    "focusOnBackground": 3
+    "focusOnBackground": 3,
+    "controlCues": 3,
+    "highContrast": {
+      "secondaryOnBackground": 4.5,
+      "primaryOnFills": 7
+    }
   },
   "families": [
     {

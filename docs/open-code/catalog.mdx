@@ -3,6 +3,12 @@ title: Preset catalogs
 description: The items each preset installs, with charts, icons, behavioral widgets, and Agent surfaces
 ---
 
+Run `remix list --json` in your app to see the items available for the
+preset and registry revision pinned in `remix.yaml`. A recipe listed here
+may require a newer revision. For example, you can install Fortal's
+`color_picker` from `registry-stable` only if the promoted revision
+includes it and your app uses that revision.
+
 ## Vanilla preset catalog
 
 The official registry is deliberately small, and every item after `theme`
@@ -37,7 +43,7 @@ content and navigation match while each renders its own components and
 variants. Fortal ships nine (Overview, Analytics, Schedule, Chat, Collection,
 Customers, Orders, Themes, and Settings) around one product: an overview bento
 with an emphasis hierarchy, an image-card collection with generated cover art,
-a calendar, a page for its seven palettes, and a quick-find field in the
+a calendar, a page for its eight palettes, and a quick-find field in the
 header. Every starter includes deterministic Agent flows, complete
 customer and order tables, charts, appearance and notification chrome, and
 local toast feedback.

@@ -105,6 +105,72 @@ double _smooth(double ms) {
 }
 
 void main() {
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('the focused editor stays above the keyboard at ${scale}x', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 568);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final focus = FocusNode();
+      final text = TextEditingController();
+      addTearDown(focus.dispose);
+      addTearDown(text.dispose);
+      await tester.pumpRemixApp(
+        Builder(
+          builder: (context) => GestureDetector(
+            onTap: () => showFortalBottomSheet<void>(
+              context: context,
+              barrierLabel: 'Dismiss',
+              builder: (context) => FortalBottomSheet(
+                key: _panelKey,
+                title: 'Delivery address',
+                description:
+                    'Enter your address and the delivery instructions.',
+                closeLabel: 'Close',
+                onClose: () => Navigator.pop(context),
+                child: EditableText(
+                  focusNode: focus,
+                  controller: text,
+                  style: const TextStyle(fontSize: 16),
+                  cursorColor: const Color(0xff222222),
+                  backgroundCursorColor: const Color(0xffeeeeee),
+                ),
+              ),
+            ),
+            child: const Text('Open'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      final field = find.byType(EditableText);
+      await tester.enterText(field, 'Main Street');
+      await tester.pumpAndSettle();
+      final editor = tester.state<EditableTextState>(field);
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(_panel(tester).bottom, closeTo(268, .5));
+      final viewport = tester.getRect(find.byType(SingleChildScrollView));
+      expect(viewport.height, greaterThan(0));
+      final bounds = tester.getRect(field);
+      expect(bounds.top, greaterThanOrEqualTo(viewport.top));
+      expect(bounds.bottom, lessThanOrEqualTo(viewport.bottom));
+      expect(focus.hasPrimaryFocus, isTrue);
+      expect(tester.state<EditableTextState>(field), same(editor));
+
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(_panel(tester).bottom, closeTo(568, .5));
+      expect(tester.state<EditableTextState>(field), same(editor));
+      expect(text.text, 'Main Street');
+    });
+  }
+
   testWidgets('the default cell: a 576px panel resting at 45% height', (
     tester,
   ) async {
@@ -212,6 +278,22 @@ void main() {
       _scrim(tester),
       const Color(0xFF000000).withValues(alpha: .52 * .78),
     );
+  });
+
+  testWidgets('closing during entry keeps the sheet and dim in sync', (
+    tester,
+  ) async {
+    await _open(tester, settle: false);
+    await tester.pump(const Duration(milliseconds: 100));
+    final top = _panel(tester).top;
+    final dim = _scrim(tester).a;
+
+    Navigator.of(tester.element(find.byKey(_panelKey))).pop();
+    await tester.pump();
+    expect(_panel(tester).top, closeTo(top, 1));
+    expect(_scrim(tester).a, closeTo(dim, .005));
+    await tester.pumpAndSettle();
+    expect(find.byKey(_panelKey), findsNothing);
   });
 
   for (final reduceMotion in [false, true]) {

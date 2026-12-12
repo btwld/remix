@@ -218,19 +218,41 @@ Widget _scrimTransition(
   fit: .expand,
   children: [
     // Taps fall through to the route's barrier, which dismisses.
-    IgnorePointer(
-      child: AnimatedBuilder(
-        animation: animation,
-        builder: (context, _) {
-          final t = animation.value;
-          final shown = animation.status == .reverse
-              ? FlippedCurve(_sheetSpring).transform(t)
-              : _sheetSpring.transform(t);
-          final scrim = _scrim.resolve(context);
-          return ColoredBox(color: scrim.withValues(alpha: scrim.a * shown));
-        },
-      ),
-    ),
+    IgnorePointer(child: _SheetScrim(animation)),
     child,
   ],
 );
+
+class _SheetScrim extends StatefulWidget {
+  const _SheetScrim(this.animation);
+
+  final Animation<double> animation;
+
+  @override
+  State<_SheetScrim> createState() => _SheetScrimState();
+}
+
+class _SheetScrimState extends State<_SheetScrim> {
+  late final _shown = CurvedAnimation(
+    parent: widget.animation,
+    curve: _sheetSpring,
+    reverseCurve: FlippedCurve(_sheetSpring),
+  );
+
+  @override
+  void dispose() {
+    _shown.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scrim = _scrim.resolve(context);
+
+    return AnimatedBuilder(
+      animation: _shown,
+      builder: (context, _) =>
+          ColoredBox(color: scrim.withValues(alpha: scrim.a * _shown.value)),
+    );
+  }
+}

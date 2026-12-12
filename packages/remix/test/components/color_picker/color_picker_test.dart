@@ -377,6 +377,63 @@ void main() {
       }
     });
 
+    testWidgets('a translated track paints and selects the same hue in '
+        'either direction', (tester) async {
+      for (final direction in TextDirection.values) {
+        final requests = <HSVColor>[];
+        await tester.pumpWidget(
+          controlled(
+            value: const HSVColor.fromAHSV(1, 0, 1, 1),
+            requests: requests,
+            direction: direction,
+            style: _style.track(
+              BoxStyler()
+                  .width(144)
+                  .padding(.horizontal(2))
+                  .translate(16, 0, 0),
+            ),
+          ),
+        );
+        final hue = tester.getRect(bars.first);
+        // Centered at 100 + 16, with 120px of thumb travel.
+        final green = Offset(
+          direction == TextDirection.ltr ? 96 : 136,
+          hue.center.dy,
+        );
+        final color = await pixel(tester, green);
+        expect(color.r, lessThan(0.05));
+        expect(color.g, greaterThan(0.95));
+        expect(color.b, lessThan(0.05));
+
+        await tester.tapAt(green);
+        await tester.pump();
+        expect(requests, const [HSVColor.fromAHSV(1, 120, 1, 1)]);
+        expect(tester.getCenter(thumbOf(bars.first)), green);
+      }
+    });
+
+    testWidgets('clipping a rounded rail leaves the thumb overhang visible', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        controlled(
+          value: const HSVColor.fromAHSV(1, 0, 1, 1),
+          style: _style.track(
+            BoxStyler()
+                .height(12)
+                .borderRadius(.circular(6))
+                .clipBehavior(.antiAlias),
+          ),
+        ),
+      );
+      final center = tester.getCenter(thumbOf(bars.first));
+      // Eight pixels from center is outside the 12px rail, inside the 20px thumb.
+      expect(
+        await pixel(tester, center + const Offset(0, 8)),
+        const Color(0xFFFF0000),
+      );
+    });
+
     testWidgets('the thumb paints over the track foreground', (tester) async {
       await tester.pumpWidget(
         controlled(
@@ -520,6 +577,231 @@ void main() {
 
       expect(data.flagsCollection.isEnabled.toBoolOrNull(), isFalse);
       handle.dispose();
+    });
+  });
+
+  group('consecutive edits', () {
+    const areaLabel = 'Saturation and brightness';
+    const red = HSVColor.fromAHSV(1, 0, 1, 1);
+
+    void perform(String label, ui.SemanticsAction action) {
+      final node = find.semantics.byLabel(label).evaluate().single;
+      node.owner!.performAction(node.id, action);
+      if (action == ui.SemanticsAction.focus) {
+        FocusManager.instance.applyFocusChangesIfNeeded();
+      }
+    }
+
+    for (final owned in [true, false]) {
+      Widget picker(List<HSVColor> requests, {HSVColor value = _blue}) => owned
+          ? controlled(value: value, requests: requests)
+          : host(
+              RemixColorPicker(
+                initialValue: value,
+                style: _style,
+                onChanged: requests.add,
+              ),
+            );
+
+      for (final frame in [false, true]) {
+        final mode = '${owned ? "controlled" : "uncontrolled"}, frame=$frame';
+
+        for (final (action, key, saturation) in [
+          ('Left', LogicalKeyboardKey.arrowLeft, 0.99),
+          ('Home', LogicalKeyboardKey.home, 0.0),
+          ('semantic decrease', null, 0.99),
+        ]) {
+          testWidgets('red then $action ($mode)', (tester) async {
+            final requests = <HSVColor>[];
+            await tester.pumpWidget(
+              picker(requests, value: _blue.withSaturation(0.01)),
+            );
+            await tester.enterText(input, '#FF0000');
+            await tester.pump();
+            await tester.testTextInput.receiveAction(TextInputAction.done);
+            expect(requests, [red]);
+            if (frame) await tester.pump();
+            if (key == null) {
+              perform(areaLabel, ui.SemanticsAction.decrease);
+            } else {
+              perform(areaLabel, ui.SemanticsAction.focus);
+              await tester.sendKeyEvent(key);
+            }
+            await tester.pump();
+            expect(requests, [red, red.withSaturation(saturation)]);
+          });
+        }
+
+        testWidgets('Right then Up keeps both axes ($mode)', (tester) async {
+          final requests = <HSVColor>[];
+          await tester.pumpWidget(picker(requests));
+          perform(areaLabel, ui.SemanticsAction.focus);
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+          if (frame) await tester.pump();
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+          await tester.pump();
+          final right = _blue.withSaturation(0.51);
+          expect(requests, [right, right.withValue(0.81)]);
+        });
+
+        testWidgets('keys and semantic steps on both bars ($mode)', (
+          tester,
+        ) async {
+          final initial = _blue.withHue(1);
+          final requests = <HSVColor>[];
+          await tester.pumpWidget(picker(requests, value: initial));
+          perform('Hue', ui.SemanticsAction.focus);
+          await tester.sendKeyEvent(LogicalKeyboardKey.end);
+          if (frame) await tester.pump();
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+          if (frame) await tester.pump();
+          perform('Hue', ui.SemanticsAction.decrease);
+          if (frame) await tester.pump();
+          perform('Opacity', ui.SemanticsAction.decrease);
+          if (frame) await tester.pump();
+          perform('Opacity', ui.SemanticsAction.decrease);
+          await tester.pump();
+          final hue = initial.withHue(358);
+          expect(requests, [
+            initial.withHue(360),
+            initial.withHue(359),
+            hue,
+            hue.withAlpha(0.99),
+            hue.withAlpha(0.98),
+          ]);
+        });
+
+        testWidgets('a press can return to either painted thumb ($mode)', (
+          tester,
+        ) async {
+          final requests = <HSVColor>[];
+          await tester.pumpWidget(picker(requests));
+          for (final bar in [bars.first, bars.last]) {
+            final original = tester.getCenter(thumbOf(bar));
+            await tester.tapAt(tester.getCenter(bar));
+            if (frame) await tester.pump();
+            await tester.tapAt(original);
+            await tester.pump();
+          }
+          expect(requests, [
+            _blue.withHue(180),
+            _blue,
+            _blue.withAlpha(0.5),
+            _blue,
+          ]);
+        });
+
+        testWidgets('a drag keeps tracking after a semantic edit ($mode)', (
+          tester,
+        ) async {
+          final requests = <HSVColor>[];
+          await tester.pumpWidget(picker(requests));
+          final center = tester.getCenter(bars.first);
+          final gesture = await tester.startGesture(center);
+          await gesture.moveBy(const Offset(45, 0));
+          if (frame) await tester.pump();
+          perform('Hue', ui.SemanticsAction.increase);
+          if (frame) await tester.pump();
+          // Move less than a degree, back to the last pointer value.
+          await gesture.moveBy(const Offset(0.1, 0));
+          await gesture.moveTo(center);
+          await gesture.up();
+          await tester.pump();
+          expect(requests, [
+            _blue.withHue(180),
+            _blue.withHue(270),
+            _blue.withHue(271),
+            _blue.withHue(270),
+            _blue.withHue(180),
+          ]);
+        });
+
+        testWidgets('owner replacement ends pending edits ($mode)', (
+          tester,
+        ) async {
+          final requests = <HSVColor>[];
+          HSVColor? value = owned ? _blue : null;
+          late StateSetter replace;
+          await tester.pumpWidget(
+            host(
+              StatefulBuilder(
+                builder: (context, setState) {
+                  replace = setState;
+                  return RemixColorPicker(
+                    value: value,
+                    initialValue: _blue,
+                    onChanged: requests.add,
+                  );
+                },
+              ),
+            ),
+          );
+          perform('Hue', ui.SemanticsAction.increase);
+          replace(() => value = red);
+          if (frame) await tester.pump();
+          perform('Hue', ui.SemanticsAction.increase);
+          await tester.pump();
+          perform('Hue', ui.SemanticsAction.increase);
+          await tester.pump();
+          expect(requests, [
+            _blue.withHue(211),
+            frame ? red.withHue(1) : _blue.withHue(212),
+            red.withHue(1),
+          ]);
+          final hue = find.semantics
+              .byLabel('Hue')
+              .evaluate()
+              .single
+              .getSemanticsData();
+          expect(hue.value, '0 degrees');
+          expect(hue.hasAction(ui.SemanticsAction.decrease), isFalse);
+          expect(tester.widget<EditableText>(input).controller.text, '#FF0000');
+        });
+      }
+
+      testWidgets('a semantic step consumes a draft once (controlled=$owned)', (
+        tester,
+      ) async {
+        final requests = <HSVColor>[];
+        await tester.pumpWidget(picker(requests));
+        await tester.enterText(input, '#FF0000');
+        await tester.pump();
+        expect(requests, isEmpty);
+        perform(areaLabel, ui.SemanticsAction.decrease);
+        perform('Hue', ui.SemanticsAction.increase);
+        perform('Hue', ui.SemanticsAction.focus);
+        await tester.pump();
+        final next = red.withSaturation(0.99);
+        expect(requests, [red, next, next.withHue(1)]);
+      });
+    }
+
+    testWidgets('declined edits expire even if the owner never rebuilds', (
+      tester,
+    ) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(controlled(requests: requests, accept: false));
+      final original = tester.getCenter(thumbOf(bars.first));
+      perform('Hue', ui.SemanticsAction.increase);
+      perform('Hue', ui.SemanticsAction.increase);
+      await tester.pump();
+      perform('Hue', ui.SemanticsAction.increase);
+      await tester.pump();
+      expect(requests, [
+        _blue.withHue(211),
+        _blue.withHue(212),
+        _blue.withHue(211),
+      ]);
+      expect(tester.getCenter(thumbOf(bars.first)), original);
+      expect(
+        find.semantics
+            .byLabel('Hue')
+            .evaluate()
+            .single
+            .getSemanticsData()
+            .value,
+        '210 degrees',
+      );
     });
   });
 
@@ -694,6 +976,65 @@ void main() {
       expect(tester.widget<EditableText>(input).controller.text, '#6699CC');
     });
 
+    for (final hide in [true, false]) {
+      testWidgets('${hide ? 'Hiding the field' : 'Escape on equal text'} '
+          'discards the draft before the owner changes', (tester) async {
+        final requests = <HSVColor>[];
+        var color = _blue;
+        var visible = true;
+        late StateSetter update;
+        await tester.pumpWidget(
+          host(
+            StatefulBuilder(
+              builder: (context, setState) {
+                update = setState;
+                return RemixColorPicker(
+                  value: color,
+                  showInput: visible,
+                  onChanged: requests.add,
+                  style: _style
+                      .inputText(TextStyler().color(const Color(0xFF000000)))
+                      .onFocused(
+                        ColorPickerStyler().inputText(
+                          TextStyler().color(const Color(0xFFFF0000)),
+                        ),
+                      ),
+                );
+              },
+            ),
+          ),
+        );
+        await tester.enterText(input, '#FF0000');
+        await tester.pump();
+        if (hide) {
+          update(() => visible = false);
+          await tester.pump();
+          expect(input, findsNothing);
+        } else {
+          await tester.enterText(input, '#6699CC');
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pump();
+          expect(tester.widget<EditableText>(input).focusNode.hasFocus, isTrue);
+        }
+        update(() {
+          color = const HSVColor.fromAHSV(1, 120, 1, 1);
+          visible = true;
+        });
+        await tester.pump();
+        final field = tester.widget<EditableText>(input);
+        expect(field.controller.text, '#00FF00');
+        expect(field.focusNode.hasFocus, !hide);
+        expect(
+          field.style.color,
+          hide ? const Color(0xFF000000) : const Color(0xFFFF0000),
+        );
+        await tester.tap(input);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(requests, isEmpty);
+      });
+    }
+
     testWidgets('an owner that moves focus on submit gets the edit once', (
       tester,
     ) async {
@@ -859,6 +1200,89 @@ void main() {
         );
       }
     });
+
+    testWidgets('a full hex edit stays on one line at 200% text', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      tester.platformDispatcher.letterSpacingOverrideTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      addTearDown(
+        tester.platformDispatcher.clearLetterSpacingOverrideTestValue,
+      );
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(
+        controlled(
+          requests: requests,
+          style: _style
+              .input(
+                BoxStyler()
+                    .height(36)
+                    .padding(.horizontal(10))
+                    .alignment(.centerLeft),
+              )
+              .inputText(TextStyler().fontSize(13)),
+        ),
+      );
+      const text = '#FF000080';
+      await tester.enterText(input, text);
+      await tester.pumpAndSettle();
+      final editor = tester.state<EditableTextState>(input).renderEditable;
+      Offset caret(int offset) => editor.localToGlobal(
+        editor.getLocalRectForCaret(TextPosition(offset: offset)).center,
+      );
+      expect(caret(0).dy, caret(text.length).dy);
+      expect(
+        caret(text.length).dx,
+        lessThanOrEqualTo(tester.getRect(area).right),
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(requests.single.toColor().toARGB32(), 0x80FF0000);
+      expect(tester.widget<EditableText>(input).controller.text, text);
+    });
+
+    testWidgets('paste rejects an embedded newline before filtering it', (
+      tester,
+    ) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(controlled(requests: requests));
+      await tester.showKeyboard(input);
+      final editable = tester.state<EditableTextState>(input);
+      expect(
+        editable.widget.keyboardType,
+        kIsWeb ? TextInputType.multiline : TextInputType.text,
+      );
+      expect(editable.widget.textInputAction, TextInputAction.done);
+      editable.selectAll(SelectionChangedCause.keyboard);
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.getData') return {'text': '#FF\n0000'};
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+
+      await editable.pasteText(SelectionChangedCause.keyboard);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(requests, isEmpty);
+      expect(editable.widget.controller.text, '#6699CC');
+      expect(editable.widget.focusNode.hasFocus, isTrue);
+    });
+
+    testWidgets(
+      'outer spaces are allowed but a long invalid paste is rejected',
+      (tester) async {
+        final requests = <HSVColor>[];
+        await tester.pumpWidget(controlled(requests: requests));
+        await enter(tester, '${' ' * 20000}!');
+        expect(requests, isEmpty);
+        await enter(tester, '  #0f0  ');
+        expect(requests, const [HSVColor.fromAHSV(1, 120, 1, 1)]);
+      },
+    );
 
     test('formatHex and tryParseHex round-trip', () {
       expect(RemixColorPicker.formatHex(const Color(0xFF2F6BFF)), '#2F6BFF');
@@ -1097,6 +1521,69 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('a scrollable swatch row accepts a leading part and max size', (
+      tester,
+    ) async {
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(
+        host(
+          RemixColorPicker(
+            initialValue: _blue,
+            swatchesLeading: (_, _) => const Text('Add'),
+            swatches: _swatches,
+            style: _style.swatches(
+              FlexBoxStyler()
+                  .mainAxisSize(.max)
+                  .wrap(
+                    WidgetModifierConfig.scrollView(
+                      scrollDirection: .horizontal,
+                    ),
+                  ),
+            ),
+            onChanged: requests.add,
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('Add'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('#FF0000'));
+      expect(requests, const [HSVColor.fromAHSV(1, 0, 1, 1)]);
+    });
+
+    for (final pointer in [true, false]) {
+      testWidgets('a swatch survives the draft callback clearing its list '
+          'on ${pointer ? 'tap' : 'semantic activation'}', (tester) async {
+        final swatches = [const Color(0xFF00FF00)];
+        final requests = <HSVColor>[];
+        await tester.pumpWidget(
+          host(
+            RemixColorPicker(
+              initialValue: _blue,
+              swatches: swatches,
+              onChanged: (value) {
+                requests.add(value);
+                swatches.clear();
+              },
+            ),
+          ),
+        );
+        await tester.enterText(input, '#FF0000');
+        await tester.pump();
+        if (pointer) {
+          await tester.tap(find.byType(NakedRadio<int>));
+        } else {
+          final node = find.semantics.byLabel('#00FF00').evaluate().single;
+          node.owner!.performAction(node.id, ui.SemanticsAction.tap);
+        }
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        expect(requests, const [
+          HSVColor.fromAHSV(1, 0, 1, 1),
+          HSVColor.fromAHSV(1, 120, 1, 1),
+        ]);
+      });
+    }
+
     testWidgets('a leading part keeps the swatch row direction', (
       tester,
     ) async {
@@ -1241,6 +1728,27 @@ void main() {
   });
 
   group('style', () {
+    testWidgets('inputText applies its Mix modifier around the editable', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        controlled(
+          style: _style.inputText(
+            TextStyler().wrap(WidgetModifierConfig.opacity(0.45)),
+          ),
+        ),
+      );
+      expect(
+        find.ancestor(
+          of: input,
+          matching: find.byWidgetPredicate(
+            (widget) => widget is Opacity && widget.opacity == 0.45,
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('spec sizes reach the area, bar, thumb and swatch', (
       tester,
     ) async {

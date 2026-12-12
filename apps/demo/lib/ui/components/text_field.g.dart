@@ -147,7 +147,7 @@ class FortalTextField extends StatelessWidget {
     this.excludeSemantics = false,
   }) : variant = FortalTextFieldVariant.surface;
 
-  /// The muted surface fill with no frame until hovered or focused.
+  /// The muted surface fill inside a 1px strong frame.
   const FortalTextField.soft({
     super.key,
     this.size = .size2,
@@ -527,7 +527,7 @@ class FortalTextArea extends StatelessWidget {
     this.excludeSemantics = false,
   }) : variant = FortalTextFieldVariant.surface;
 
-  /// The muted surface fill with no frame until hovered or focused.
+  /// The muted surface fill inside a 1px strong frame.
   const FortalTextArea.soft({
     super.key,
     this.size = .size2,
