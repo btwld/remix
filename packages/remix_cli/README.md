@@ -11,6 +11,11 @@ Choose a preset offered by your pinned registry. The official catalog serves
 behavior dependency; the application owns its tokens, theme values, component
 recipes, and generated adapters.
 
+Run `remix list --json` in your app to see which items its pinned registry
+provides. If the list omits a recipe such as Fortal's `color_picker`, check
+that your preset and registry revision include it. Updating the CLI alone
+leaves the app's registry pin unchanged.
+
 The Vanilla and Fortal catalogs include an opt-in `icons` seam and cover the
 core Remix component surface: `accordion`, `app_bar`, `avatar`, `badge`, `button`, `callout`, `card`,
 `checkbox`, `data_list`, `data_table`, `dialog`, `disclosure`, `divider`,

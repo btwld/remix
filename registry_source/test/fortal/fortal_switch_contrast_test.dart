@@ -31,6 +31,26 @@ void main() {
               if (!selected) {
                 expect(_color(spec.container), tokens.controlTrack);
                 expect(_color(spec.thumb), resolved.offThumb, reason: reason);
+                final hover = await resolveInFortalTheme(
+                  tester,
+                  (context) =>
+                      fortalSwitchStyle(variant: variant).build(context).spec,
+                  accent: accent,
+                  mode: dark ? .dark : .light,
+                  states: {WidgetState.hovered},
+                );
+                final track = _color(hover.container);
+                expect(track, isNot(tokens.controlTrack));
+                for (final adjacent in [
+                  _color(hover.thumb),
+                  ...tokens.markSurfaces,
+                ]) {
+                  expect(
+                    contrastRatio(track, adjacent),
+                    greaterThanOrEqualTo(3),
+                    reason: '$reason hovered off track',
+                  );
+                }
                 continue;
               }
               expect(
@@ -45,7 +65,7 @@ void main() {
                 variant == .surface ? tokens.accentThumb : tokens.accent.track,
                 reason: reason,
               );
-              // The ring is drawn only where the theme asks for one.
+              // The ring supplies contrast where the thumb alone cannot.
               expect(_border(spec.thumb).color, tokens.accentThumbRing);
               expect(_border(spec.thumb).width, 2);
             }

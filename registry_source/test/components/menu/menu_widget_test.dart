@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 // `RemixFlexBoxAdapter` is `@internal` to `remix`, but this sibling package's
 // tests need it to read the container spec Remix resolved for a Fortal recipe.
@@ -340,6 +341,52 @@ void main() {
       );
     },
   );
+
+  for (final early in [true, false]) {
+    testWidgets(
+      'arrow entry ${early ? 'during' : 'after'} opening keeps focus and selects once',
+      (tester) async {
+        final trigger = FocusNode();
+        addTearDown(trigger.dispose);
+        final selected = <String>[];
+        await tester.pumpRemixApp(
+          FortalMenu<String>(
+            triggerFocusNode: trigger,
+            trigger: const RemixMenuTrigger(label: 'File'),
+            onSelected: selected.add,
+            items: const [
+              RemixMenuItem(value: 'copy', label: 'Copy'),
+              RemixMenuItem(value: 'paste', label: 'Paste'),
+            ],
+          ),
+        );
+
+        trigger.requestFocus();
+        await tester.pumpAndSettle();
+        expect(trigger.hasPrimaryFocus, isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 65));
+        if (!early) await tester.pumpAndSettle();
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pump();
+        FocusNode copy() => Focus.of(tester.element(find.text('Copy')));
+        final row = copy();
+        expect(row.hasPrimaryFocus, isTrue);
+        await tester.pumpAndSettle();
+        expect(copy(), same(row));
+        expect(row.hasPrimaryFocus, isTrue);
+        expect(selected, isEmpty);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(selected, ['copy']);
+        expect(find.text('Copy'), findsNothing);
+        expect(trigger.hasPrimaryFocus, isTrue);
+      },
+    );
+  }
 
   testWidgets('rows stay menu items while the panel fades in', (tester) async {
     final semantics = tester.ensureSemantics();

@@ -2,6 +2,14 @@
 
 ### Features
 
+- Add `NakedAreaSlider` for one thumb that moves on two axes,
+  with pointer drag, arrow, Shift, Page, Home and End keys, right-to-left
+  mirroring, and one slider semantics node with a formatted two-axis value.
+  `NakedAreaSliderTrack` marks a painted area that is inset from the hit
+  target.
+- `NakedAreaSlider.readInputValue` and `NakedSlider.readInputValues` let
+  pointer, keyboard and assistive actions start from edits made since the
+  last build. The displayed and announced values remain controlled.
 - Tab view: add `transitionBuilder` and `animationStyle` to `NakedTabView`.
   A deselected view keeps painting where it sat, out of layout and inert,
   until its reverse animation ends. Views still swap at once by default.
@@ -11,6 +19,13 @@
 - `NakedToastScope` takes `reducedMotionDuration`, which paces each toast's
   entrance and exit while the user asks to reduce motion. Without it, toasts
   still show and hide at once.
+- Context menu: add `NakedContextMenu`, a menu that opens at a point on its
+  target from a secondary click, a touch long press, the ContextMenu key or
+  Shift+F10, and the semantics long-press action.
+- Tag input: add `NakedTagInput` and `NakedTagInputTag`. Enter, a separator,
+  and focus loss commit the draft into a caller-owned list, with a duplicate
+  policy and an optional limit. Backspace and the arrow keys pick a tag and
+  remove it; each tag is one semantics node with a remove action.
 
 ### Fixes
 
@@ -20,26 +35,13 @@
   a long hold activates `onPressed` on release (it used to do nothing), and
   dragging off shows the press, then cancels it without activating. With an
   `onLongPress` nothing changes.
-
 - Keep the child of `NakedFocusableDetector` mounted when `enabled` changes.
   Controls built on it, such as `NakedButton`, no longer rebuild their
   subtree from scratch when they become disabled, so child state survives
   and style animations to the disabled state can play.
-- Context menu: add `NakedContextMenu`, a menu that opens at a point on its
-  target from a secondary click, a touch long press, the ContextMenu key or
-  Shift+F10, and the semantics long-press action.
 - `AnchoredOverlay` now places the panel at the `position` passed to
   `MenuController.open`, relative to the anchor's top-left corner. It used to
   ignore the position and open against the whole anchor.
-- Tag input: add `NakedTagInput` and `NakedTagInputTag`. Enter, a separator,
-  and focus loss commit the draft into a caller-owned list, with a duplicate
-  policy and an optional limit. Backspace and the arrow keys pick a tag and
-  remove it; each tag is one semantics node with a remove action.
-- Area slider: add `NakedAreaSlider` for one thumb that moves on two axes,
-  with pointer drag, arrow, Shift, Page, Home and End keys, right-to-left
-  mirroring, and one slider semantics node with a formatted two-axis value.
-  `NakedAreaSliderTrack` marks a painted area that is inset from the hit
-  target.
 
 ## 2.0.0-rc.4
 

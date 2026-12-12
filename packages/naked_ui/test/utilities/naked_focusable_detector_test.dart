@@ -206,6 +206,46 @@ void main() {
     });
 
     group('Keyboard shortcuts and actions', () {
+      testWidgets(
+        'disabling bindings keeps directional focus and child state',
+        (tester) async {
+          var activations = 0;
+          final node = FocusNode();
+          addTearDown(node.dispose);
+          Widget host(bool enabled) => WidgetsApp(
+            color: Colors.white,
+            builder: (_, _) => MediaQuery(
+              data: const MediaQueryData(navigationMode: .directional),
+              child: NakedFocusableDetector(
+                focusNode: node,
+                enabled: enabled,
+                shortcuts: const {
+                  SingleActivator(LogicalKeyboardKey.enter): TestIntent(),
+                },
+                actions: {
+                  TestIntent: CallbackAction<TestIntent>(
+                    onInvoke: (_) => activations++,
+                  ),
+                },
+                child: StatefulBuilder(builder: (_, _) => const Text('Save')),
+              ),
+            ),
+          );
+          await tester.pumpWidget(host(true));
+          node.requestFocus();
+          await tester.pump();
+          final child = tester.state(find.byType(StatefulBuilder));
+
+          for (final enabled in [false, true]) {
+            await tester.pumpWidget(host(enabled));
+            expect(node.hasPrimaryFocus, isTrue);
+            expect(tester.state(find.byType(StatefulBuilder)), same(child));
+            await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+            expect(activations, enabled ? 1 : 0);
+          }
+        },
+      );
+
       testWidgets('applies shortcuts when enabled', (tester) async {
         bool actionTriggered = false;
         final testIntent = TestIntent();

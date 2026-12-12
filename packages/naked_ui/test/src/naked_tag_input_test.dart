@@ -1,4 +1,4 @@
-import 'dart:ui' show Tristate;
+import 'dart:ui' show PointerDeviceKind, Tristate;
 
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +11,7 @@ class _Host extends StatefulWidget {
     required this.initial,
     required this.proposals,
     this.accept = true,
+    this.controller,
     this.editable = true,
     this.enabled = true,
     this.readOnly = false,
@@ -25,6 +26,7 @@ class _Host extends StatefulWidget {
   final List<String> initial;
   final List<List<String>> proposals;
   final bool accept;
+  final TextEditingController? controller;
   final bool editable;
   final bool enabled;
   final bool readOnly;
@@ -69,6 +71,7 @@ class _HostState extends State<_Host> {
             children: [
               NakedTagInput(
                 value: value,
+                controller: widget.controller,
                 enabled: widget.enabled,
                 readOnly: widget.readOnly,
                 maxTags: widget.maxTags,
@@ -140,6 +143,18 @@ Future<void> _focusEditor(WidgetTester tester) async {
 Future<void> _enter(WidgetTester tester, String text) async {
   await tester.enterText(_editor, text);
   await tester.pump();
+}
+
+Future<TextEditingValue> _compose(WidgetTester tester, String text) async {
+  await tester.showKeyboard(_editor);
+  final draft = TextEditingValue(
+    text: text,
+    selection: TextSelection.collapsed(offset: text.length),
+    composing: TextRange(start: 0, end: text.length),
+  );
+  tester.testTextInput.updateEditingValue(draft);
+  await tester.pump();
+  return draft;
 }
 
 Future<void> _submit(WidgetTester tester) async {
@@ -217,10 +232,38 @@ void main() {
       expect(_controller(tester).text, isEmpty);
     });
 
+    testWidgets(
+      'a separator waits until composition ends, even with unchanged text',
+      (tester) async {
+        final proposals = <List<String>>[];
+        final announcements = _captureAnnouncements(tester);
+        await tester.pumpWidget(_Host(initial: const [], proposals: proposals));
+        final draft = await _compose(tester, '東,');
+        expect(proposals, isEmpty);
+        expect(announcements, isEmpty);
+        expect(_controller(tester).value, draft);
+
+        tester.testTextInput.updateEditingValue(
+          draft.copyWith(composing: TextRange.empty),
+        );
+        await tester.pump();
+        expect(proposals, [
+          ['東'],
+        ]);
+        expect(_controller(tester).text, isEmpty);
+        expect(_focus(tester).hasFocus, isTrue);
+        expect(announcements, ['Added 東']);
+        _focus(tester).unfocus();
+        await tester.pump();
+        expect(proposals, hasLength(1));
+      },
+    );
+
     testWidgets('pasted text splits at every separator in one proposal', (
       tester,
     ) async {
       final proposals = <List<String>>[];
+      final announcements = _captureAnnouncements(tester);
       await tester.pumpWidget(
         _Host(
           initial: const [],
@@ -233,6 +276,7 @@ void main() {
       expect(proposals, [
         ['a', 'b', 'c'],
       ]);
+      expect(announcements, ['Added a', 'Added b', 'Added c']);
       expect(_controller(tester).text, 'd');
       expect(
         _controller(tester).selection,
@@ -266,8 +310,82 @@ void main() {
       ]);
     });
 
+    testWidgets(
+      'focus loss commits a word when the keyboard ends composition',
+      (tester) async {
+        final proposals = <List<String>>[];
+        await tester.pumpWidget(_Host(initial: const [], proposals: proposals));
+        await _compose(tester, '東京');
+        expect(proposals, isEmpty);
+        _focus(tester).unfocus();
+        await tester.pumpAndSettle();
+        expect(proposals, [
+          ['東京'],
+        ]);
+        expect(_controller(tester).text, isEmpty);
+        await _compose(tester, '大阪,京都');
+        _focus(tester).unfocus();
+        await tester.pumpAndSettle();
+        expect(proposals, [
+          ['東京'],
+          ['東京', '大阪', '京都'],
+        ]);
+      },
+    );
+
+    testWidgets('blur commits once when only the composing range changed', (
+      tester,
+    ) async {
+      final proposals = <List<String>>[];
+      final announcements = _captureAnnouncements(tester);
+      await tester.pumpWidget(_Host(initial: const [], proposals: proposals));
+      await _enter(tester, '東京');
+      final draft = await _compose(tester, '東京');
+      expect(_controller(tester).value, draft);
+      expect(proposals, isEmpty);
+
+      _focus(tester).unfocus();
+      await tester.pumpAndSettle();
+      expect(proposals, [
+        ['東京'],
+      ]);
+      expect(_controller(tester).text, isEmpty);
+      expect(announcements, ['Added 東京']);
+    });
+
+    testWidgets(
+      'replacing the controller abandons its unfinished composition',
+      (tester) async {
+        final first = TextEditingController();
+        final second = TextEditingController(text: 'draft');
+        addTearDown(first.dispose);
+        addTearDown(second.dispose);
+        final proposals = <List<String>>[];
+        Future<void> pump(TextEditingController controller) =>
+            tester.pumpWidget(
+              _Host(
+                initial: const [],
+                proposals: proposals,
+                controller: controller,
+              ),
+            );
+        await pump(first);
+        await _compose(tester, '東,');
+        await pump(second);
+        first.clearComposing();
+        await tester.pump();
+        expect(proposals, isEmpty);
+        expect(_controller(tester).text, 'draft');
+        await _submit(tester);
+        expect(proposals, [
+          ['draft'],
+        ]);
+      },
+    );
+
     testWidgets('a declined proposal keeps the owner list', (tester) async {
       final proposals = <List<String>>[];
+      final announcements = _captureAnnouncements(tester);
       await tester.pumpWidget(
         _Host(initial: const ['a'], proposals: proposals, accept: false),
       );
@@ -279,6 +397,21 @@ void main() {
       ]);
       expect(find.text('b'), findsNothing);
       expect(find.text('a'), findsOneWidget);
+      expect(announcements, isEmpty);
+    });
+
+    testWidgets('a declined removal is not announced', (tester) async {
+      final proposals = <List<String>>[];
+      final announcements = _captureAnnouncements(tester);
+      await tester.pumpWidget(
+        _Host(initial: const ['a'], proposals: proposals, accept: false),
+      );
+      await _focusEditor(tester);
+      await _key(tester, LogicalKeyboardKey.backspace);
+      await _key(tester, LogicalKeyboardKey.backspace);
+      expect(proposals, [isEmpty]);
+      expect(find.text('a'), findsOneWidget);
+      expect(announcements, ['a selected. Press Backspace to remove it.']);
     });
   });
 
@@ -548,21 +681,63 @@ void main() {
       await _key(tester, LogicalKeyboardKey.backspace);
       expect(find.text('[a]'), findsOneWidget);
     });
+
+    testWidgets('reordering tags cannot transfer the pick to a neighbor', (
+      tester,
+    ) async {
+      final proposals = <List<String>>[];
+      await tester.pumpWidget(
+        _Host(initial: const ['A', 'B'], proposals: proposals),
+      );
+      await _focusEditor(tester);
+      await _key(tester, LogicalKeyboardKey.backspace);
+      expect(find.text('[B]'), findsOneWidget);
+      tester.state<_HostState>(find.byType(_Host)).replace(const ['B', 'A']);
+      await tester.pump();
+      expect(find.text('[A]'), findsNothing);
+      await _key(tester, LogicalKeyboardKey.backspace);
+      expect(proposals, isEmpty);
+      expect(find.text('[A]'), findsOneWidget);
+      expect(_focus(tester).hasFocus, isTrue);
+    });
   });
 
   group('pointer', () {
-    testWidgets('a tap toggles the pick and focuses the editor', (
+    testWidgets('a mouse click outside the field still commits a draft', (
       tester,
     ) async {
-      await tester.pumpWidget(_Host(initial: const ['a', 'b'], proposals: []));
-      await tester.tap(find.byKey(const ValueKey('tag-0')));
+      final proposals = <List<String>>[];
+      await tester.pumpWidget(
+        _Host(initial: const ['a'], proposals: proposals),
+      );
+      await _enter(tester, 'b');
+      await tester.tapAt(const Offset(10, 150), kind: PointerDeviceKind.mouse);
       await tester.pump();
-      expect(find.text('[a]'), findsOneWidget);
-      expect(_focus(tester).hasFocus, isTrue);
-      await tester.tap(find.byKey(const ValueKey('tag-0')));
-      await tester.pump();
-      expect(find.text('[a]'), findsNothing);
+      expect(_focus(tester).hasFocus, isFalse);
+      expect(proposals, [
+        ['a', 'b'],
+      ]);
     });
+
+    for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+      testWidgets(
+        'a tap toggles the pick and focuses the editor (${kind.name})',
+        (tester) async {
+          await tester.pumpWidget(
+            _Host(initial: const ['a', 'b'], proposals: []),
+          );
+          final tag = find.byKey(const ValueKey('tag-0'));
+          await tester.tap(tag, kind: kind);
+          await tester.pump();
+          expect(find.text('[a]'), findsOneWidget);
+          expect(_focus(tester).hasFocus, isTrue);
+          await tester.tap(tag, kind: kind);
+          await tester.pump();
+          expect(find.text('[a]'), findsNothing);
+          expect(_focus(tester).hasFocus, isTrue);
+        },
+      );
+    }
   });
 
   group('disabled and read-only', () {

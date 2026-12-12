@@ -45,7 +45,7 @@ void main() {
           as Map<String, dynamic>;
 
   test(
-    'the independent specification owns the seven palettes and defaults',
+    'the independent specification owns the accent choices and defaults',
     () {
       final enums = specification['theme']['enums'] as Map;
       expect(

@@ -69,10 +69,8 @@ class FortalThemeConfig {
   final FortalScaling? scaling;
   final bool? hasBackground;
 
-  /// Moves the foundation's low-contrast boundaries (control borders, the off
-  /// track, thumb outlines, mark fills and accent text) to values that meet
-  /// Fortal's contrast gates. Per-family `highContrast` parameters keep their
-  /// step-12 treatment on top of it.
+  /// Strengthens text and control outlines beyond the default 3:1 control
+  /// cues. Per-family `highContrast` parameters keep their step-12 treatment.
   final bool? highContrast;
 
   /// Family of body text, `text1` to `text6` and typed field text.
@@ -371,7 +369,7 @@ Map<MixToken<Object?>, Object> _buildScopeTokens(FortalThemeData theme) {
     FortalTokens.colorOverlay: tokens.colorOverlay,
     FortalTokens.controlBorder: tokens.controlBorder,
     FortalTokens.controlTrack: tokens.controlTrack,
-    FortalTokens.controlTrackHover: functional.controlTrackHover,
+    FortalTokens.controlTrackHover: tokens.gray.scale.step(10),
     FortalTokens.controlThumb: functional.controlThumb,
     FortalTokens.accentThumbRing: tokens.accentThumbRing,
     FortalTokens.success: functional.success,
