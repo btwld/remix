@@ -11,6 +11,12 @@ const _group = Key('group');
 Key _handleKey(int index) => ValueKey('handle-$index');
 Key _paneKey(int index) => ValueKey('pane-$index');
 
+// The keyed SizedBox marks the handle's bounds. Its parent handles gestures.
+Finder _handleTarget(int index) => find.ancestor(
+  of: find.byKey(_handleKey(index)),
+  matching: find.byType(GestureDetector),
+);
+
 NakedResizablePanel _panel(
   int index, {
   double min = 0,
@@ -370,7 +376,7 @@ void main() {
         ),
       );
       await tester.drag(
-        find.byKey(_handleKey(0)),
+        _handleTarget(0),
         const Offset(200, 0),
         kind: PointerDeviceKind.mouse,
       );
@@ -384,7 +390,7 @@ void main() {
         _Host(panels: [_panel(0), _panel(1)], textDirection: TextDirection.rtl),
       );
       await tester.drag(
-        find.byKey(_handleKey(0)),
+        _handleTarget(0),
         const Offset(-30, 0),
         kind: PointerDeviceKind.mouse,
       );
@@ -402,7 +408,7 @@ void main() {
         ),
       );
       await tester.drag(
-        find.byKey(_handleKey(0)),
+        _handleTarget(0),
         const Offset(0, 30),
         kind: PointerDeviceKind.mouse,
       );
@@ -736,7 +742,7 @@ void main() {
       await _focusHandle(tester, 0);
       await _press(tester, LogicalKeyboardKey.arrowRight);
       await tester.drag(
-        find.byKey(_handleKey(0)),
+        _handleTarget(0),
         const Offset(30, 0),
         kind: PointerDeviceKind.mouse,
       );
@@ -978,7 +984,7 @@ void main() {
       );
       expect(_extents(tester), [0, 400]);
 
-      await tester.tap(find.byKey(_handleKey(0)));
+      await tester.tap(_handleTarget(0));
       await tester.pump();
 
       expect(_extents(tester), [80, 320]);
@@ -1044,7 +1050,7 @@ void main() {
     testWidgets('a drag never hides an open pane', (tester) async {
       await tester.pumpWidget(_Host(panels: panels()));
       await tester.drag(
-        find.byKey(_handleKey(0)),
+        _handleTarget(0),
         const Offset(-390, 0),
         kind: PointerDeviceKind.mouse,
       );
