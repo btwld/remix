@@ -147,7 +147,7 @@ class UiTextField extends StatelessWidget {
     this.excludeSemantics = false,
   }) : variant = UiTextFieldVariant.surface;
 
-  /// The muted surface fill with no frame until hovered or focused.
+  /// The muted surface fill inside a 1px strong frame.
   const UiTextField.soft({
     super.key,
     this.size = .size2,
@@ -527,7 +527,7 @@ class UiTextArea extends StatelessWidget {
     this.excludeSemantics = false,
   }) : variant = UiTextFieldVariant.surface;
 
-  /// The muted surface fill with no frame until hovered or focused.
+  /// The muted surface fill inside a 1px strong frame.
   const UiTextArea.soft({
     super.key,
     this.size = .size2,

@@ -175,7 +175,10 @@ class UiDatePicker extends StatelessWidget {
         .panelTransition(uiCalendarPanelTransition)
         .merge(popoverStyle),
     navigationStyle: uiCalendarNavigationStyle(context).merge(navigationStyle),
-    selectorStyle: uiCalendarSelectorStyle(context).merge(selectorStyle),
+    selectorStyle: uiCalendarSelectorStyle(
+      context,
+      panelRows: 6,
+    ).merge(selectorStyle),
     calendarStyle: uiCalendarStyle(
       style: uiCalendarGeometry(context, width: 288).merge(calendarStyle),
     ),

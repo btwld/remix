@@ -214,7 +214,7 @@ class _RemixRatingState extends State<RemixRating> {
   @override
   void didUpdateWidget(RemixRating oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!_interactive) _preview = null;
+    if (!_interactive || (_preview ?? 0) > widget.max) _preview = null;
     _syncStates();
   }
 

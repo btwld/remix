@@ -10,7 +10,11 @@ void main() {
     WidgetTester tester, {
     OverlayPositionConfig? positioning,
   }) async {
-    const trigger = SizedBox(key: ValueKey('trigger'), width: 80, height: 32);
+    const trigger = ColoredBox(
+      key: ValueKey('trigger'),
+      color: Color(0xFF334455),
+      child: SizedBox(width: 80, height: 32),
+    );
     const panel = SizedBox(key: ValueKey('panel'), width: 200, height: 60);
     await tester.pumpRemixApp(
       positioning == null

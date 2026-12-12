@@ -547,6 +547,7 @@ class _RemixMenuState<T> extends State<RemixMenu<T>>
     with SingleTickerProviderStateMixin {
   late final MenuController _internalController;
   late final _panelTransition = RemixPanelTransitionHandle(vsync: this);
+  late final _triggerContentKey = GlobalKey();
   FocusNode? _ownedControlFocusNode;
 
   @override
@@ -690,14 +691,21 @@ class _RemixMenuState<T> extends State<RemixMenu<T>>
                 styleSpec: widget.styleSpec,
                 builder: (context, spec) {
                   return StyleSpecBuilder(
-                    styleSpec: spec.trigger,
+                    // Mix otherwise reuses the previous timing when the
+                    // preference and a hover or press change in one frame.
+                    key: ValueKey(remixReducedMotionOf(context)),
+                    styleSpec: remixReducedMotionSpec(context, spec.trigger),
                     builder: (context, triggerSpec) {
                       final defaultTrigger = _buildDefaultTrigger(triggerSpec);
                       final triggerBuilder = widget.trigger.builder;
                       if (triggerBuilder == null) {
                         return defaultTrigger;
                       }
-                      return triggerBuilder(context, state, defaultTrigger);
+                      // Keep custom content mounted across driver changes.
+                      return KeyedSubtree(
+                        key: _triggerContentKey,
+                        child: triggerBuilder(context, state, defaultTrigger),
+                      );
                     },
                   );
                 },
@@ -915,7 +923,8 @@ class _RemixMenuItemsPanel<T> extends StatelessWidget {
           : [
               for (final (index, entry) in rows.indexed)
                 KeyedSubtree(
-                  key: entry.key,
+                  // The caller's key belongs to the entry alone.
+                  key: entry.key == null ? null : ValueKey(entry.key),
                   child: transition.builder(
                     context,
                     RemixMenuItemTransitionInfo(

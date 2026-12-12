@@ -237,6 +237,44 @@ void main() {
       expect(log, isEmpty);
     });
 
+    testWidgets('removing the hovered star restores the committed rating', (
+      tester,
+    ) async {
+      final log = <int?>[];
+      Widget rating(int max) => RemixRating(
+        label: 'Rate this',
+        value: 2,
+        max: max,
+        onChanged: log.add,
+        style: _probe,
+      );
+      await tester.pumpRemixApp(rating(5));
+      final mouse = await _mouse(tester);
+      await mouse.addPointer(location: tester.getCenter(_star(5)));
+      await tester.pumpAndSettle();
+      expect(find.text('Excellent'), findsOneWidget);
+
+      await tester.pumpRemixApp(rating(3));
+      expect(find.text('2 out of 3'), findsOneWidget);
+      expect(_filled(tester), [true, true, false]);
+      expect(_radios(tester), hasLength(3));
+      expect(
+        tester
+            .getSemantics(find.bySemanticsLabel('2 of 3 stars'))
+            .getSemanticsData()
+            .flagsCollection
+            .isChecked,
+        CheckedState.isTrue,
+      );
+      expect(log, isEmpty);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(log, [3]);
+    });
+
     testWidgets('a declined change leaves the stars on the owned value', (
       tester,
     ) async {

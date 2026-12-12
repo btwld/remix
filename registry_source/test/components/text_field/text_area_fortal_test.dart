@@ -120,23 +120,25 @@ void main() {
       });
     }
 
-    testWidgets('$name soft shows no frame at rest and the strong one under '
-        'high contrast', (tester) async {
+    testWidgets('$name soft keeps a visible frame in both contrast modes', (
+      tester,
+    ) async {
       final rest = await _resolve(tester, (_) => _style(style, soft: true));
+      expect(rest.fill, rest.token(FortalTokens.gray3));
+      expect(rest.frame, rest.token(FortalTokens.controlBorder));
+
       final focused = await _resolve(
         tester,
         (_) => _style(style, soft: true),
         states: {WidgetState.focused},
       );
+      expect(focused.frame, focused.token(FortalTokens.gray12));
+
       final contrast = await _resolve(
         tester,
         (_) => _style(style, soft: true),
         highContrast: true,
       );
-
-      expect(rest.fill, rest.token(FortalTokens.gray3));
-      expect(rest.frame!.a, 0);
-      expect(focused.frame, focused.token(FortalTokens.gray12));
       expect(contrast.frame, contrast.token(FortalTokens.controlBorder));
     });
 
