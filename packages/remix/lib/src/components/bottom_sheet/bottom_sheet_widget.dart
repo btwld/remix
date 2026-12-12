@@ -10,7 +10,8 @@ part of 'bottom_sheet.dart';
 /// The sheet rises from below the edge by its own height on [curve] over
 /// [transitionDuration], and leaves on [reverseCurve] (the flipped [curve]
 /// when null) over [reverseTransitionDuration] (the entrance duration when
-/// null). [transitionBuilder] wraps the whole page around that, for a scrim
+/// null). Closing during entry retraces the entrance curve to avoid a jump.
+/// [transitionBuilder] wraps the whole page around that, for a scrim
 /// or other effects. Motion is skipped while the user asks to reduce it.
 ///
 /// ## Example
@@ -54,6 +55,7 @@ Future<T?> showRemixBottomSheet<T>({
     transitionBuilder: transitionBuilder ?? _pageAsIs,
     requestFocus: requestFocus,
     builder: (context) => _BottomSheetPlacement(
+      animation: ModalRoute.of(context)?.animation ?? kAlwaysCompleteAnimation,
       curve: curve,
       reverseCurve: reverseCurve ?? FlippedCurve(curve),
       child: Builder(builder: builder),
@@ -72,47 +74,58 @@ Widget _pageAsIs(
 
 /// Anchors the sheet to the bottom edge, above the keyboard, and slides it
 /// by its own height with the route's animation.
-class _BottomSheetPlacement extends StatelessWidget {
+class _BottomSheetPlacement extends StatefulWidget {
   const _BottomSheetPlacement({
+    required this.animation,
     required this.curve,
     required this.reverseCurve,
     required this.child,
   });
 
-  /// Extra travel past the sheet's height, so a floating shadow leaves the
-  /// screen with the sheet.
-  static const _closedGap = 40.0;
-
+  final Animation<double> animation;
   final Curve curve;
   final Curve reverseCurve;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final animation = ModalRoute.of(context)?.animation;
-    Widget sheet = child;
-    if (animation != null) {
-      sheet = AnimatedBuilder(
-        animation: animation,
-        child: child,
-        builder: (context, child) {
-          final t = animation.value;
-          final hidden =
-              1 -
-              (animation.status == .reverse
-                  ? reverseCurve.transform(t)
-                  : curve.transform(t));
+  State<_BottomSheetPlacement> createState() => _BottomSheetPlacementState();
+}
 
-          return FractionalTranslation(
-            translation: Offset(0, hidden),
-            child: Transform.translate(
-              offset: Offset(0, _closedGap * hidden),
-              child: child,
-            ),
-          );
-        },
-      );
-    }
+class _BottomSheetPlacementState extends State<_BottomSheetPlacement> {
+  /// Extra travel past the sheet's height, so a floating shadow leaves the
+  /// screen with the sheet.
+  static const _closedGap = 40.0;
+
+  // CurvedAnimation keeps the current curve when a route reverses mid-flight.
+  late final _progress = CurvedAnimation(
+    parent: widget.animation,
+    curve: widget.curve,
+    reverseCurve: widget.reverseCurve,
+  );
+
+  @override
+  void dispose() {
+    _progress.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sheet = AnimatedBuilder(
+      animation: _progress,
+      child: widget.child,
+      builder: (context, child) {
+        final hidden = 1 - _progress.value;
+
+        return FractionalTranslation(
+          translation: Offset(0, hidden),
+          child: Transform.translate(
+            offset: Offset(0, _closedGap * hidden),
+            child: child,
+          ),
+        );
+      },
+    );
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -165,7 +178,8 @@ class RemixBottomSheet extends StatefulWidget {
          'A RemixBottomSheet with onClose needs a localized closeLabel.',
        );
 
-  /// The body, in a vertical scroll region below the header.
+  /// The body, in a vertical scroll region below the header. While the
+  /// keyboard is visible the header scrolls with it to leave room for input.
   final Widget? child;
 
   /// Sheet title text, also its accessible name unless [semanticLabel] is set.
@@ -327,14 +341,23 @@ class _RemixBottomSheetState extends State<RemixBottomSheet> {
           final bounded = constraints.hasBoundedHeight;
           final head = _head(spec);
           final child = widget.child;
-          final Widget? body = child == null
-              ? null
-              : NotificationListener<ScrollNotification>(
-                  onNotification: _onScroll,
-                  child: SingleChildScrollView(
-                    child: Box(styleSpec: spec.body, child: child),
-                  ),
-                );
+          // Keep the editor in the same scroll view as the keyboard opens.
+          // Move only the header so it cannot squeeze the viewport to zero.
+          final scrollHead =
+              child == null || MediaQuery.viewInsetsOf(context).bottom > 0;
+          final body = NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: .min,
+                crossAxisAlignment: .stretch,
+                children: [
+                  if (scrollHead && head != null) head,
+                  if (child != null) Box(styleSpec: spec.body, child: child),
+                ],
+              ),
+            ),
+          );
 
           Widget sheet = RemixBoxAdapter(
             styleSpec: spec.container,
@@ -343,8 +366,8 @@ class _RemixBottomSheetState extends State<RemixBottomSheet> {
               mainAxisSize: .min,
               crossAxisAlignment: .stretch,
               children: [
-                ?head,
-                if (body != null) bounded ? Flexible(child: body) : body,
+                if (!scrollHead && head != null) head,
+                bounded ? Flexible(child: body) : body,
                 SizedBox(height: MediaQuery.paddingOf(context).bottom),
               ],
             ),

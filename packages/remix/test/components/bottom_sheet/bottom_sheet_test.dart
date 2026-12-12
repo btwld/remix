@@ -178,6 +178,34 @@ void main() {
       expect(find.byKey(_panelKey), findsNothing);
     });
 
+    for (final curve in [Curves.linear, Curves.easeOutCubic]) {
+      testWidgets('closing halfway through $curve reverses in place', (
+        tester,
+      ) async {
+        final results = <Object?>[];
+        final opener = await _pumpOpener(
+          tester,
+          _sheet,
+          curve: curve,
+          onResult: results.add,
+        );
+        await tester.tap(find.byKey(_openerKey));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+        final top = _panel(tester).top;
+
+        Navigator.of(tester.element(find.byKey(_panelKey))).pop('closed');
+        await tester.pump();
+        expect(_panel(tester).top, closeTo(top, 1));
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(_panel(tester).top, greaterThan(top));
+        await tester.pumpAndSettle();
+        expect(find.byKey(_panelKey), findsNothing);
+        expect(results, ['closed']);
+        expect(opener.hasPrimaryFocus, isTrue);
+      });
+    }
+
     testWidgets('appears at rest, named, on its first reduced-motion frame', (
       tester,
     ) async {
