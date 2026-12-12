@@ -248,9 +248,12 @@ class _NakedNumberFieldState extends State<NakedNumberField>
     if (base == null) {
       return _clamp(widget.min.isFinite ? widget.min : 0);
     }
-    // Keep fractions from both the draft and the actual step while removing
-    // binary rounding noise from repeated additions.
-    final digits = math.max(_decimals(base), _decimals(delta));
+    // Multiplying by ten for a default page step can add binary noise.
+    // Use the configured precision while preserving a finer draft.
+    final stepDigits = widget.largeStep == null
+        ? _fractionDigits
+        : _decimals(delta);
+    final digits = math.max(_decimals(base), stepDigits);
     final rounded = (base + delta).toStringAsFixed(math.min(digits, 15));
     return _clamp(double.parse(rounded));
   }

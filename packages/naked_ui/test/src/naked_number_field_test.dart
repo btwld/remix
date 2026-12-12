@@ -327,6 +327,22 @@ void main() {
       expect(_text(tester), '0.3');
     });
 
+    testWidgets('default page steps use the configured step precision', (
+      tester,
+    ) async {
+      final harness = _Harness()..value = 0;
+      await _pump(tester, harness, step: 0.57);
+      await _focusEditor(tester);
+
+      await _press(tester, LogicalKeyboardKey.pageUp);
+      expect((harness.proposals.single, _text(tester)), (5.7, '5.70'));
+
+      await tester.enterText(_editor, '5.712');
+      await _press(tester, LogicalKeyboardKey.pageDown);
+      expect(harness.proposals, [5.7, 0.012]);
+      expect(_text(tester), '0.012');
+    });
+
     testWidgets('page and arrow steps preserve fractional values', (
       tester,
     ) async {
