@@ -33,6 +33,31 @@ Widget calendar({bool range = false, bool enabled = true}) => range
       );
 
 void main() {
+  testWidgets('a date picker can override the default selector panel cap', (
+    t,
+  ) async {
+    await t.pumpRemixApp(
+      FortalDatePicker(
+        value: null,
+        firstDate: DateTime(2025),
+        lastDate: DateTime(2028),
+        currentDate: DateTime(2026, 11, 6),
+        onChanged: (_) {},
+        selectorStyle: SelectStyler().content(
+          SelectContentStyler().maxHeight(200),
+        ),
+      ),
+    );
+    await t.tap(find.byType(RemixButton));
+    await t.pumpAndSettle();
+    await t.tap(find.bySemanticsLabel('Choose month'));
+    await t.pumpAndSettle();
+    expect(
+      t.getSize(find.byType(StyleSpecProvider<SelectContentSpec>)).height,
+      200,
+    );
+  });
+
   _pickerTests();
   for (final dark in [false, true]) {
     for (final range in [false, true]) {
@@ -182,7 +207,10 @@ void main() {
               )
               .spec
               .spec;
-          expect(spec.container.spec.constraints?.maxHeight, equals(262));
+          expect(
+            spec.container.spec.constraints?.maxHeight,
+            equals(range ? 262 : 242),
+          );
           expect(
             find.byWidgetPredicate(
               (w) => w is RawScrollbar && w.thumbVisibility == true,

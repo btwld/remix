@@ -5,8 +5,6 @@ import 'package:flutter/painting.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:registry_source/fortal.dart';
-import 'package:registry_source/src/fortal/theme/computed.dart'
-    show FortalThemeColors;
 import 'package:registry_source/src/fortal/theme/theme_data.dart'
     show buildFortalScopeTokens;
 import 'package:remix/remix.dart';
@@ -15,10 +13,8 @@ import 'package:remix_ui_fonts/remix_ui_fonts.dart';
 import '../helpers/contrast.dart';
 import 'foundation_values.dart';
 
-/// Fortal's foundation values: every colour token resolves to its foundation
-/// literal under every accent in both appearances, and the theme's high
-/// contrast switch moves the low-contrast boundaries to values that meet the
-/// contrast gates.
+/// Raw foundation colours stay exact. Essential control roles meet the
+/// contrast floor in both modes. High contrast also strengthens text.
 void main() {
   const grayTokens = [
     FortalTokens.gray1,
@@ -77,13 +73,7 @@ void main() {
     'accentSolid': FortalTokens.accentSolid,
     'accentSolidHover': FortalTokens.accentSolidHover,
     'accentContrast': FortalTokens.accentContrast,
-    'accentIndicator': FortalTokens.accentIndicator,
-    'accentTrack': FortalTokens.accentTrack,
-    'accentMarkHover': FortalTokens.accentMarkHover,
-    'accentIndicatorContrast': FortalTokens.accentIndicatorContrast,
     'accentContent': FortalTokens.accentContent,
-    'accentThumbRing': FortalTokens.accentThumbRing,
-    'focus8': FortalTokens.focus8,
     'accentRange': FortalTokens.accentRange,
     'accentThumb': FortalTokens.accentThumb,
     'accentSwatchContrast': FortalTokens.accentSwatchContrast,
@@ -94,7 +84,6 @@ void main() {
     'colorPanelSolid': FortalTokens.colorPanelSolid,
     'colorPanelTranslucent': FortalTokens.colorPanelTranslucent,
     'colorOverlay': FortalTokens.colorOverlay,
-    'controlBorder': FortalTokens.controlBorder,
     'error3': FortalTokens.error3,
     'error7': FortalTokens.error7,
     'error8': FortalTokens.error8,
@@ -102,8 +91,6 @@ void main() {
     'error11': FortalTokens.error11,
     'error12': FortalTokens.error12,
     'errorA7': FortalTokens.errorA7,
-    'controlTrack': FortalTokens.controlTrack,
-    'controlTrackHover': FortalTokens.controlTrackHover,
     'controlThumb': FortalTokens.controlThumb,
     'success': FortalTokens.success,
     'warning': FortalTokens.warning,
@@ -133,6 +120,7 @@ void main() {
           ? FortalThemeData.dark(accent: accent)
           : FortalThemeData.light(accent: accent);
       final tokens = buildFortalScopeTokens(theme);
+      final colors = resolveFortalTokens(theme);
 
       test('$name/$mode: the shared neutral scale', () {
         final expected = foundationScales['gray']![mode]!;
@@ -161,8 +149,17 @@ void main() {
         for (final MapEntry(key: role, value: token) in roleTokens.entries) {
           expect(argb(tokens, token), expected[role]!, reason: role);
         }
-        // focusA8 and accentContentAlpha carry the same value as their
-        // opaque roles; the gray roles are the neutral accent's.
+        // The alpha focus role keeps its original colour even if the
+        // visible ring needs more contrast.
+        expect(tokens[FortalTokens.focus8], colors.focus8);
+        expect(tokens[FortalTokens.accentIndicator], colors.accent.indicator);
+        expect(tokens[FortalTokens.accentTrack], colors.accent.track);
+        expect(tokens[FortalTokens.accentMarkHover], colors.accent.markHover);
+        expect(
+          tokens[FortalTokens.accentIndicatorContrast],
+          colors.accentIndicatorContrast,
+        );
+        expect(tokens[FortalTokens.accentThumbRing], colors.accentThumbRing);
         expect(argb(tokens, FortalTokens.focusA8), expected['focus8']);
         expect(
           argb(tokens, FortalTokens.accentContentAlpha),
@@ -180,6 +177,21 @@ void main() {
             in functionalTokens.entries) {
           expect(argb(tokens, token), expected[role]!, reason: role);
         }
+        expect(colors.gray.scale.step(8).toARGB32(), expected['controlBorder']);
+        expect(
+          colors.functional.controlTrack.toARGB32(),
+          expected['controlTrack'],
+        );
+        expect(
+          colors.functional.controlTrackHover.toARGB32(),
+          expected['controlTrackHover'],
+        );
+        expect(tokens[FortalTokens.controlBorder], colors.controlBorder);
+        expect(tokens[FortalTokens.controlTrack], colors.controlTrack);
+        expect(
+          tokens[FortalTokens.controlTrackHover],
+          colors.gray.scale.step(10),
+        );
         final neutral = foundationAccentRoles[mode]!['orla']!;
         expect(
           argb(tokens, FortalTokens.grayIndicator),
@@ -198,7 +210,7 @@ void main() {
     }
   }
 
-  group('high contrast', () {
+  group('contrast', () {
     for (final accent in FortalAccentColor.values) {
       for (final dark in [false, true]) {
         final name = '${accent.name}/${dark ? 'dark' : 'light'}';
@@ -290,18 +302,53 @@ void main() {
           expect(panel, plain.colorPanelSolid);
         });
 
-        test('$name: the switch changes the failing boundaries only', () {
-          // The default look keeps the foundation's quiet border and track.
+        test('$name: default cues keep 3:1 and preserve passing colours', () {
+          final source =
+              foundationAccentRoles[dark ? 'dark' : 'light']![accent.name]!;
+          final surfaces = plain.markSurfaces;
+          final tint = plain.accent.scale.step(10).withValues(alpha: .1);
+          final soft = [
+            for (final surface in surfaces) Color.alphaBlend(tint, surface),
+          ];
+          for (final surface in surfaces) {
+            for (final cue in [
+              plain.controlBorder,
+              plain.controlTrack,
+              Color.alphaBlend(plain.focus8, surface),
+            ]) {
+              expect(contrastRatio(cue, surface), greaterThanOrEqualTo(3));
+            }
+          }
+          for (final (role, cue) in [
+            ('accentIndicator', plain.accent.indicator),
+            ('accentTrack', plain.accent.track),
+            ('accentMarkHover', plain.accent.markHover),
+          ]) {
+            for (final surface in [...surfaces, ...soft]) {
+              expect(
+                contrastRatio(cue, surface),
+                greaterThanOrEqualTo(3),
+                reason: '$role on $surface',
+              );
+            }
+            final original = Color(source[role]!);
+            if (soft.every((s) => contrastRatio(original, s) >= 3.05)) {
+              expect(cue, original, reason: role);
+            }
+          }
+          final ink = Color(source['accentIndicatorContrast']!);
+          if (contrastRatio(ink, plain.accent.indicator) >= 3) {
+            expect(plain.accentIndicatorContrast, ink);
+          }
           expect(
-            contrastRatio(plain.controlBorder, plain.colorBackground),
-            lessThan(3),
-          );
-          expect(
-            contrastRatio(plain.controlTrack, plain.colorBackground),
-            lessThan(3),
+            contrastRatio(
+              plain.accentIndicatorContrast,
+              plain.accent.indicator,
+            ),
+            greaterThanOrEqualTo(3),
           );
           expect(fitted.controlBorder, isNot(plain.controlBorder));
-          expect(fitted.controlTrack, isNot(plain.controlTrack));
+          expect(fitted.controlTrack, plain.controlTrack);
           expect(fitted.accent.solid, plain.accent.solid);
           expect(fitted.accent.contrast, plain.accent.contrast);
           expect(fitted.accent.surface, plain.accent.surface);
@@ -329,8 +376,7 @@ void main() {
       final FortalThemeColors colors = resolveFortalTokens(
         FortalThemeData.light(accentPalette: stripped),
       );
-      // Amber's light indicator fails 3:1 on white, so the fitted ink and
-      // ring take over where the pinned roles would have kept the look.
+      // A custom palette keeps its own indicator, with fitted ink and ring.
       expect(colors.accentThumbRing, isNot(const Color(0x00000000)));
       expect(
         contrastRatio(colors.accentIndicatorContrast, colors.accent.indicator),

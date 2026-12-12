@@ -44,8 +44,8 @@ class {{typePrefix}}Color {
   /// Label colour on [solid] and [solidHover].
   final Color contrast;
 
-  /// Ink of checks and radio dots on [indicator] and [markHover]. A palette
-  /// with [roles] uses it as given; otherwise it is used where it keeps 3:1.
+  /// Preferred check and radio-dot ink. Used where it keeps 3:1 on the
+  /// resolved [indicator].
   final Color? markContrast;
 
   /// Roles pinned by the palette instead of derived from its scale.

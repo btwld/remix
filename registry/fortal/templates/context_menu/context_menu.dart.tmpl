@@ -222,13 +222,13 @@ Widget _rowMotion(
     child: entry,
     builder: (context, child) {
       final animation = info.animation;
-      if (animation.status == AnimationStatus.reverse || animation.value == 1) {
-        return child!;
-      }
       final elapsed = _openDuration * animation.value - delay;
-      final t = {{typePrefix}}Motion.easeEnter.transform(
-        elapsed.isNegative ? 0 : _progress(elapsed, _rowDuration),
-      );
+      // Keep the row mounted if the keyboard focused it during entry.
+      final t = animation.status == AnimationStatus.reverse
+          ? 1.0
+          : {{typePrefix}}Motion.easeEnter.transform(
+              elapsed.isNegative ? 0 : _progress(elapsed, _rowDuration),
+            );
       return Opacity(
         opacity: t,
         alwaysIncludeSemantics: true,

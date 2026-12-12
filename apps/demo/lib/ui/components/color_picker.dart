@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mix_annotations/mix_annotations.dart';
 import 'package:remix/remix.dart';
@@ -446,6 +449,8 @@ const _dash = 3.0;
 const _sampleSize = Size(36, 28);
 const _sampleRadius = 9.0;
 const _readoutGap = 10.0;
+// Between the readout's lines when large text wraps it.
+const _readoutLineGap = 6.0;
 const _gradeHeight = 22.0;
 const _gradePaddingX = 8.0;
 const _triggerHeight = 44.0;
@@ -625,6 +630,8 @@ class FortalColorPickerHeader extends StatelessWidget {
   final String label;
 
   /// Called when the Done button is pressed. Null shows no button.
+  ///
+  /// Inside a picker, [RemixColorPicker.commitInput] runs before [onDone].
   final VoidCallback? onDone;
 
   /// The Done button's accessible name.
@@ -648,11 +655,14 @@ class FortalColorPickerHeader extends StatelessWidget {
                 child: _Title(label: label, color: color),
               ),
             ),
-            if (onDone != null)
+            if (onDone case final onDone?)
               RemixIconButton(
                 icon: RemixIcons.check,
                 semanticLabel: doneLabel,
-                onPressed: onDone,
+                onPressed: () {
+                  RemixColorPicker.commitInput(context);
+                  onDone();
+                },
                 style: _partButtonStyle(),
               ),
           ],
@@ -671,6 +681,11 @@ class FortalColorPickerHeader extends StatelessWidget {
 /// pill: `success` for AAA and AA, `warning` for AA large, `error8` for
 /// Fails, each on a tint of itself. A color that is not opaque is measured
 /// as it shows over [background].
+///
+/// Large text grows the sample and the pill past those sizes rather than
+/// cutting their text. When the sample, ratio and grade no longer fit on one
+/// line, the sample, ratio and caption wrap, and the grade moves below them,
+/// to the line's end.
 ///
 /// [highContrast], or the theme's switch, moves the sample's edge to
 /// `gray10` and the grade's text to `gray12`.
@@ -698,8 +713,8 @@ class FortalColorPickerContrast extends StatelessWidget {
   /// Names a grade. Defaults to its English name.
   final String Function(FortalColorPickerGrade grade) gradeLabel;
 
-  /// The sentence given to assistive technology in place of the row's parts,
-  /// such as "Contrast 4.50 to 1, passes AA".
+  /// The sentence given to assistive technology in place of the row's parts.
+  /// Receives the unrounded ratio and the grade it earns.
   final String Function(double ratio, FortalColorPickerGrade grade)
   semanticLabel;
 
@@ -719,13 +734,27 @@ class FortalColorPickerContrast extends StatelessWidget {
 
   static String _gradeLabel(FortalColorPickerGrade grade) => grade.label;
 
+  static String _formatRatio(
+    double ratio,
+    FortalColorPickerGrade grade, {
+    bool spoken = false,
+  }) {
+    final rounded = (ratio * 100).round() / 100;
+    final text = rounded.toStringAsFixed(2);
+    if (FortalColorPickerGrade.of(rounded) == grade) return text;
+
+    // Rounding up to a cutoff must not imply a pass. All three cutoffs
+    // fit in one decimal place, leaving room for the less-than sign.
+    return spoken ? 'below $text' : '<${rounded.toStringAsFixed(1)}';
+  }
+
   static String _contrastSemanticLabel(
     double ratio,
     FortalColorPickerGrade grade,
   ) {
     final verdict = grade == .fails ? 'fails' : 'passes ${grade.label}';
 
-    return 'Contrast ${ratio.toStringAsFixed(2)} to 1, $verdict';
+    return 'Contrast ${_formatRatio(ratio, grade, spoken: true)} to 1, $verdict';
   }
 
   @override
@@ -744,6 +773,69 @@ class FortalColorPickerContrast extends StatelessWidget {
     final body = FortalTokens.text2
         .resolve(context)
         .copyWith(fontWeight: _medium);
+    final sampleStyle = body.copyWith(color: color);
+    final ratioText = '${_formatRatio(ratio, grade)}:1';
+    final ratioStyle = body.copyWith(
+      color: ink,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final label = gradeLabel(grade);
+    final gradeStyle = small.copyWith(
+      fontWeight: _medium,
+      color: contrast ? ink : tone,
+    );
+
+    final sample = Container(
+      // At least 36 by 28, growing with large text.
+      constraints: BoxConstraints(
+        minWidth: _sampleSize.width,
+        minHeight: _sampleSize.height,
+      ),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(_sampleRadius),
+        border: Border.all(
+          color: (contrast ? FortalTokens.gray10 : FortalTokens.gray7).resolve(
+            context,
+          ),
+        ),
+      ),
+      child: Align(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Text('Aa', style: sampleStyle),
+      ),
+    );
+    final ratioLabel = Text(
+      ratioText,
+      style: ratioStyle,
+      textDirection: TextDirection.ltr,
+    );
+    final captionLabel = Text(
+      caption,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: small.copyWith(color: FortalTokens.gray11.resolve(context)),
+    );
+    final pill = RemixReducedMotionBuilder(
+      builder: (context, reduceMotion) => AnimatedContainer(
+        duration: reduceMotion ? Duration.zero : FortalMotion.standard,
+        curve: FortalMotion.easeStandard,
+        // At least 22 tall, growing with large text.
+        constraints: const BoxConstraints(minHeight: _gradeHeight),
+        padding: const EdgeInsets.symmetric(horizontal: _gradePaddingX),
+        decoration: ShapeDecoration(
+          color: tone.withValues(alpha: tint),
+          shape: const StadiumBorder(),
+        ),
+        child: Align(
+          widthFactor: 1,
+          heightFactor: 1,
+          // Wraps only when a long grade name is wider than the readout.
+          child: Text(label, style: gradeStyle),
+        ),
+      ),
+    );
 
     return Semantics(
       container: true,
@@ -755,72 +847,141 @@ class FortalColorPickerContrast extends StatelessWidget {
             top: _swatchesGap,
             right: _inset,
           ),
-          child: Row(
+          child: _ContrastLayout(
             children: [
-              Container(
-                width: _sampleSize.width,
-                height: _sampleSize.height,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: background,
-                  borderRadius: BorderRadius.circular(_sampleRadius),
-                  border: Border.all(
-                    color: (contrast ? FortalTokens.gray10 : FortalTokens.gray7)
-                        .resolve(context),
-                  ),
-                ),
-                child: Text('Aa', style: body.copyWith(color: color)),
-              ),
-              const SizedBox(width: _readoutGap),
-              Text(
-                '${ratio.toStringAsFixed(2)}:1',
-                style: body.copyWith(
-                  color: ink,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-              const SizedBox(width: _readoutGap),
-              Expanded(
-                child: Text(
-                  caption,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: small.copyWith(
-                    color: FortalTokens.gray11.resolve(context),
-                  ),
-                ),
-              ),
-              const SizedBox(width: _readoutGap),
-              RemixReducedMotionBuilder(
-                builder: (context, reduceMotion) => AnimatedContainer(
-                  duration: reduceMotion
-                      ? Duration.zero
-                      : FortalMotion.standard,
-                  curve: FortalMotion.easeStandard,
-                  height: _gradeHeight,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: _gradePaddingX,
-                  ),
-                  alignment: Alignment.center,
-                  decoration: ShapeDecoration(
-                    color: tone.withValues(alpha: tint),
-                    shape: const StadiumBorder(),
-                  ),
-                  child: Text(
-                    gradeLabel(grade),
-                    maxLines: 1,
-                    style: small.copyWith(
-                      fontWeight: _medium,
-                      color: contrast ? ink : tone,
-                    ),
-                  ),
-                ),
+              sample,
+              ratioLabel,
+              captionLabel,
+              // In a Wrap this takes its own line and puts the pill at its end.
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                heightFactor: 1,
+                child: pill,
               ),
             ],
           ),
         ),
       ),
     );
+  }
+}
+
+class _ContrastLayout extends MultiChildRenderObjectWidget {
+  const _ContrastLayout({required super.children});
+
+  @override
+  _RenderContrastLayout createRenderObject(BuildContext context) =>
+      _RenderContrastLayout(Directionality.of(context));
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderContrastLayout renderObject,
+  ) => renderObject.textDirection = Directionality.of(context);
+}
+
+/// A single line with a flexible caption while the sample, ratio and pill fit.
+/// Otherwise use Flutter's normal wrap layout on these same children.
+class _RenderContrastLayout extends RenderWrap {
+  _RenderContrastLayout(TextDirection direction)
+    : super(
+        textDirection: direction,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: _readoutGap,
+        runSpacing: _readoutLineGap,
+      );
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => getChildrenAsList().fold(
+    3 * spacing,
+    (width, child) => width + child.getMaxIntrinsicWidth(height),
+  );
+
+  Size? _inline(
+    BoxConstraints bounds,
+    ChildLayouter layoutChild, {
+    void Function(RenderBox child, BoxConstraints constraints, Offset offset)?
+    place,
+  }) {
+    final [sample, ratio, caption, pill] = getChildrenAsList();
+    final natural = BoxConstraints(maxHeight: bounds.maxHeight);
+    final sampleSize = layoutChild(sample, natural);
+    final ratioSize = layoutChild(ratio, natural);
+    final pillSize = layoutChild(pill, natural);
+    final fixed =
+        sampleSize.width + ratioSize.width + pillSize.width + 3 * spacing;
+    if (fixed > bounds.maxWidth) return null;
+
+    final captionConstraints = bounds.hasBoundedWidth
+        ? natural.tighten(width: bounds.maxWidth - fixed)
+        : natural;
+    final captionSize = layoutChild(caption, captionConstraints);
+    final size = bounds.constrain(
+      Size(
+        fixed + captionSize.width,
+        math.max(
+          math.max(sampleSize.height, ratioSize.height),
+          math.max(captionSize.height, pillSize.height),
+        ),
+      ),
+    );
+    if (place != null) {
+      var start = 0.0;
+      for (final (child, extent, constraints) in [
+        (sample, sampleSize, natural),
+        (ratio, ratioSize, natural),
+        (caption, captionSize, captionConstraints),
+        (pill, pillSize, natural),
+      ]) {
+        final x = textDirection == TextDirection.rtl
+            ? size.width - start - extent.width
+            : start;
+        place(child, constraints, Offset(x, (size.height - extent.height) / 2));
+        start += extent.width + spacing;
+      }
+    }
+    return size;
+  }
+
+  @override
+  void performLayout() {
+    final inline = _inline(
+      constraints,
+      ChildLayoutHelper.layoutChild,
+      place: (child, _, offset) =>
+          (child.parentData! as WrapParentData).offset = offset,
+    );
+    if (inline == null) {
+      super.performLayout();
+    } else {
+      size = inline;
+    }
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _inline(constraints, ChildLayoutHelper.dryLayoutChild) ??
+      super.computeDryLayout(constraints);
+
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) {
+    double? highest;
+    final inline = _inline(
+      constraints,
+      ChildLayoutHelper.dryLayoutChild,
+      place: (child, childConstraints, offset) {
+        final distance = child.getDryBaseline(childConstraints, baseline);
+        if (distance != null) {
+          highest = math.min(highest ?? double.infinity, offset.dy + distance);
+        }
+      },
+    );
+    return inline == null
+        ? super.computeDryBaseline(constraints, baseline)
+        : highest;
   }
 }
 
@@ -831,7 +992,7 @@ class FortalColorPickerContrast extends StatelessWidget {
 /// [onPressed] only reports the request. Under the pointer the plus turns
 /// `gray12`; the button shrinks to 0.96 while held. [highContrast], or the
 /// theme's switch, moves the dashed edge to `gray10`.
-class FortalColorPickerAddSwatch extends StatelessWidget {
+class FortalColorPickerAddSwatch extends StatefulWidget {
   /// Creates the add button.
   const FortalColorPickerAddSwatch({
     super.key,
@@ -841,6 +1002,10 @@ class FortalColorPickerAddSwatch extends StatelessWidget {
   });
 
   /// Called when the button is pressed. Null disables it.
+  ///
+  /// Inside a picker, [RemixColorPicker.commitInput] runs first. If a color
+  /// change is pending, the button calls the callback from the rebuilt
+  /// swatch row so it captures the color the owner accepted.
   final VoidCallback? onPressed;
 
   /// The button's accessible name, such as "Save #2F6BFF".
@@ -850,18 +1015,32 @@ class FortalColorPickerAddSwatch extends StatelessWidget {
   final bool highContrast;
 
   @override
+  State<FortalColorPickerAddSwatch> createState() =>
+      _FortalColorPickerAddSwatchState();
+}
+
+class _FortalColorPickerAddSwatchState
+    extends State<FortalColorPickerAddSwatch> {
+  void _save() {
+    RemixColorPicker.commitInput(
+      context,
+      onCommitted: () => widget.onPressed?.call(),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     return CustomPaint(
       foregroundPainter: _DashedRingPainter(
-        (_contrastMode(context, highContrast)
+        (_contrastMode(context, widget.highContrast)
                 ? FortalTokens.gray10
                 : FortalTokens.gray8)
             .resolve(context),
       ),
       child: RemixIconButton(
         icon: RemixIcons.plus,
-        semanticLabel: semanticLabel,
-        onPressed: onPressed,
+        semanticLabel: widget.semanticLabel,
+        onPressed: widget.onPressed == null ? null : _save,
         style: _partButtonStyle()
             .size(_swatchSize, _swatchSize)
             .borderRadius(.circular(_swatchSize / 2))
@@ -1057,7 +1236,7 @@ class _FortalColorPickerPopoverState extends State<FortalColorPickerPopover> {
           details: contrastBackground == null
               ? null
               : (context, value) => FortalColorPickerContrast(
-                  color: color,
+                  color: value.toColor(),
                   background: contrastBackground,
                   highContrast: highContrast,
                 ),

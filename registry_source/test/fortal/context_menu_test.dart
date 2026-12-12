@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:registry_source/fortal.dart';
 import 'package:remix/remix.dart';
@@ -91,6 +92,78 @@ double _opacityAbove(WidgetTester tester, Finder finder) => tester
     .fold(1.0, (value, widget) => value * widget.opacity);
 
 void main() {
+  for (final early in [true, false]) {
+    final when = early ? 'during' : 'after';
+    testWidgets('a row focused $when opening stays focused until Enter', (
+      tester,
+    ) async {
+      final target = FocusNode();
+      addTearDown(target.dispose);
+      final selected = <String>[];
+      await tester.pumpRemixApp(
+        FortalContextMenu<String>(
+          focusNode: target,
+          onSelected: selected.add,
+          items: const [
+            RemixMenuItem(value: 'copy', label: 'Copy'),
+            RemixMenuItem(value: 'paste', label: 'Paste'),
+          ],
+          child: const Text('File'),
+        ),
+      );
+      target.requestFocus();
+      await tester.pumpAndSettle();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+      await tester.sendKeyEvent(LogicalKeyboardKey.f10);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 65));
+      if (!early) await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      final copy = Focus.of(tester.element(find.text('Copy')));
+      expect(copy.hasPrimaryFocus, isTrue);
+      await tester.pumpAndSettle();
+      expect(Focus.of(tester.element(find.text('Copy'))), same(copy));
+      expect(copy.hasPrimaryFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(selected, ['copy']);
+      expect(find.text('Copy'), findsNothing);
+      expect(target.hasPrimaryFocus, isTrue);
+    });
+  }
+
+  testWidgets('Escape cancels a right click menu inside a tooltip', (
+    tester,
+  ) async {
+    final target = FocusNode();
+    addTearDown(target.dispose);
+    final events = <String>[];
+    await tester.pumpRemixApp(
+      FortalTooltip(
+        tooltipChild: const Text('More actions'),
+        child: FortalContextMenu<String>(
+          focusNode: target,
+          onSelected: events.add,
+          onCanceled: () => events.add('cancel'),
+          items: const [RemixMenuItem(value: 'copy', label: 'Copy')],
+          child: const Text('File'),
+        ),
+      ),
+    );
+    await _rightClickAt(tester, tester.getCenter(find.text('File')));
+    await tester.pumpAndSettle();
+    expect(find.text('Copy'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Copy'), findsNothing);
+    expect(events, ['cancel']);
+    expect(target.hasPrimaryFocus, isTrue);
+  });
+
   for (final (mode, panel, border, text, icon, highlight, danger, dangerFill)
       in const [
         (

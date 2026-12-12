@@ -28,7 +28,12 @@ void main() {
       Widget bar(double value, {bool highContrast = false}) => Builder(
         builder: (context) {
           success = FortalTokens.success.resolve(context);
-          accent = FortalTokens.accent9.resolve(context);
+          // Mar's raw step 9 needs the stronger step only in light mode.
+          accent =
+              (FortalTheme.of(context).isDark
+                      ? FortalTokens.accent9
+                      : FortalTokens.accent10)
+                  .resolve(context);
           track = FortalTokens.gray3.resolve(context);
           return FortalProgress(value: value, highContrast: highContrast);
         },
@@ -48,6 +53,34 @@ void main() {
     });
   }
 
+  testWidgets('partial fills stand out from the remaining track', (
+    tester,
+  ) async {
+    for (final accent in FortalAccentColor.values) {
+      for (final mode in [FortalThemeMode.light, FortalThemeMode.dark]) {
+        await resolveInFortalTheme(
+          tester,
+          (context) {
+            for (final variant in FortalProgressVariant.values) {
+              final spec = fortalProgressStyle(
+                variant: variant,
+              ).build(context).spec;
+              final fill = spec.indicator.spec.decoration! as BoxDecoration;
+              final track = spec.track.spec.decoration! as BoxDecoration;
+              expect(
+                contrastRatio(fill.color!, track.color!),
+                greaterThanOrEqualTo(3),
+                reason: '$accent/$mode/$variant',
+              );
+            }
+          },
+          accent: accent,
+          mode: mode,
+        );
+      }
+    }
+  });
+
   testWidgets('a caller fill outlasts completion', (tester) async {
     const fill = Color(0xff123456);
     await tester.pumpRemixApp(
@@ -60,7 +93,7 @@ void main() {
   testWidgets('the recipe alone keeps the accent fill', (tester) async {
     late Color accent;
     final spec = await resolveInFortalTheme(tester, (context) {
-      accent = FortalTokens.accent9.resolve(context);
+      accent = FortalTokens.accent10.resolve(context);
       return fortalProgressStyle().build(context).spec;
     });
 

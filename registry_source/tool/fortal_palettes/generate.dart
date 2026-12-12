@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'palette_generator.dart';
 
-/// Run from anywhere. With no options, regenerates the seven built-in accents
+/// Run from anywhere. With no options, regenerates the eight built-in accents
 /// and the dedicated error palette.
 /// Custom: --name brand --seed '#8038CC' --output lib/ui/theme/brand_colors.dart
 void main(List<String> arguments) {

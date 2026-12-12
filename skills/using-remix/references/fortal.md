@@ -137,28 +137,25 @@ is no `gray:` configuration or gray selector. An accent recolours selection
 controls, accent text, soft tints, the focus outline and chart series, never
 the page, panels, borders, body text or the solid button. Custom
 `accentPalette:` source remains supported and has its content, focus, mark
-ink and thumb ring fitted. `FortalTheme(highContrast: true)` moves the quiet
-control border, off track and thumb outline to values that meet 3:1.
+ink and thumb ring fitted. Built-in control cues meet 3:1 in both contrast
+modes. `FortalTheme(highContrast: true)` also strengthens borders and text.
 
 The twelve flat-control families expose no `classic` constructor. Kbd defaults
 to `soft`; segmented control has only `surface`. Toast's independent `classic`
 variant remains a floating notification surface. Resting cards and controls have no
 elevation, surface fields use gray2 with the `controlBorder` frame (select
 triggers keep gray7). Most focus rings use the `focus8` role, the accent's
-strong tone at 72 percent, at 2px with a 2px gap; sliders use contiguous
+strong tone fitted to 3:1, at 2px with a 2px gap. Sliders use contiguous
 accent11 rings. Labelled fills
 (solid buttons, badges, avatars, menu highlights) read `accentSolid` and
-`accentSolidHover` with `accentContrast`. `accentIndicator`/`accentTrack` are the mark
-fill of selected controls and progress, and checks read
-`accentIndicatorContrast`; pair a custom fill with the matching role. Labelled
-solids are ink under every accent, with the page colour as their label. `accentMarkHover` pairs
-selected marks/tracks with their hover or pressed fill; mark ink follows both. Normal selected surface-switch thumbs and enabled slider thumbs are
-white with an `accentThumbRing` outline, transparent unless the theme sets
-`highContrast` (slider edges use gray3 in dark); off switch thumbs are white
-with a `controlBorder` ring. Progress tracks are edged in
-`controlBorder`. Selected soft thumbs keep accentContent (accent12 at
-high contrast), selected high-contrast surface thumbs keep accent1, and
-disabled thumbs keep gray2 with a gray6 border.
+`accentSolidHover` with `accentContrast`. Selected controls use `accentIndicator`
+or `accentTrack`, and checks read `accentIndicatorContrast`. Labelled solids
+use ink under every accent, with the page colour as their label.
+`accentMarkHover` supplies the hover or pressed fill. Switch and slider
+thumbs use `accentThumbRing` where their fill needs an outline. A
+soft switch shows an accent thumb on a 10% tint. Progress tracks use
+`controlBorder` at rest. Their fill uses accent step 9 (8 for soft), or step
+10 when it needs more contrast against the unfilled track.
 The type ramp is 12/13/15/17/20/22/28/34/40, body text in Inter and
 `text7` to `text9` in Geist; `textField` is the 14px typed-text style.
 
