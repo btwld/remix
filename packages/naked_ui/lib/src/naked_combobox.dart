@@ -311,8 +311,10 @@ class NakedComboboxOption<T extends Object>
   Widget build(BuildContext context) {
     final scope = _NakedComboboxScope.of<T>(context);
     final index = scope.options.indexOf(value);
-    final isHighlighted =
-        index >= 0 && AutocompleteHighlightedOption.of(context) == index;
+    final highlight = context
+        .dependOnInheritedWidgetOfExactType<AutocompleteHighlightedOption>()
+        ?.notifier;
+    final isHighlighted = index >= 0 && highlight?.value == index;
     final isSelected = scope.value == value;
     final effectiveEnabled =
         enabled && scope.enabled && !scope.disabledOptions.contains(value);
@@ -325,6 +327,11 @@ class NakedComboboxOption<T extends Object>
 
     return buildButton(
       onPressed: effectiveEnabled ? () => scope.onSelected(value) : null,
+      // The editor owns keyboard focus. Move the highlight that Enter uses
+      // without focusing the row, which would close the options panel.
+      onSemanticFocus: effectiveEnabled && index >= 0 && highlight != null
+          ? () => highlight.value = index
+          : null,
       effectiveEnabled: effectiveEnabled,
       isSelected: isSelected,
       mapStates: (states) {
@@ -397,7 +404,8 @@ class _OverlayLifecycleState extends State<_OverlayLifecycle> {
 ///
 /// Limitations inherited from [RawAutocomplete]:
 /// - There is no controlled `open` flag.
-/// - Highlight cannot be set programmatically or by hover.
+/// - Keyboard navigation and accessibility focus move the highlight.
+///   Hover does not change it.
 /// - The options view is pinned to the field width and opens [optionsViewOpenDirection]
 ///   (`down`, `up`, or `mostSpace`). [OverlayPositionConfig] does not apply.
 /// - On Flutter 3.41, a selection-only caret change after picking an option

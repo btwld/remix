@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remix/remix.dart';
-import 'combobox_test_host.dart';
+import 'combobox_fixture.dart';
 
 Future<({ByteData bytes, int width})> capture(
   WidgetTester tester,
@@ -29,7 +29,7 @@ int pixel(({ByteData bytes, int width}) pixels, Offset point) {
 }
 
 void main() {
-  testWidgets('panel paints every closing frame with a single fade', (
+  testExit('panel paints every closing frame with a single fade', (
     tester,
   ) async {
     const duration = Duration(milliseconds: 200);

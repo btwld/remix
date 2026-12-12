@@ -1,8 +1,16 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remix/remix.dart';
 
 const suggestions = ['Apple', 'Apricot', 'Avocado'];
+
+// Web accessibility requires the panel to leave immediately so the editor
+// keeps DOM focus. Exercise retained exits with web semantics off, and test
+// accessible dismissal separately on both platforms.
+void testExit(String description, WidgetTesterCallback callback) {
+  testWidgets(description, callback, semanticsEnabled: !kIsWeb);
+}
 
 Widget comboboxHost(
   Widget child, {

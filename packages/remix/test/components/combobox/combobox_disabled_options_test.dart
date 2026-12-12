@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remix/remix.dart';
 
-import 'combobox_test_host.dart';
+import 'combobox_fixture.dart';
 
 void main() {
   const disabledColor = Color(0xFF999999);
