@@ -589,6 +589,16 @@ String? _progressExtents(_Image image, _Rects rects, double value) {
 
   final start = rects.child.left + 10;
   final end = rects.child.right - 10;
+  if (value == .5) {
+    // The same border surrounds empty and full bars. Sample inside the bar
+    // on either side of the midpoint, clear of the fill's rounded end.
+    final center = rects.child.center;
+    final fill = image.pixel(center.dx - 5, center.dy);
+    final track = image.pixel(center.dx + 5, center.dy);
+    if (fill == track) return 'no visible fill boundary on ${_hex(track)}';
+    final ratio = contrastRatio(fill, track);
+    if (ratio < 3) return 'fill ${_hex(fill)} on ${_hex(track)} = $ratio';
+  }
   return switch (value) {
     0.0 => extent('empty track', end) ?? extent('empty track', start),
     1.0 => extent('fill', start) ?? extent('fill', end),
