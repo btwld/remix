@@ -412,6 +412,28 @@ void main() {
       }
     });
 
+    testWidgets('clipping a rounded rail leaves the thumb overhang visible', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        controlled(
+          value: const HSVColor.fromAHSV(1, 0, 1, 1),
+          style: _style.track(
+            BoxStyler()
+                .height(12)
+                .borderRadius(.circular(6))
+                .clipBehavior(.antiAlias),
+          ),
+        ),
+      );
+      final center = tester.getCenter(thumbOf(bars.first));
+      // Eight pixels from center is outside the 12px rail, inside the 20px thumb.
+      expect(
+        await pixel(tester, center + const Offset(0, 8)),
+        const Color(0xFFFF0000),
+      );
+    });
+
     testWidgets('the thumb paints over the track foreground', (tester) async {
       await tester.pumpWidget(
         controlled(
@@ -1179,6 +1201,47 @@ void main() {
       }
     });
 
+    testWidgets('a full hex edit stays on one line at 200% text', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      tester.platformDispatcher.letterSpacingOverrideTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      addTearDown(
+        tester.platformDispatcher.clearLetterSpacingOverrideTestValue,
+      );
+      final requests = <HSVColor>[];
+      await tester.pumpWidget(
+        controlled(
+          requests: requests,
+          style: _style
+              .input(
+                BoxStyler()
+                    .height(36)
+                    .padding(.horizontal(10))
+                    .alignment(.centerLeft),
+              )
+              .inputText(TextStyler().fontSize(13)),
+        ),
+      );
+      const text = '#FF000080';
+      await tester.enterText(input, text);
+      await tester.pumpAndSettle();
+      final editor = tester.state<EditableTextState>(input).renderEditable;
+      Offset caret(int offset) => editor.localToGlobal(
+        editor.getLocalRectForCaret(TextPosition(offset: offset)).center,
+      );
+      expect(caret(0).dy, caret(text.length).dy);
+      expect(
+        caret(text.length).dx,
+        lessThanOrEqualTo(tester.getRect(area).right),
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(requests.single.toColor().toARGB32(), 0x80FF0000);
+      expect(tester.widget<EditableText>(input).controller.text, text);
+    });
+
     testWidgets('paste rejects an embedded newline before filtering it', (
       tester,
     ) async {
@@ -1186,6 +1249,11 @@ void main() {
       await tester.pumpWidget(controlled(requests: requests));
       await tester.showKeyboard(input);
       final editable = tester.state<EditableTextState>(input);
+      expect(
+        editable.widget.keyboardType,
+        kIsWeb ? TextInputType.multiline : TextInputType.text,
+      );
+      expect(editable.widget.textInputAction, TextInputAction.done);
       editable.selectAll(SelectionChangedCause.keyboard);
       final messenger = tester.binding.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {

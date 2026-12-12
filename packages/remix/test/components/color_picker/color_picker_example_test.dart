@@ -15,7 +15,6 @@ void main() {
   testWidgets('the $host example supports field and slider focus', (
     tester,
   ) async {
-    final handle = tester.ensureSemantics();
     await tester.pumpWidget(example.buildExample());
     await tester.pumpAndSettle();
     final area = find.byType(NakedAreaSlider);
@@ -23,10 +22,6 @@ void main() {
     expect(tester.widget<EditableText>(input).controller.text, '#2E69FF');
 
     expect(Overlay.maybeOf(tester.element(input)), isNotNull);
-    await tester.tap(input);
-    await tester.pump();
-    expect(tester.widget<EditableText>(input).focusNode.hasFocus, isTrue);
-
     await tester.tap(area);
     await tester.pumpAndSettle();
 
@@ -47,7 +42,9 @@ void main() {
           .toBoolOrNull(),
       isTrue,
     );
-    expect(tester.takeException(), isNull);
-    handle.dispose();
+
+    await tester.tap(input);
+    await tester.pump();
+    expect(tester.widget<EditableText>(input).focusNode.hasFocus, isTrue);
   });
 }

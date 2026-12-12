@@ -510,25 +510,29 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
             child: Center(
               child: StyleSpecBuilder(
                 styleSpec: spec.track,
-                // Resolve the rail once so padding, transforms and modifiers
-                // move the gradient, the input marker and the thumb together.
-                builder: (context, track) => Container(
-                  alignment: track.alignment,
-                  padding: track.padding,
-                  margin: track.margin,
-                  constraints: track.constraints,
-                  decoration: track.decoration,
-                  clipBehavior: track.clipBehavior ?? Clip.none,
-                  transform: track.transform,
-                  transformAlignment: track.transformAlignment,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      // Keep the thumb above the rail's foreground.
-                      Positioned.fill(
-                        child: Container(
+                // One transformed box measures the rail. Clip and paint its
+                // foreground below the thumb, which can overhang both edges.
+                builder: (context, track) {
+                  final padding = (track.padding ?? EdgeInsets.zero).add(
+                    track.decoration?.padding ?? EdgeInsets.zero,
+                  );
+                  return Container(
+                    margin: track.margin,
+                    constraints: track.constraints,
+                    transform: track.transform,
+                    transformAlignment: track.transformAlignment,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      fit: StackFit.expand,
+                      children: [
+                        Container(
+                          alignment: track.alignment,
+                          decoration: track.decoration,
                           foregroundDecoration: track.foregroundDecoration,
+                          padding: track.padding,
+                          clipBehavior: track.clipBehavior ?? Clip.none,
                           child: CustomPaint(
+                            size: Size.infinite,
                             painter: _TrackPainter(
                               track,
                               Directionality.of(context),
@@ -538,10 +542,10 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
                             ),
                           ),
                         ),
-                      ),
-                      Positioned.fill(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: inset),
+                        Padding(
+                          padding: padding.add(
+                            EdgeInsets.symmetric(horizontal: inset),
+                          ),
                           child: NakedSliderTrack(
                             child: _centeredOn(
                               Alignment(state.visualPercentageAt(0) * 2 - 1, 0),
@@ -549,10 +553,10 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
+                      ],
+                    ),
+                  );
+                },
               ),
             ),
           );
@@ -587,7 +591,11 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
               // EditableText removes newlines before custom formatters when
               // maxLines is 1. Let the formatter reject the original edit.
               maxLines: null,
-              keyboardType: TextInputType.text,
+              // On web a DOM input also strips newlines before Flutter sees
+              // the paste. A textarea preserves them and Done still submits.
+              keyboardType: kIsWeb
+                  ? TextInputType.multiline
+                  : TextInputType.text,
               autocorrect: false,
               enableSuggestions: false,
               textInputAction: TextInputAction.done,
@@ -623,7 +631,12 @@ class _RemixColorPickerState extends State<RemixColorPicker> {
                   styleSpec: spec.inputText,
                   builder: (context, text) => DefaultTextStyle.merge(
                     style: text.style,
-                    child: editableText,
+                    // Keep the edit on one line at large text scales while
+                    // allowing the caret to scroll horizontally into view.
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: IntrinsicWidth(child: editableText),
+                    ),
                   ),
                 ),
               ),
