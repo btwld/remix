@@ -118,10 +118,8 @@ abstract final class UiTokens {
     'ui.accent.indicator-contrast',
   );
 
-  /// Outline of a switch or slider thumb. Transparent by default, because
-  /// thumbs carry [shadowThumb]; under the theme's high contrast switch the
-  /// track colour where white stands out on the track, [controlBorder] where
-  /// the track is too light against the page, and a dark ink on bright tracks.
+  /// Outline of a switch or slider thumb. Transparent when both thumbs
+  /// already stand out. High contrast always supplies a visible outline.
   static const accentThumbRing = ColorToken('ui.accent.thumb-ring');
 
   /// The slider's filled range; differs from [accentTrack] for dark orla.
@@ -133,9 +131,8 @@ abstract final class UiTokens {
   /// Ink on a swatch filled with [accent9], such as a selected calendar day.
   static const accentSwatchContrast = ColorToken('ui.accent.swatch-contrast');
 
-  /// Neutral boundary of active empty controls (unchecked checkbox and radio,
-  /// off switch, surface text input): the strong border, or under the theme's
-  /// high contrast switch a tone fitted to 3:1 against page and panel.
+  /// Neutral boundary of empty controls, fitted to 3:1 on the page and
+  /// panels. High contrast also fits it against the off track.
   static const controlBorder = ColorToken('ui.control.border');
 
   /// Rail of an off switch and the empty slider track.
@@ -161,8 +158,7 @@ abstract final class UiTokens {
   static const toneAmber = ColorToken('ui.tone.amber');
   static const toneGreen = ColorToken('ui.tone.green');
 
-  /// The focus outline: the accent's strong tone at 72 percent, or under the
-  /// theme's high contrast switch step 8 fitted to 3:1 on page and panel.
+  /// Focus outline, fitted to 3:1 on the page and panels.
   static const focus8 = ColorToken('ui.focus.8');
 
   /// Translucent text-selection color (accent alpha step 5).

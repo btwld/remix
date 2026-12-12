@@ -115,27 +115,35 @@ void main() {
   for (final dark in [false, true]) {
     for (final surface in _Surface.values) {
       final mode = dark ? 'dark' : 'light';
-      testWidgets('$mode/${surface.name}: control cues reach WCAG contrast', (
-        tester,
-      ) async {
-        final failures = <String>[];
-        for (final MapEntry(key: name, value: palette) in palettes.entries) {
-          final probes = _probes();
-          final image = await _render(
-            tester,
-            palette: palette,
-            dark: dark,
-            surface: surface,
-            probes: probes,
-          );
-          final scope = '$name/$mode/${surface.name}';
-          for (final probe in probes) {
-            final problem = probe.check(image, probe.rects(tester));
-            if (problem != null) failures.add('$scope ${probe.id}: $problem');
-          }
-        }
-        expect(failures, isEmpty, reason: failures.join('\n'));
-      });
+      for (final highContrast in [false, true]) {
+        final contrast = highContrast ? 'high contrast' : 'default';
+        testWidgets(
+          '$mode/${surface.name}/$contrast: control cues reach WCAG contrast',
+          (tester) async {
+            final failures = <String>[];
+            for (final MapEntry(key: name, value: palette)
+                in palettes.entries) {
+              final probes = _probes();
+              final image = await _render(
+                tester,
+                palette: palette,
+                dark: dark,
+                surface: surface,
+                highContrast: highContrast,
+                probes: probes,
+              );
+              final scope = '$name/$mode/${surface.name}';
+              for (final probe in probes) {
+                final problem = probe.check(image, probe.rects(tester));
+                if (problem != null) {
+                  failures.add('$scope ${probe.id}: $problem');
+                }
+              }
+            }
+            expect(failures, isEmpty, reason: failures.join('\n'));
+          },
+        );
+      }
     }
   }
 
@@ -304,6 +312,31 @@ List<_Probe> _probes() {
         ),
         _emptyOutline,
       ),
+      for (final selected in [true, null])
+        _Probe(
+          'checkbox${soft ? '.soft' : ''}.${selected == null ? 'mixed' : 'checked'}',
+          FortalCheckbox(
+            variant: soft ? .soft : .surface,
+            selected: selected,
+            tristate: true,
+            onChanged: _changed,
+            semanticLabel: 'Agree',
+          ),
+          _selectionMark,
+        ),
+      _Probe(
+        'radio${soft ? '.soft' : ''}.selected',
+        RemixRadioGroup<String>(
+          groupValue: 'option',
+          onChanged: _changed,
+          child: FortalRadio<String>(
+            variant: soft ? .soft : .surface,
+            value: 'option',
+            semanticLabel: 'Option',
+          ),
+        ),
+        _selectionMark,
+      ),
       _Probe(
         'radio${soft ? '.soft' : ''}.unselected',
         RemixRadioGroup<String>(
@@ -445,6 +478,20 @@ List<_Probe> _probes() {
   ];
 }
 
+/// Read the check, dash or dot inside its frame, against the actual fill.
+/// The upper left sample clears the mark even on a 17px radio.
+String? _selectionMark(_Image image, _Rects rects) {
+  final center = rects.child.center;
+  final fill = image.pixel(center.dx - 5, center.dy - 4);
+  final mark = image.mostContrasting(
+    Rect.fromCenter(center: center, width: 10, height: 8),
+    fill,
+  );
+  if (mark == fill) return 'mark not found on ${_hex(fill)}';
+  final ratio = contrastRatio(mark, fill);
+  return ratio < 3 ? 'mark ${_hex(mark)} on ${_hex(fill)} = $ratio' : null;
+}
+
 /// An empty checkbox or radio: no mark inside, and an outer boundary that
 /// reaches 3:1 against the surface it sits on.
 String? _emptyOutline(_Image image, _Rects rects) {
@@ -453,12 +500,13 @@ String? _emptyOutline(_Image image, _Rects rects) {
     rects.cell.left,
     rects.cell.right,
   );
+  if (runs.length < 3) return 'control boundary not found: $runs';
   // surface | [outline] | fill | [outline] | surface, with no mark inside.
   final inner = runs.sublist(1, runs.length - 1);
   final symmetric =
       inner.length == 1 ||
       (inner.length == 3 && inner.first.color == inner.last.color);
-  if (runs.length < 3 || !symmetric) {
+  if (!symmetric) {
     return 'expected an empty control, got $runs';
   }
   final ratio = contrastRatio(inner.first.color, runs.first.color);
@@ -476,6 +524,7 @@ String? _switchCues(_Image image, _Rects rects, {required bool selected}) {
     rects.cell.left,
     rects.cell.right,
   );
+  if (runs.length < 3) return 'switch not found: $runs';
   final outside = runs.first.color;
   final inner = runs.sublist(1, runs.length - 1);
   // The thumb sits at the start (off) or end (on); the track fills the rest.
@@ -569,6 +618,7 @@ Future<void> _pump(
   required FortalColorTheme palette,
   required bool dark,
   required _Surface surface,
+  bool highContrast = true,
   required List<_Probe> probes,
 }) async {
   tester.view.devicePixelRatio = 1;
@@ -586,9 +636,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     FortalTheme(
       mode: dark ? .dark : .light,
-      // Painted cues are gated under the theme's high contrast switch; the
-      // default look takes the foundation's exact values.
-      highContrast: true,
+      highContrast: highContrast,
       child: FortalTheme(
         accentPalette: palette,
         child: WidgetsApp(
@@ -644,6 +692,7 @@ Future<_Image> _render(
   required FortalColorTheme palette,
   required bool dark,
   required _Surface surface,
+  bool highContrast = true,
   required List<_Probe> probes,
 }) async {
   await _pump(
@@ -651,6 +700,7 @@ Future<_Image> _render(
     palette: palette,
     dark: dark,
     surface: surface,
+    highContrast: highContrast,
     probes: probes,
   );
   return _capture(tester);

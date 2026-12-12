@@ -4,14 +4,11 @@ An independent, city-inspired design system for [Remix](https://pub.dev/packages
 
 This private workspace package is the analyzed authoring source for the
 application-owned `fortal` preset, not a published consumer package. It owns
-seven paired Radix color themes, Orla defaults, flat controls,
-solid panels, a shared focus ring, and contrast-tested soft labels.
-Consumers install editable source with the CLI.
+eight accents over a shared neutral, solid panels, a shared focus ring and
+contrast-tested controls. Consumers install editable source with the CLI.
 
-Orla uses dark primary actions in light mode and white actions in dark mode,
-with matching selected-control roles. Its panels and secondary content retain
-the Radix gray hierarchy. Raw scales remain exact; this is Fortal's default
-primary-role policy, separate from explicit `highContrast` component variants.
+Orla is the default. Solid buttons use neutral ink under every accent, while
+selection marks and focus rings follow the accent.
 
 ## Installation
 
@@ -166,35 +163,18 @@ import 'package:remix_ui_icons/icons_index.dart';
 final search = remixIconEntries.firstWhere((entry) => entry.name == 'search');
 ```
 
-## Paired theme colors
+## Accents and contrast
 
-Select only the Fortal theme; its neutral family follows automatically.
-The public option keeps the `accent:` spelling, for example `.mar`.
-There is no separate `gray:` option or `FortalGrayColor` enum.
+Choose `accent:` on the theme. Orla, Mar, Céu, Serra, Sol, Duna, Caju and
+Jambo share one neutral scale. A custom `accentPalette` uses the same neutral.
+See the [Fortal guide](https://fluttermix.com/remix/docs/fortal/) for Dart
+values and light and dark swatches.
 
-| Theme | Dart value | Radix accent | Paired neutral |
-| --- | --- | --- | --- |
-| Orla | `orla` | Gray | Gray |
-| Mar | `mar` | Teal | Sage |
-| Céu | `ceu` | Blue | Slate |
-| Serra | `serra` | Gold | Olive |
-| Sol | `sol` | Amber | Sand |
-| Duna | `duna` | Brown | Sand |
-| Caju | `caju` | Orange | Sand |
-
-The data comes from @radix-ui/colors 3.0.0, including the MIT notice in installed
-source. Raw steps remain exact; functional content, labelled fills, marks and
-focus roles retain Fortal's contrast contract. See the [Fortal guide](https://fluttermix.com/remix/docs/fortal/)
-for light/dark swatches and migration details. A custom `accentPalette` inherits
-the selected named theme's neutral, defaulting to Orla.
-
-## Soft variants and contrast
-
-Default `fortalBadgeStyle(variant: .soft)` pairs fill `accentA3` with label
-`accentContentAlpha`. All seven themes meet WCAG AA 4.5:1 on soft fills in light and
-dark mode, including compositing on the page and solid panels. The optional
-`highContrast: true` promotes the label to `accent12` for stronger emphasis;
-it is not required to make default soft labels readable.
+The foundation scales stay exact. Both contrast modes fit essential cues
+to **3:1** on the page and both panel surfaces. This includes the boundary
+of a blank field, a checkbox's check or dash and the outline of a slider
+thumb. `FortalTheme(highContrast: true)` also strengthens secondary text
+and fits soft text to **4.5:1**.
 
 ## Charts
 
@@ -247,7 +227,7 @@ final donut = PieChart(
 
 Fortal styles are built on a token system that includes:
 
-- **Colors**: seven paired 12-step Radix accent/neutral themes, with Orla as the default
+- **Colors**: eight 12-step accents and one shared neutral, with Orla as the default
 - **Spacing**: 9-step spacing scale
 - **Border Radius**: 6-step radius scale
 - **Shadows**: 6-level shadow system
@@ -275,7 +255,7 @@ the same active `FortalTheme` as the bundled recipe tokens.
 
 | `FortalTokens` members | Use in custom recipes |
 | --- | --- |
-| `accent9`, `accentA1`, `accentA9`–`accentA12`, `grayA1`, `grayA12` | Use the raw Radix swatches to complete the accent and gray scales. Prefer Fortal's fitted roles, such as `accentSolid` with `accentContrast`, for labelled controls. |
+| `accent9`, `accentA1`, `accentA9`–`accentA12`, `grayA1`, `grayA12` | Use the raw foundation swatches to complete the accent and gray scales. Prefer Fortal's fitted roles, such as `accentSolid` with `accentContrast`, for labelled controls. |
 | `blackA1`–`blackA12`, `whiteA2`–`whiteA12` | Use the neutral alpha ramps for scrims, overlays, or tints independent of the selected accent. `whiteA1` is already used by bundled recipes. |
 | `colorPanelTranslucent` | Opt into a translucent custom panel even when the theme's default `colorPanel` is solid. |
 | `graySurface`, `grayIndicator`, `grayTrack` | Style neutral surfaces, selection marks, and tracks with the active theme's gray roles. |
@@ -340,10 +320,10 @@ ensuring horizontal alignment across scaling settings.
 `specs/fortal_catalog.json` owns the machine-readable API/test inventory.
 `dart run tool/check_fortal.dart` from the repository root checks that inventory.
 Palette/geometry/focus tests and the demo polish-board goldens protect the
-visual contract; the pinned Radix snapshot checks exact source color data.
+visual contract; the palette generator checks source colours against `specs/fortal_colors.json`.
 
 Run `fvm flutter run -d chrome -t lib/polish_main.dart` in `apps/demo` for the
-39-family board: every size and variant, seven accents, both modes, a 4px
+39-family board: every size and variant, eight accents, both modes, a 4px
 grid, and hover/pressed/focused/disabled review states. See the
 [Fortal guide](https://fluttermix.com/remix/docs/fortal/) for palettes, contrast,
 and custom seed generation.

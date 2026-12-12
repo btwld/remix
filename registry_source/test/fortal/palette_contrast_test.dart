@@ -47,9 +47,8 @@ double hueDegrees(Color color) =>
     generator.toOklch(color.toARGB32()).h * 180 / math.pi % 360;
 
 void main() {
-  // The contrast gates apply to the theme's high contrast switch, which fits
-  // every role; the default look takes the foundation's exact values, which
-  // fortal_foundation_test holds.
+  // The high contrast theme also fits the text roles. The foundation
+  // and rendered tests cover essential cues in both contrast modes.
   for (final entry in shipped.entries) {
     for (final dark in [false, true]) {
       final name = '${entry.key}/${dark ? 'dark' : 'light'}';
@@ -164,7 +163,7 @@ void main() {
     'generator also meets the contrast contract for arbitrary brand seeds',
     () {
       // Extremes, highly saturated and gray seeds exercise gamut and foreground
-      // fitting rather than only the seven curated inputs.
+      // fitting rather than only the eight curated inputs.
       for (final seed in [
         0xff000000,
         0xffffffff,
