@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:registry_source/fortal.dart';
-import 'package:registry_source/src/fortal/theme/computed.dart';
 import 'package:remix/remix.dart';
 import 'package:remix_ui_icons/remix_ui_icons.dart';
 
@@ -265,6 +264,89 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Draft'), findsOneWidget);
       expect(pressed, ['Merge', 'Rebase']);
+    });
+
+    testWidgets('focus follows an action across the first divider and '
+        'returns to the previous action on removal', (tester) async {
+      final pressed = <String>[];
+      Future<void> pump(List<String> labels) async {
+        await tester.pumpRemixApp(
+          _group(
+            items: [
+              for (final label in labels)
+                FortalButtonGroupItem(
+                  label: label,
+                  onPressed: () => pressed.add(label),
+                ),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await pump(['Merge', 'Rebase', 'Squash']);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final merge = FocusManager.instance.primaryFocus;
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final rebase = FocusManager.instance.primaryFocus;
+      await pump(['Rebase', 'Squash', 'Merge']);
+      expect(FocusManager.instance.primaryFocus, same(rebase));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(pressed, ['Rebase']);
+
+      await pump(['Squash', 'Merge']);
+      expect(FocusManager.instance.primaryFocus, same(merge));
+      expect(pressed, ['Rebase']);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      expect(pressed, ['Rebase', 'Merge']);
+    });
+
+    testWidgets('keys distinguish repeated labels while actions move '
+        'and change names', (tester) async {
+      final pressed = <int>[];
+      Future<void> pump(List<int> ids, {String label = 'Copy'}) =>
+          tester.pumpRemixApp(
+            _group(
+              items: [
+                for (final id in ids)
+                  FortalButtonGroupItem(
+                    key: ValueKey(id),
+                    label: label,
+                    onPressed: () => pressed.add(id),
+                  ),
+              ],
+            ),
+          );
+
+      await pump([1, 2]);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await pump([2, 1], label: 'Copy again');
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(pressed, [1]);
+    });
+
+    testWidgets('disabling closes the menu and clears its highlight', (
+      tester,
+    ) async {
+      final picked = <String>[];
+      await tester.pumpRemixApp(_group(onMenuSelected: picked.add));
+      await tester.tap(_chevron);
+      await tester.pumpAndSettle();
+      expect(find.text('Draft'), findsOneWidget);
+
+      await tester.pumpRemixApp(
+        _group(enabled: false, onMenuSelected: picked.add),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('Draft'), findsNothing);
+      expect(picked, isEmpty);
+      await tester.pumpRemixApp(_group(onMenuSelected: picked.add));
+      expect(_highlightOpacity(tester), 0);
     });
 
     testWidgets('the chevron opens a 208px menu from the frame end, turns '

@@ -45,8 +45,9 @@ enum FortalCopyPhase {
 /// resizes. With [iconOnly] it is a 32px square that shows the glyph alone
 /// and is named by [label]. Disabled shows at 50%.
 ///
-/// Each copy announces "Copied" or "Failed" politely. The phase is the only
-/// state it holds; focus, keys and semantics are the button's own.
+/// Only the latest press can show and announce "Copied" or "Failed".
+/// Changing [value] clears that feedback. Focus, keys and semantics are
+/// the button's own.
 ///
 /// ```dart
 /// FortalCopyButton(value: apiKey)
@@ -113,7 +114,8 @@ class FortalCopyButton extends StatefulWidget {
   /// How long the copied or failed phase shows.
   final Duration resetAfter;
 
-  /// Called after each successful copy.
+  /// Each successful write calls the callback from its press, even if
+  /// [value] has changed. Disposal cancels delivery.
   final VoidCallback? onCopied;
 
   final FocusNode? focusNode;
@@ -128,13 +130,25 @@ class FortalCopyButton extends StatefulWidget {
 
 class _FortalCopyButtonState extends State<FortalCopyButton> {
   var _phase = FortalCopyPhase.idle;
+  int _write = 0;
 
   /// Counts successful copies so the check redraws on each one.
   var _pulse = 0;
   Timer? _reset;
 
+  @override
+  void didUpdateWidget(FortalCopyButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.value != oldWidget.value) {
+      _write++;
+      _reset?.cancel();
+      _phase = .idle;
+    }
+  }
+
   Future<void> _copy() async {
-    _reset?.cancel();
+    final write = ++_write;
+    final onCopied = widget.onCopied;
     FortalCopyPhase next;
     try {
       await Clipboard.setData(ClipboardData(text: widget.value));
@@ -143,6 +157,11 @@ class _FortalCopyButtonState extends State<FortalCopyButton> {
       next = .failed;
     }
     if (!mounted) return;
+    if (write == _write) _show(next);
+    if (next == .copied) onCopied?.call();
+  }
+
+  void _show(FortalCopyPhase next) {
     setState(() {
       _phase = next;
       if (next == .copied) _pulse++;
@@ -154,8 +173,6 @@ class _FortalCopyButtonState extends State<FortalCopyButton> {
         Directionality.of(context),
       ),
     );
-    if (next == .copied) widget.onCopied?.call();
-    // A copy that started before this one finished set its own timer.
     _reset?.cancel();
     _reset = Timer(widget.resetAfter, () {
       if (mounted) setState(() => _phase = .idle);

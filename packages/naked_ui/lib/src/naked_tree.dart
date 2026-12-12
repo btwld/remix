@@ -304,6 +304,7 @@ class _NakedTreeState<T extends Object> extends State<NakedTree<T>> {
     }
 
     walk(widget.nodes, 1, null, true);
+    final previousEntries = _entries;
     _entries = entries;
     _visible = visible;
     _visibleValues = {for (final entry in visible) entry.node.value};
@@ -316,7 +317,7 @@ class _NakedTreeState<T extends Object> extends State<NakedTree<T>> {
 
     final focused = _focused;
     if (focused != null && !_isFocusable(focused)) {
-      final target = _repairTarget(focused);
+      final target = _repairTarget(focused, previousEntries);
       final lost = previous[focused] ?? _nodes[focused];
       _focused = null;
       for (final entry in _nodes.entries) {
@@ -342,11 +343,13 @@ class _NakedTreeState<T extends Object> extends State<NakedTree<T>> {
 
   /// Where focus goes when the focused row disappears or is disabled: the
   /// nearest focusable ancestor, else the tree's entry row.
-  T? _repairTarget(T lost) {
+  T? _repairTarget(T lost, Map<T, _Entry<T>> previous) {
+    // A removed row and its parents may all be missing from the new tree.
+    final path = _entries.containsKey(lost) ? _entries : previous;
     for (
-      var parent = _entries[lost]?.parent;
+      var parent = path[lost]?.parent;
       parent != null;
-      parent = _entries[parent]?.parent
+      parent = path[parent]?.parent
     ) {
       if (_isFocusable(parent)) return parent;
     }

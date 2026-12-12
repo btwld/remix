@@ -29,6 +29,7 @@ const _nodes = [
 
 class _Harness extends StatefulWidget {
   const _Harness({
+    this.nodes = _nodes,
     this.expanded = const {},
     this.selected,
     this.acceptExpansion = true,
@@ -38,6 +39,7 @@ class _Harness extends StatefulWidget {
     this.direction = TextDirection.ltr,
   });
 
+  final List<NakedTreeNode<String>> nodes;
   final Set<String> expanded;
   final String? selected;
   final bool acceptExpansion;
@@ -73,7 +75,7 @@ class _HarnessState extends State<_Harness> {
               children: [
                 const Focus(child: Text('Before')),
                 NakedTree<String>(
-                  nodes: _nodes,
+                  nodes: widget.nodes,
                   semanticLabel: 'Files',
                   expanded: expanded,
                   selected: selected,
@@ -132,6 +134,16 @@ Future<void> _enter(WidgetTester tester) async {
   Focus.of(tester.element(find.text('Before'))).requestFocus();
   await tester.pump();
   await _key(tester, LogicalKeyboardKey.tab);
+}
+
+Future<void> _focusDialogFromReadme(WidgetTester tester) async {
+  await tester.pumpWidget(
+    const _Harness(expanded: {'src', 'components'}, selected: 'readme'),
+  );
+  await _enter(tester);
+  expect(_focusedLabel(tester), 'README.md');
+  await _key(tester, LogicalKeyboardKey.keyD);
+  expect(_focusedLabel(tester), 'dialog.dart');
 }
 
 SemanticsNode _rowNode(WidgetTester tester, String label) =>
@@ -324,7 +336,75 @@ void main() {
     _state(tester).setExpanded({'components'});
     await tester.pump();
     expect(_focusedLabel(tester), 'src');
+    expect(_state(tester).calls, ['selected dialog']);
   });
+
+  testWidgets('collapsing a branch preserves selection outside it', (
+    tester,
+  ) async {
+    await _focusDialogFromReadme(tester);
+
+    _state(tester).setExpanded({'src'});
+    await tester.pumpAndSettle();
+    expect(find.text('dialog.dart row'), findsNothing);
+    expect(_focusedLabel(tester), 'components');
+    final branch = _rowNode(tester, 'components').getSemanticsData();
+    expect(branch.flagsCollection.isExpanded, Tristate.isFalse);
+    expect(branch.flagsCollection.isFocused, Tristate.isTrue);
+    expect(_state(tester).states['readme']!.isSelected, isTrue);
+    expect(_state(tester).calls, isEmpty);
+  });
+
+  for (final (parentEnabled, target) in [
+    (true, 'components'),
+    (false, 'src'),
+  ]) {
+    testWidgets('removing the focused leaf returns focus to $target', (
+      tester,
+    ) async {
+      await _focusDialogFromReadme(tester);
+
+      await tester.pumpWidget(
+        _Harness(
+          nodes: [
+            NakedTreeNode(
+              value: 'src',
+              semanticLabel: 'src',
+              children: [
+                NakedTreeNode(
+                  value: 'components',
+                  semanticLabel: 'components',
+                  enabled: parentEnabled,
+                  children: const [
+                    NakedTreeNode(
+                      value: 'button',
+                      semanticLabel: 'button.dart',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            ..._nodes.skip(1),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('dialog.dart row'), findsNothing);
+      expect(_focusedLabel(tester), target);
+      expect(
+        _rowNode(tester, target).getSemanticsData().flagsCollection.isFocused,
+        Tristate.isTrue,
+      );
+      expect(_state(tester).states['readme']!.isSelected, isTrue);
+
+      // Only fall back to the selected row once the branch is gone.
+      await tester.pumpWidget(_Harness(nodes: _nodes.skip(1).toList()));
+      await tester.pumpAndSettle();
+      expect(_focusedLabel(tester), 'README.md');
+      expect(_state(tester).calls, isEmpty);
+    });
+  }
 
   testWidgets('type-ahead moves to the next row starting with the letter', (
     tester,

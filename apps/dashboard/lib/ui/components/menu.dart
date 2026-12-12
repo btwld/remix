@@ -367,13 +367,14 @@ Widget _rowMotion(
     child: entry,
     builder: (context, child) {
       final animation = info.animation;
-      if (animation.status == AnimationStatus.reverse || animation.value == 1) {
-        return child!;
-      }
+      // Keep the row mounted when opening finishes or reverses. Replacing
+      // its ancestors would discard focus acquired during the stagger.
       final elapsed = UiMotion.spring * animation.value - delay;
-      final t = UiMotion.easeEnter.transform(
-        elapsed.isNegative ? 0 : _progress(elapsed, _rowDuration),
-      );
+      final t = animation.status == AnimationStatus.reverse
+          ? 1.0
+          : UiMotion.easeEnter.transform(
+              elapsed.isNegative ? 0 : _progress(elapsed, _rowDuration),
+            );
       return Opacity(
         opacity: t,
         alwaysIncludeSemantics: true,

@@ -34,6 +34,7 @@ import 'api/naked_select.1.dart' as select_cyberpunk_example;
 // Semantics
 import 'api/naked_semantics_playground.dart' as semantics_playground;
 // Slider
+import 'api/naked_area_slider.0.dart' as area_slider_example;
 import 'api/naked_slider.0.dart' as slider_example;
 // Tabs
 import 'api/naked_tabs.0.dart' as tabs_example;
@@ -147,6 +148,13 @@ class DemoRegistry {
       category: 'Slider',
       builder: (_) => const slider_example.SliderExample(),
       tags: ['slider'],
+    ),
+    Demo(
+      id: 'area-slider',
+      title: 'Area Slider – Saturation and brightness',
+      category: 'Slider',
+      builder: (_) => const area_slider_example.AreaSliderExample(),
+      tags: ['area', 'slider', 'color'],
     ),
     Demo(
       id: 'textfield-basic',

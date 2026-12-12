@@ -490,7 +490,14 @@ class _CalendarHeader extends StatelessWidget {
 
 /// The month and year selectors: select triggers sized to the calendar, whose
 /// capped panels always show a scrollbar so overflow stays discoverable.
-SelectStyler uiCalendarSelectorStyle(BuildContext context) => uiSelectStyle()
+///
+/// [panelRows] is measured in touch targets. The wider single-date grid
+/// needs six rows to put the panel edge between days. The narrower range
+/// grid needs another half row.
+SelectStyler uiCalendarSelectorStyle(
+  BuildContext context, {
+  double panelRows = 6.5,
+}) => uiSelectStyle()
     .trigger(
       SelectTriggerStyler()
           .padding(.horizontal(UiTokens.space2()))
@@ -505,12 +512,11 @@ SelectStyler uiCalendarSelectorStyle(BuildContext context) => uiSelectStyle()
     .content(
       SelectContentStyler()
           .margin(.vertical(0))
-          // Half an extra item plus the panel borders puts the bottom
-          // in a calendar row gap rather than through the day labels.
+          // Include the two panel borders in the scaled cap.
           .maxHeight(
             MediaQuery.textScalerOf(
               context,
-            ).scale(UiTokens.touchTargetMin.resolve(context) * 6.5 + 2),
+            ).scale(UiTokens.touchTargetMin.resolve(context) * panelRows + 2),
           )
           .wrap(WidgetModifierConfig.modifier(const _CalendarScrollCueMix())),
     );

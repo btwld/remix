@@ -18,7 +18,8 @@ import '../theme/theme.dart';
 /// numbers slide along like a belt and the new ones fade in.
 ///
 /// Pages count from 1. [onPageChanged] receives the page to show; the app
-/// owns [page]. Each control is a button of its own, named by
+/// owns [page]. An out-of-range page displays as the nearest available
+/// page without calling [onPageChanged]. Each control is a button named by
 /// [pageSemanticLabel], [previousSemanticLabel] and [nextSemanticLabel]; the
 /// current page's button also reads [currentPageSemanticHint].
 ///
@@ -63,7 +64,7 @@ String _pageLabel(int page) => 'Page $page';
 const _window = 5;
 
 class _UiPaginationState extends State<UiPagination> {
-  late int _start = _startOf(widget);
+  late int _start = _windowStart;
 
   /// How many slots the window moved on its last change.
   int _shift = 0;
@@ -72,19 +73,16 @@ class _UiPaginationState extends State<UiPagination> {
 
   int get _page => _pageCount == 0 ? 0 : widget.page.clamp(1, _pageCount);
 
-  static int _startOf(UiPagination widget) {
-    final count = widget.pageCount < 0 ? 0 : widget.pageCount;
-    if (count == 0) return 1;
-    final page = widget.page.clamp(1, count);
-    final last = count - (_window - 1);
+  int get _windowStart {
+    final last = _pageCount - (_window - 1);
 
-    return (page - 2).clamp(1, last < 1 ? 1 : last);
+    return last <= 1 ? 1 : (_page - _window ~/ 2).clamp(1, last);
   }
 
   @override
   void didUpdateWidget(UiPagination oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final start = _startOf(widget);
+    final start = _windowStart;
     if (start != _start) {
       _shift = start - _start;
       _start = start;
@@ -133,7 +131,7 @@ class _UiPaginationState extends State<UiPagination> {
                   child: RemixButton(
                     label: '$number',
                     semanticLabel: widget.pageSemanticLabel(number),
-                    semanticHint: number == widget.page
+                    semanticHint: number == page
                         ? widget.currentPageSemanticHint
                         : null,
                     onPressed: go(number),

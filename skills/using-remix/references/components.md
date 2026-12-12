@@ -152,13 +152,14 @@ Sections: [Actions](#actions) · [Forms](#forms) · [Data display](#data-display
   State variants such as `onFocused`, `onPressed` and `onSelected` reach only
   the control or swatch in that state. Give the area and thumb explicit sizes;
   bars keep a 24 pixel pointer target however thin the track. The hex input
-  needs an `Overlay` ancestor. A routed app (`home`, `routes` or a router)
-  supplies one through its navigator; a `WidgetsApp` that sets only `builder`
-  does not, so wrap its content in `Overlay.wrap(child: ...)`. Localize
-  through `labels` (`RemixColorPickerLabels`). `header`, `details` and
-  `swatchesLeading` are `(context, HSVColor value)` builders for your own
-  widgets above the area, under the input and at the start of the swatch row;
-  each owns its behavior and semantics.
+  needs an `Overlay` ancestor for text selection. A `Navigator` supplies one
+  to its routes, including `WidgetsApp.home`. With `WidgetsApp.router`,
+  check what the router delegate builds. In a delegate without a navigator
+  or a builder-only host, use `Overlay.wrap(child: ...)` around the picker.
+  Localize through `labels` (`RemixColorPickerLabels`). Use the `header`,
+  `details` and `swatchesLeading` builders to place your own widgets above
+  the area, under the input and at the start of the swatch row. Each takes
+  `(context, HSVColor value)` and owns its behavior and semantics.
 - **RangeSlider** — `RemixRangeSlider` takes exactly two ordered, parent-owned
   values. Give the lower and upper thumbs distinct `semanticLabels` in that
   order. `onChanged` requests values; the parent decides whether to accept them.

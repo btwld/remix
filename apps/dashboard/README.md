@@ -6,7 +6,7 @@ Editions, a studio that sells limited-edition prints.
 
 ## Showcase role
 
-This app is the Fortal showcase: how its components and its seven palettes
+This app is the Fortal showcase: how its components and its eight palettes
 compose into one realistic product, across nine destinations:
 
 | Destination | Shows |
@@ -17,12 +17,12 @@ compose into one realistic product, across nine destinations:
 | Chat | The Agent surfaces together. No model or tool service is contacted |
 | Collection | Every edition as an image card or a table row, with a spotlight card, status tabs, a price range slider, search, and a detail dialog with an accordion |
 | Customers, Orders | Summary figures over searchable, sortable, paginated tables filtered by tabs |
-| Themes | The seven palettes (Orla, Mar, Céu, Serra, Sol, Duna, Caju) as cover cards that apply on a tap, the rest of the theme as controls, and a specimen of every button and badge variant, the selection and range controls, and inline type |
+| Themes | The eight palettes (Orla, Mar, Céu, Serra, Sol, Duna, Caju, Jambo) as cover cards that apply on a tap, the rest of the theme as controls, and a specimen of every button and badge variant, the selection and range controls, and inline type |
 | Settings | Profile, notifications, live appearance, and plan, one tab each |
 
 The header's quick-find field (`⌘K`, or `Ctrl K`) lists matching pages,
 editions, customers, orders and palettes, and jumps to the one chosen. The
-Overview also carries the seven palettes as one-tap buttons. The [component catalog](../demo/) remains
+Overview also carries the eight palettes as one-tap buttons. The [component catalog](../demo/) remains
 the exhaustive source for every variant, size, API state, and preview knob;
 the dashboard is the copyable product implementation.
 
