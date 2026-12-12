@@ -773,8 +773,10 @@ pickers combine five independently overridable child stylers.
   252px (range) wide. `fortalCalendarFooter` prints the selection, or the
   empty-selection label, in muted 12px text under a gray6 rule. A pick closes
   the popover after 300ms, so the disc lands first. Nested month and year
-  selector panels cap at six touchTargetMin steps, scaled with text, with a
-  persistent gray9 scroll cue.
+  selector panels cap at six touch targets for a date and six and a half
+  for a range, plus the two borders. The caps scale with text to keep the
+  lower edge clear of the day numbers. Both have a persistent gray9 scroll
+  cue.
 - Caller styles merge last. `summaryBuilder`, localized labels, RTL and range
   semantics pass through unchanged. No new date or interaction machinery.
 
