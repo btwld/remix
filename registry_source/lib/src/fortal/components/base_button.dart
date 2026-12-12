@@ -27,27 +27,29 @@ double _inline(BuildContext context, SpaceToken space) =>
     space.resolve(context) + FortalTokens.borderWidth1.resolve(context);
 
 /// How much of a solid button or icon button shows while hovered and while
-/// pressed. Under the theme's high contrast the button stays opaque, so its
-/// focus ring keeps its contrast, and the fill recolors instead.
+/// pressed. With visible focus or high contrast, only the fill changes
+/// so the focus ring keeps its full contrast.
 const fortalSolidHoveredOpacity = ContextToken<double>(_hoveredOpacity);
 const fortalSolidPressedOpacity = ContextToken<double>(_pressedOpacity);
 
-/// A solid button's fill while hovered and while pressed: the resting ink,
-/// or under the theme's high contrast the recolored fills.
+/// Solid button fills while hovered and pressed. Visible focus and high
+/// contrast use recoloured fills.
 const fortalSolidHoveredFill = ContextToken<Color>(_hoveredFill);
 const fortalSolidPressedInk = ContextToken<Color>(_pressedInk);
 
-double _hoveredOpacity(BuildContext context) =>
-    fortalThemeHighContrast(context) ? 1 : 0.91;
+bool _keepOpaque(BuildContext context) =>
+    fortalThemeHighContrast(context) ||
+    ContextVariant.focusVisible().shouldApply(context);
 
-double _pressedOpacity(BuildContext context) =>
-    fortalThemeHighContrast(context) ? 1 : 0.84;
+double _hoveredOpacity(BuildContext context) => _keepOpaque(context) ? 1 : 0.91;
 
-Color _hoveredFill(BuildContext context) => fortalThemeHighContrast(context)
+double _pressedOpacity(BuildContext context) => _keepOpaque(context) ? 1 : 0.84;
+
+Color _hoveredFill(BuildContext context) => _keepOpaque(context)
     ? FortalTokens.accentSolidHover.resolve(context)
     : FortalTokens.accentSolid.resolve(context);
 
-Color _pressedInk(BuildContext context) => fortalThemeHighContrast(context)
+Color _pressedInk(BuildContext context) => _keepOpaque(context)
     ? _solidPressedFill(context)
     : FortalTokens.accentSolid.resolve(context);
 

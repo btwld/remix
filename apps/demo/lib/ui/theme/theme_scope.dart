@@ -85,8 +85,7 @@ class FortalTheme extends StatelessWidget {
   final FortalScaling? scaling;
   final bool? hasBackground;
 
-  /// Moves the low-contrast boundaries to accessible values; see
-  /// [FortalThemeConfig.highContrast].
+  /// Strengthens text and control cues. See [FortalThemeConfig.highContrast].
   final bool? highContrast;
   final List<Type>? orderOfModifiers;
   final Widget child;

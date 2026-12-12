@@ -7,14 +7,14 @@ fvm flutter run -d chrome -t lib/polish_main.dart
 ```
 
 It reviews all 39 Fortal families, every size and variant, paired light/dark
-panels, all seven palettes, and hover/pressed/focus/disabled states on a 4px
+panels, all eight accents, and hover/pressed/focus/disabled states on a 4px
 grid. URL query parameters `accent=mar&group=Inputs` select a focused view.
 
 Checklist: padding fits height; icons and gaps follow size; text is centered;
 interactive hit regions are at least 40px; state changes are visible in both modes.
 
-Golden captures use the checked-in Geist fonts for reproducible typography;
-production Fortal leaves font choice to the application. Refresh and compare:
+Golden captures load the bundled Geist and Inter fonts so controls and hints
+render consistently. Run both commands to refresh and compare the gallery.
 
 ```sh
 fvm flutter test test/polish_board_golden_test.dart --update-goldens

@@ -84,8 +84,7 @@ class UiTheme extends StatelessWidget {
   final UiScaling? scaling;
   final bool? hasBackground;
 
-  /// Moves the low-contrast boundaries to accessible values; see
-  /// [UiThemeConfig.highContrast].
+  /// Strengthens text and control cues. See [UiThemeConfig.highContrast].
   final bool? highContrast;
   final List<Type>? orderOfModifiers;
   final Widget child;

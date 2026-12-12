@@ -93,4 +93,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(_labelColor(tester), _open);
   });
+
+  testWidgets('changing motion keeps custom trigger content and focus', (
+    tester,
+  ) async {
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    const key = ValueKey('custom');
+    await tester.pumpRemixApp(
+      RemixMenu<String>(
+        triggerFocusNode: focus,
+        trigger: RemixMenuTrigger.builder(
+          label: 'Options',
+          builder: (_, _, child) =>
+              StatefulBuilder(key: key, builder: (_, _) => child!),
+        ),
+        items: const [RemixMenuItem(value: 'copy', label: 'Copy')],
+        style: MenuStyler().trigger(
+          MenuTriggerStyler().animate(
+            AnimationConfig.linear(const Duration(milliseconds: 200)),
+          ),
+        ),
+      ),
+    );
+    focus.requestFocus();
+    await tester.pumpAndSettle();
+    final before = tester.state(find.byKey(key));
+    for (final reduce in [true, false]) {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(reduceMotion: reduce);
+      await tester.pump();
+      expect(tester.state(find.byKey(key)), same(before));
+      expect(focus.hasPrimaryFocus, isTrue);
+    }
+  });
 }
