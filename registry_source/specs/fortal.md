@@ -78,59 +78,43 @@ tone halfway to the foreground in OKLab.
 | 10–11 | The strong tone: a swatch's hover and accent text |
 | 12 | Strong text |
 
-Functional roles take the foundation's values as they are:
+### Control contrast in both appearances
 
-- `accentSolid` is the neutral ink (neutral step 12) under every accent,
-  `accentSolidHover` the ink at 91 percent over the page, and
-  `accentContrast` the page colour. Labels keep **4.5:1** or more.
-- `accentIndicator`, `accentTrack` and `accentMarkHover` are the accent's
-  control fill; `accentIndicatorContrast` is its glyph ink: white, a dark ink
-  on amber, and `#141414` for dark Orla. `accentRange` is the slider range and
-  `accentThumb` the selected switch thumb; both differ from the track only
-  for dark Orla. `accentSwatchContrast` is the ink on a step-9 swatch.
-- `accentContent` and `accentContentAlpha` are the strong tone.
-- `focus8` and `focusA8` are the strong tone at 72 percent; `focusA5` is
-  alpha step 5.
-- `controlBorder` is the strong neutral border (step 8). `controlTrack`,
-  `controlTrackHover` and `controlThumb` are the off state of switches and
-  sliders. `accentThumbRing` is transparent: thumbs carry `shadowThumb`.
-- `success`, `warning`, `info` and the seven `tone*` colours (teal, sky,
-  orchid, violet, rose, amber, green) do not follow the accent.
+Both contrast modes preserve the raw foundation scales. In light and dark
+appearances, the following requirements apply on the page, solid panels and
+translucent panels over the page, for all eight built-in accents.
+
+- `accentSolid` and `accentSolidHover` keep **4.5:1** against `accentContrast`
+  for normal, hovered and pressed buttons. The resting solid is neutral step
+  12 with the page colour as its label.
+- Empty checkboxes, radios and text inputs use `controlBorder`, fitted from
+  neutral step 8 toward step 12 to keep **3:1**. `controlTrack` fits the off
+  switch and empty slider rail to **3:1**. `controlTrackHover` is gray 10.
+- `accentIndicator`, `accentTrack` and `accentMarkHover` move toward accent
+  step 10 only as far as needed for **3:1** against both the surface and
+  the soft control tint. `accentIndicatorContrast` keeps the preferred ink
+  where it reaches **3:1** against that indicator, including checks, mixed
+  dashes and radio dots.
+- Switch and slider thumbs keep **3:1** through their fill or the 2px
+  `accentThumbRing`. `accentRange` remains the foundation's slider colour.
+  `accentSwatchContrast` is the ink on a step-9 swatch.
+- `focus8` fits the accent's 72% focus colour to **3:1**. The source alpha
+  colours `focusA8` and `focusA5` remain available.
+- Bare progress bars keep a **3:1** boundary against the surrounding surface
+  and a **3:1** fill against the remaining track.
+
+Status and categorical colours (`success`, `warning`, `info` and the seven
+`tone*` colours) stay independent of the accent. Check hand-authored palettes
+and backgrounds such as images in their actual context.
 
 ### High contrast
 
-The default look takes those values exactly, and some boundaries fall below
-3:1: the control border and the off track on the page, the white thumb on the
-light off track, and for amber and orange the control fill and its glyph.
-`FortalThemeData.highContrast`, also `FortalTheme(highContrast: true)`, is
-one theme-level switch that moves those roles to fitted values:
-`controlBorder` and `controlTrack` toward neutral step 12 until **3:1** on
-the page, panels and the off track; the accent's indicator, track and mark
-hover toward its strong tone until **3:1** on the page and panels; and the
-mark ink, `accentThumbRing`, `focus8`, `accentContent`, `accentContentAlpha`
-and step 12 through the fitting functions in `computed.dart`. The same
-functions serve a hand-authored `accentPalette`, which carries no pinned
-roles. Per-family `highContrast` parameters keep their step-12 fill and
-step-1 knockout treatment on top of the switch.
-
-### Contrast requirements (high contrast, both appearances)
-
-The component and rendered-pixel gates hold under the high contrast switch:
-
-- Label ink on normal, hovered and pressed labelled solids: **4.5:1**.
-- Normal functional content on soft fills and neutral surfaces: **4.5:1**.
-- Strong text on fills 1–5: **7:1**.
-- Mark ink, focus rings, empty control boundaries, and the thumb or its
-  outline on the track: **3:1**.
-- Bare progress tracks and filled extents: a fully covered **3:1** band on
-  the page, solid and translucent panels.
-
-The default look is held to the foundation's literals instead, in
-`test/fortal/fortal_foundation_test.dart`. Labels on the ink solid, strong
-text, focus rings and progress fills pass the same floors in the default look
-for every accent but dark amber's strong text. These guarantees cover
-Fortal's own surfaces; arbitrary image backgrounds and hand-authored custom
-palettes need contextual checks.
+`FortalThemeData.highContrast` or `FortalTheme(highContrast: true)` also
+fits `accentContent` and `accentContentAlpha` for **4.5:1** on soft fills and
+neutral surfaces, and strong text for **7:1** on steps 1–5. It fits the
+control border against the off track, always draws a thumb outline and
+strengthens secondary text. Per-family `highContrast` parameters keep their
+step-12 fill and step-1 knockout treatment on top of the switch.
 
 ### Custom palette generation
 
@@ -193,10 +177,10 @@ fill must identify the control. Check the actual component on its host surface.
   target**, which does not shrink at 90/95% scaling. Hosts must leave room for
   that target instead of imposing a smaller tight constraint.
 - Focus: one **2px `focus8` outline, 2px outside** the painted control, the
-  accent's strong tone at 72 percent. The helper reads `focusRingWidth` and
+  fitted accent focus colour. The helper reads `focusRingWidth` and
   `focusRingOffset`; it never changes layout or replaces a variant's border.
-  Text inputs show it on focus; other controls show it on keyboard-visible
-  focus. Disabled controls do not ring. Sortable table headers measure the
+  Text inputs show it on focus in high contrast. Other controls show it on
+  keyboard-visible focus. Disabled controls do not ring. Sortable table headers measure the
   outline from inside their cell padding, keeping the complete ring visible
   within the table's rounded clip.
 - Shadows: six levels. Levels 1, 3 and 5 are the resting, raised and floating
@@ -281,7 +265,8 @@ fill and strong frame and turns the chevron over. The panel opens 6px below
 the trigger, aligned to its end edge, at least 192px wide with 5px of padding
 inside its edge and a 20px corner. It fades in over 150ms while it rises 5px
 and grows from 97% toward the trigger on the 440ms CSS spring; its rows fade
-and drop 2px into place, 35ms apart for the first four. It leaves in 100ms,
+and drop 2px into place, 35ms apart for the first four. Rows stay mounted
+through entry and exit so early keyboard navigation keeps focus. The panel leaves in 100ms,
 sinking half as far. Rows are 36px (32px at size 1) with an 11px inset, a 14px
 corner, 13px gray-12 labels and 16px gray-11 icons; `solid` marks the row
 under the pointer or keyboard with gray 3, `soft` with the accent's third
@@ -293,8 +278,7 @@ text areas at least 2.75 times that (88, 110 and 121px), with a 14px
 (`radius4`) corner, a 13px inset (12px plus the painted 1px frame) and 14px
 `textField` text at every size. Surface fields and areas use the gray-2 fill
 inside the `controlBorder` frame, so a field without a visible label can still
-be found. Soft fields use the gray-3 fill with no frame at rest, or the
-`controlBorder` frame under the theme's high contrast switch. Hover and focus
+be found. Soft fields use the gray-3 fill inside the same frame. Hover and focus
 turn the frame gray-12; there is no focus ring unless the theme asks for high
 contrast. Error replaces the frame with error step 8 through hover and focus,
 and the label stays gray-12. Disabled moves the fill to gray-3, keeps the
@@ -341,8 +325,8 @@ gray 11 until selected. The switch is a 42 by 24 pill with a 3px inset and an
 18px thumb in `shadowThumb` that glides on the smooth spring and stretches 5px
 while held. Off tracks are `controlTrack` (`controlTrackHover` on hover) under
 `controlThumb`; on thumbs are `accentThumb` with a 2px `accentThumbRing`
-(transparent by default, the fitted ring under the theme's high contrast
-switch), or `accent1` against the high-contrast `accent12` track. Selected
+where the thumb needs an outline, or `accent1` against the high-contrast
+`accent12` track. Selected
 soft switches put a control-ink thumb on a 10% tint, `accentContent` under the
 theme's high contrast. Disabled checkboxes, radios and switches fade to 50%
 and keep their state colours. Their focus ring circles the 40px touch target
@@ -351,8 +335,8 @@ with the 14px control corner.
 Sliders take a 6px `controlTrack` rail and an `accentRange` fill under a
 22px `controlThumb` lifted by `shadowThumb`, in a 40px row (5px, 18px and the
 40px touch target at size 1; 7px, 24px and 44px at size 3). The thumb carries
-a 2px `accentThumbRing`, transparent by default and the fitted ring under the
-theme's high contrast switch. A held thumb lifts to 116%; keys, track presses
+a 2px `accentThumbRing` where the fill needs an outline and in high contrast.
+A held thumb lifts to 116%. Keys, track presses
 and new values glide it on the snappy spring while a dragged thumb follows the
 pointer. Thumbs draw no hover look. The soft range mixes the control ink 55%
 toward the track. Disabled sliders fade to 50% and keep their colours; the
@@ -360,12 +344,11 @@ thumb keeps the contiguous slider focus ring. Geometry and state precedence are
 shared with the range slider.
 
 Progress bars carry their value without text, in two extents. The bar is a
-5, 7 or 9px pill in a 1px gray 7 border, with a gray 3 track. The fill is
-accent step 9 (step 8 for soft) at the track's full width, slid in from the
-start, so its rounded end keeps its shape at every value. The default look
-follows the foundation's literals; under the theme's high contrast, or the
-`highContrast` flag, the fill is step 12 and the border gray 10, which hold
-3:1 under every accent. A full `FortalProgress` fills in the success color in
+5, 7 or 9px pill with a 1px `controlBorder` and a gray 3 track. The fill uses
+accent step 9 (step 8 for soft), moving to step 10 where needed for 3:1 on
+the remaining track. It slides in at full width to keep its rounded end at
+every value. The theme or family `highContrast` flag uses step 12 for the
+fill and gray 10 for the border. A full `FortalProgress` fills in the success color in
 both looks; a caller's fill still wins. Value and semantics are unchanged.
 
 Buttons and icon buttons are 32, 40, 44 and 48px tall at sizes 1 to 4 (the
@@ -373,7 +356,8 @@ Buttons and icon buttons are 32, 40, 44 and 48px tall at sizes 1 to 4 (the
 side padding plus the 1px frame, a 13px medium label and 16px icons at every
 size. Every variant is ink and neutral under every accent. Solid keeps its ink
 fill in every state: hover shows 91% of the button and casts the resting
-shadow, press 84%, disabled 52%. Surface fills with gray 2 inside a gray-7
+shadow, press 84%, disabled 52%. With visible focus or high contrast, hover
+and press recolour the fill so that the ring stays opaque. Surface fills with gray 2 inside a gray-7
 frame, outline is the same frame with no fill; both mute to gray 3 and cast
 the resting shadow on hover and take gray 4 on press. Soft is a gray-3 fill
 that deepens to gray 4. Ghost is the full control box with gray-11 text that
@@ -497,12 +481,21 @@ a 9px corner and a gray-7 frame, the WCAG 2 ratio in 13px medium tabular
 gray 12, a 12px gray-11 caption that gives way first, and the grade in a 22px
 pill: `success` on a 14 percent tint of itself for AAA (7:1) and AA (4.5:1),
 `warning` on 16 percent for AA large (3:1), `error8` on 12 percent for Fails.
-A color that is not opaque is measured as it shows over the background, and
-a Display P3 color or background is measured as the sRGB color it shows.
-Assistive technology gets the row as one sentence.
+The sample and pill grow with larger text, and the grade moves to a new line
+when it cannot fit beside the sample and ratio. The readout measures the
+selected color over the background, including its opacity when the alpha
+control is hidden. A Display P3 color or background is measured in sRGB.
+The unrounded ratio determines the grade. If rounding to two decimal places
+would raise it, show the ratio as below the cutoff, such as `<4.5:1`.
+Assistive technology gets the row as one sentence, with “below 4.50 to 1”
+for that example. Custom labels receive the unrounded ratio.
 `FortalColorPickerAddSwatch` is a 30px circle with a dashed gray-8 edge and a
 16px plus in gray 11; it reports a press and stores nothing, so the app owns
-the swatch list. Both buttons take Fortal's focus ring.
+the swatch list. Done and Save commit a valid pending hex edit once, including
+when activated by assistive technology. Save uses the color the owner accepts
+on rebuild. If the owner declines or the edit is invalid, Save uses the last
+accepted color. Removing or disabling Save during that rebuild cancels the
+request. Both buttons take Fortal's focus ring.
 
 `FortalColorPickerPopover` opens the whole panel from a swatch trigger: a 44px
 pill on `colorPanelSolid` with a gray-7 frame, the resting shadow, the 32px
@@ -778,10 +771,9 @@ interaction fills, inverse contrast for every accent, keyboard focus, RTL and
   source enums, defaults, public constructors, recipe inventory, and tests.
 - `tool/fortal_palettes/generate.dart --check` rejects drift between
   `fortal_colors.json` and the generated Dart source.
-- `test/fortal/fortal_foundation_test.dart` holds every colour token to its
-  foundation literal under every accent in both appearances, the type ramp,
-  the radius ladder, the shadow conversion and the motion constants, and
-  checks that the high contrast switch meets the contrast gates.
+- `test/fortal/fortal_foundation_test.dart` checks the foundation scales and
+  fitted control roles in both contrast modes for each accent and appearance,
+  plus the type ramp, radius ladder, shadow conversion and motion constants.
 - `test/fortal/palette_contrast_test.dart` checks, under the high contrast
   switch, labels on the labelled pair, marks on the mark fill, alpha soft
   labels composited over their tints, and the ramp targets for every accent
@@ -803,9 +795,8 @@ interaction fills, inverse contrast for every accent, keyboard focus, RTL and
   checks every selected accent swatch's tick on its fill, idle, hovered and
   pressed, in both modes.
 - `test/fortal/fortal_control_contrast_render_test.dart` renders mounted
-  controls under the high contrast switch on the page, solid panel and
-  translucent panel for every palette and both modes, and measures painted
-  pixels: empty checkbox/radio outlines,
+  controls with high contrast off and on across all palettes, surfaces and
+  appearances. It measures empty outlines, checks, mixed dashes, radio dots,
   off and selected switch thumbs, slider thumbs, progress track and fill
   extents at 0, part and full, text input borders, and solid
   and high-contrast button labels and focus rings through hover, press and
@@ -872,8 +863,10 @@ pickers combine five independently overridable child stylers.
   252px (range) wide. `fortalCalendarFooter` prints the selection, or the
   empty-selection label, in muted 12px text under a gray6 rule. A pick closes
   the popover after 300ms, so the disc lands first. Nested month and year
-  selector panels cap at six touchTargetMin steps, scaled with text, with a
-  persistent gray9 scroll cue.
+  selector panels cap at six touch targets for a date and six and a half
+  for a range, plus the two borders. The caps scale with text to keep the
+  lower edge clear of the day numbers. Both have a persistent gray9 scroll
+  cue.
 - Caller styles merge last. `summaryBuilder`, localized labels, RTL and range
   semantics pass through unchanged. No new date or interaction machinery.
 

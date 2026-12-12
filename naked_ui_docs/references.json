@@ -175,10 +175,10 @@
     "symbol": "NakedTooltip"
   },
   "widget/slider.mdx#1": {
-    "codeSha256": "23a7eeb53ebdd6ebd1586c6ff4dafbb15b0dd46c8e8ae32a7e176b366565fab3",
+    "codeSha256": "0ba6e4cac8c238a0f8cb3feaf45aa710de2ed54985cdf117a2230b70335a3421",
     "reason": "API signature for NakedSlider; copied from the active declaration. It describes the API and omits constructor assertions.",
     "source": "packages/naked_ui/lib/src/naked_slider.dart",
-    "sourceSha256": "991d09ae138500689cdef6359db1afbac8b543729dab0cb6fa16be49fa2555fa",
+    "sourceSha256": "5c617aab50c63ffcb9c1c29ca3fa4b8ebd315b10f28ddf3676ff31c06dc1e916",
     "symbol": "NakedSlider"
   }
 }

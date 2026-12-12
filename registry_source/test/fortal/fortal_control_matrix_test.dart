@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remix/remix.dart';
 import 'package:registry_source/fortal.dart';
-import 'package:registry_source/src/fortal/theme/computed.dart'
-    show mixOklabPremultiplied;
 
 import '../helpers/test_helpers.dart';
 import 'calendar_recipes_test.dart' as calendars;
@@ -286,7 +284,8 @@ void main() {
             expect(
               (resolved.progress.indicator.spec.decoration as BoxDecoration)
                   .color,
-              color.scale.step(9),
+              // Mar's step 9 falls short on the light gray-3 track.
+              color.scale.step(accent == .mar && !dark ? 10 : 9),
             );
             expect(resolved.badge.label.spec.style?.color, resolved.badgeInk);
           },
