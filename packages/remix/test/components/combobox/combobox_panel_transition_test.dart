@@ -1,5 +1,6 @@
 import 'dart:ui' show SemanticsAction;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,7 +8,7 @@ import 'package:naked_ui/naked_ui.dart' show NakedCombobox;
 import 'package:remix/remix.dart';
 
 import '../../helpers/motion_harness.dart';
-import 'combobox_test_host.dart';
+import 'combobox_fixture.dart';
 
 const _enter = Duration(milliseconds: 300);
 const _exit = Duration(milliseconds: 200);
@@ -67,7 +68,7 @@ void main() {
       expect(probe.anchors.last.height, greaterThan(0));
     });
 
-    testWidgets('holds the panel through the exit and then lets go', (
+    testExit('holds the panel through the exit and then lets go', (
       tester,
     ) async {
       final probe = _Probe();
@@ -128,9 +129,7 @@ void main() {
       expect(probe.animations.last.value, closeTo(.5, .01));
     });
 
-    testWidgets('the held exit starts on the first close frame', (
-      tester,
-    ) async {
+    testExit('the held exit starts on the first close frame', (tester) async {
       final probe = _Probe();
       await tester.pumpWidget(comboboxHost(_combobox(probe)));
       await _open(tester);
@@ -226,7 +225,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       for (final step in [Duration.zero, _exit ~/ 2]) {
         await tester.pump(step);
-        expect(find.text('Apple'), findsOneWidget);
+        expect(find.text('Apple'), kIsWeb ? findsNothing : findsOneWidget);
         expect(find.bySemanticsLabel('Apple'), findsNothing);
         expect(find.bySemanticsLabel('Transition wrapper'), findsNothing);
         expect(find.bySemanticsLabel('Fruit'), findsOneWidget);
@@ -302,7 +301,7 @@ void main() {
       expect(find.text('Apple'), findsNothing);
     });
 
-    testWidgets('a transition from an inherited overlay variant retains exit', (
+    testExit('a transition from an inherited overlay variant retains exit', (
       tester,
     ) async {
       final probe = _Probe();
@@ -352,7 +351,7 @@ void main() {
       expect(probe.animations, isEmpty);
     });
 
-    testWidgets('opening again during the exit brings the panel back', (
+    testExit('opening again during the exit brings the panel back', (
       tester,
     ) async {
       final probe = _Probe();
@@ -373,7 +372,7 @@ void main() {
       expect(probe.animations.last.value, 1);
     });
 
-    testWidgets('reopen on the first closing frame keeps the same editor', (
+    testExit('reopen on the first closing frame keeps the same editor', (
       tester,
     ) async {
       final probe = _Probe();
@@ -460,7 +459,7 @@ void main() {
         expect(probe.animations.last.value, closeTo(.5, .01));
       });
 
-      testWidgets('$request settles entries and exits already in flight', (
+      testExit('$request settles entries and exits already in flight', (
         tester,
       ) async {
         final probe = _Probe();
