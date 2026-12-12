@@ -9,6 +9,7 @@ void main() {
 
   Widget harness({
     required List<double> values,
+    ValueGetter<List<double>>? readInputValues,
     ValueChanged<List<double>>? onChanged,
     ValueChanged<List<double>>? onChangeStart,
     ValueChanged<List<double>>? onChangeEnd,
@@ -41,6 +42,7 @@ void main() {
               builder: (context, setState) => NakedSlider(
                 key: sliderKey,
                 values: currentValues,
+                readInputValues: readInputValues,
                 min: min,
                 max: max,
                 step: step,
@@ -487,6 +489,75 @@ void main() {
   });
 
   group('keyboard and focus', () {
+    testWidgets('declined steps start from the controlled value by default', (
+      tester,
+    ) async {
+      final requests = <List<double>>[];
+      await tester.pumpWidget(
+        harness(
+          values: const [20],
+          autofocusThumbIndex: 0,
+          onChanged: requests.add,
+          acceptChanges: false,
+        ),
+      );
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      expect(requests, [
+        [21],
+        [21],
+      ]);
+    });
+
+    testWidgets('pending thumbs set the spacing and pointer starting values', (
+      tester,
+    ) async {
+      final requests = <List<double>>[];
+      final starts = <List<double>>[];
+      var pending = <double>[40, 55];
+      var reads = 0;
+      late NakedSliderState state;
+      await tester.pumpWidget(
+        harness(
+          values: const [10, 80],
+          minSpacing: 10,
+          step: 5,
+          autofocusThumbIndex: 0,
+          acceptChanges: false,
+          readInputValues: () {
+            reads++;
+            return pending;
+          },
+          onChangeStart: starts.add,
+          onChanged: (next) {
+            requests.add(next);
+            pending = next;
+          },
+          onBuild: (value) => state = value,
+        ),
+      );
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      expect(reads, 0);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      expect(reads, 2);
+      expect(requests, [
+        [45, 55],
+      ]);
+      await tester.tapAt(pointAt(tester, 0.1));
+      await tester.pump();
+      expect(starts, [
+        [45, 55],
+      ]);
+      expect(requests, [
+        [45, 55],
+        [10, 55],
+      ]);
+      expect(state.values, [10, 80]);
+    });
+
     for (final offset in [0.0, 1e6, -1e6]) {
       for (final (lower, upper, spacing) in [
         (.2, .3, .1),

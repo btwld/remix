@@ -36,9 +36,10 @@ class _ActionButtonStoryState extends State<_ActionButtonStory> {
   var _saves = 0;
 
   Future<void> _save() async {
+    final fail = widget.fail;
     await Future<void>.delayed(const Duration(milliseconds: 1200));
-    if (widget.fail) throw StateError('offline');
     if (!mounted) return;
+    if (fail) throw StateError('offline');
     setState(() {
       _saves += 1;
       _status = _saves == 1 ? 'Saved once' : 'Saved $_saves times';

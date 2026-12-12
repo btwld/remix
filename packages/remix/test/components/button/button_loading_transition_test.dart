@@ -28,6 +28,41 @@ void main() {
   setUp(() => loading = ValueNotifier(false));
   tearDown(() => loading.dispose());
 
+  for (final animated in [false, true]) {
+    testWidgets(
+      'loading and disabling retain label State, animated=$animated',
+      (tester) async {
+        const key = ValueKey('label');
+        final label = find.byKey(key, skipOffstage: false);
+        Widget button({bool loading = false, bool enabled = true}) =>
+            RemixButton(
+              label: 'Save',
+              onPressed: () {},
+              enabled: enabled,
+              loading: loading,
+              style: animated
+                  ? ButtonStyler().loadingTransition(_transition)
+                  : ButtonStyler(),
+              textBuilder: (_, _, text) =>
+                  StatefulBuilder(key: key, builder: (_, _) => Text(text)),
+            );
+
+        await tester.pumpRemixApp(button());
+        final before = tester.state(label);
+        await tester.pumpRemixApp(button(loading: true));
+        await tester.pump(_transition.duration);
+        expect(tester.state(label), same(before));
+        await tester.pumpRemixApp(button());
+        await tester.pumpAndSettle();
+        expect(tester.state(label), same(before));
+        await tester.pumpRemixApp(button(enabled: false));
+        expect(tester.state(label), same(before));
+        await tester.pumpRemixApp(button());
+        expect(tester.state(label), same(before));
+      },
+    );
+  }
+
   testWidgets('without a transition the spinner swaps in and out at once', (
     tester,
   ) async {

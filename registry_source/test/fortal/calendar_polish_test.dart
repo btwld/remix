@@ -100,68 +100,58 @@ void main() {
   // month panel.
   for (final scale in [1.0, 2.0]) {
     for (final family in ['picker', 'range-picker']) {
-      group(
-        '',
-        skip: family == 'picker' && scale == 1 ? _knownSlice : false,
-        () {
-          testWidgets(
-            '$family at $scale month panel avoids slicing calendar numerals',
-            (t) async {
-              t.view.devicePixelRatio = 1;
-              t.view.physicalSize = const Size(1000, 1500);
-              addTearDown(() {
-                t.view.resetPhysicalSize();
-                t.view.resetDevicePixelRatio();
-              });
-              await t.binding.setSurfaceSize(const Size(1000, 1500));
-              addTearDown(() => t.binding.setSurfaceSize(null));
-              await t.pumpWidget(host(fixture(family), scale: scale));
-              if (family.contains('picker')) {
-                await t.tap(find.byType(RemixButton));
-                await t.pumpAndSettle();
-              }
-              await t.tap(find.bySemanticsLabel('Choose month'));
-              await t.pumpAndSettle();
-              final panel = find.byType(StyleSpecProvider<SelectContentSpec>);
-              final rect = t.getRect(panel);
-              expect(
-                t
-                    .widget<StyleSpecProvider<SelectContentSpec>>(panel)
-                    .spec
-                    .spec
-                    .container
-                    .spec
-                    .constraints
-                    ?.maxHeight,
-                262 * scale,
-              );
-              expect(rect.height, scale == 1 ? 262 : 498);
-              final rows = [
-                for (final day in [3, 10, 17, 24, 30])
-                  t.getRect(scale == 1 ? dayBox(day) : find.text('$day')),
-              ];
-              expect(
-                rows.any(
-                  (row) => rect.bottom > row.top && rect.bottom < row.bottom,
-                ),
-                isFalse,
-                reason: 'panel bottom ${rect.bottom}; rows $rows',
-              );
-              expect(
-                find.byWidgetPredicate(
-                  (w) => w is RawScrollbar && w.thumbVisibility == true,
-                ),
-                findsWidgets,
-              );
-              expect(t.takeException(), isNull);
-            },
+      testWidgets(
+        '$family at $scale month panel avoids slicing calendar numerals',
+        (t) async {
+          t.view.devicePixelRatio = 1;
+          t.view.physicalSize = const Size(1000, 1500);
+          addTearDown(() {
+            t.view.resetPhysicalSize();
+            t.view.resetDevicePixelRatio();
+          });
+          await t.binding.setSurfaceSize(const Size(1000, 1500));
+          addTearDown(() => t.binding.setSurfaceSize(null));
+          await t.pumpWidget(host(fixture(family), scale: scale));
+          await t.tap(find.byType(RemixButton));
+          await t.pumpAndSettle();
+          await t.tap(find.bySemanticsLabel('Choose month'));
+          await t.pumpAndSettle();
+          final panel = find.byType(StyleSpecProvider<SelectContentSpec>);
+          final rect = t.getRect(panel);
+          final cap = (family == 'picker' ? 242 : 262) * scale;
+          expect(
+            t
+                .widget<StyleSpecProvider<SelectContentSpec>>(panel)
+                .spec
+                .spec
+                .container
+                .spec
+                .constraints
+                ?.maxHeight,
+            cap,
           );
+          // The twelve months occupy 498px at double text size.
+          expect(rect.height, cap.clamp(0, 498));
+          final rows = [
+            for (final day in [3, 10, 17, 24, 30])
+              t.getRect(scale == 1 ? dayBox(day) : find.text('$day')),
+          ];
+          expect(
+            rows.any(
+              (row) => rect.bottom > row.top && rect.bottom < row.bottom,
+            ),
+            isFalse,
+            reason: 'panel bottom ${rect.bottom}; rows $rows',
+          );
+          expect(
+            find.byWidgetPredicate(
+              (w) => w is RawScrollbar && w.thumbVisibility == true,
+            ),
+            findsWidgets,
+          );
+          expect(t.takeException(), isNull);
         },
       );
     }
   }
 }
-
-const _knownSlice =
-    'Fails the same way on the base branch: the 262px panel edge lands '
-    'inside a day row.';

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remix/remix.dart';
 
@@ -55,6 +56,44 @@ RemixMenu<String> _menu({bool withItemTransition = true, bool panel = false}) {
 
 void main() {
   setUp(_seen.clear);
+
+  for (final animated in [false, true]) {
+    testWidgets('a keyed item keeps focus with itemTransition=$animated', (
+      tester,
+    ) async {
+      final key = GlobalKey();
+      final trigger = FocusNode();
+      addTearDown(trigger.dispose);
+      final selected = <String>[];
+      await tester.pumpRemixApp(
+        RemixMenu<String>(
+          trigger: const RemixMenuTrigger(label: 'Options'),
+          triggerFocusNode: trigger,
+          onSelected: selected.add,
+          items: [RemixMenuItem(key: key, value: 'copy', label: 'Copy')],
+          style: animated
+              ? MenuStyler().itemTransition(
+                  const RemixMenuItemTransition(builder: _record),
+                )
+              : MenuStyler(),
+        ),
+      );
+      trigger.requestFocus();
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.byKey(key), findsOneWidget);
+      final copy = Focus.of(tester.element(find.text('Copy')));
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(copy.hasPrimaryFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(selected, ['copy']);
+      expect(trigger.hasPrimaryFocus, isTrue);
+    });
+  }
 
   testWidgets('entries are unwrapped without an item transition', (
     tester,

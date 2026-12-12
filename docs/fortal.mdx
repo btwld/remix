@@ -338,12 +338,12 @@ Use functional roles in component styles:
 - `success`, `warning`, `info` and the `tone*` colours for status; keep a text
   label or icon alongside them.
 
-The default look takes Fortal's exact values, and a few boundaries sit below
-WCAG's 3:1: the control border and off track on the page, and the white thumb
-on the light off track. `FortalTheme(highContrast: true)` is one theme-level
-switch that moves those roles to values meeting **4.5:1** for labels and soft
-text and **3:1** for marks, focus and control cues. Per-family `highContrast`
-parameters keep their step-12 treatment on top of it.
+All eight built-in accents keep essential control cues at **3:1** in light
+and dark modes on the page and both panel surfaces. Fortal adjusts control
+borders, marks, tracks, thumb outlines and focus rings where needed, keeping
+the original colour scales available. `FortalTheme(highContrast: true)` also
+strengthens outlines and fits soft text to **4.5:1**. Per-family
+`highContrast` parameters keep their step-12 treatment on top of it.
 
 Error tokens use the dedicated rose `fortalError`, independently of the
 selected accent. Alpha colors follow normal source-over compositing on the
@@ -408,6 +408,6 @@ cd apps/demo
 fvm flutter run -d chrome -t lib/polish_main.dart
 ```
 
-Owned golden tests capture the board and all seven palette/state combinations.
+Owned golden tests capture the board and all eight accents across interaction states.
 For usage examples, see the `Fortal widgets` section on each
 [component page](/components/button).

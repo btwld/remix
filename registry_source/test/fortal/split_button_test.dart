@@ -1,9 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mix/mix.dart';
 import 'package:registry_source/fortal.dart';
-import 'package:registry_source/src/fortal/theme/computed.dart';
 import 'package:remix/remix.dart';
 
 import '../helpers/contrast.dart';
@@ -222,6 +220,30 @@ void main() {
       expect(_pillScale(tester), 1);
       await main.up();
       await tester.pump();
+    });
+
+    testWidgets('disabling closes an open menu before a pending press can '
+        'select a row', (tester) async {
+      final picked = <String>[];
+      await tester.pumpRemixApp(_split(onSelected: picked.add));
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+      final row = find.text('Deploy preview');
+      final press = await tester.startGesture(tester.getCenter(row));
+      await tester.pumpRemixApp(_split(enabled: false, onSelected: picked.add));
+      expect(row, findsNothing);
+      await press.up();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(picked, isEmpty);
+
+      await tester.pumpRemixApp(_split(onSelected: picked.add));
+      expect(row, findsNothing);
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(picked, ['preview']);
     });
 
     testWidgets('disabled turns off both halves', (tester) async {

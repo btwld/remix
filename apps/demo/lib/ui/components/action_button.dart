@@ -38,8 +38,11 @@ enum FortalActionPhase {
 /// does not scale. A throw from [onAction] returns it to idle and goes to
 /// [onActionError], or on to the zone when that is null. Without [onAction]
 /// the button is disabled. Entering pending and success announces the new
-/// label politely. The phase is the only state it holds; focus, keys and
-/// semantics are the button's own.
+/// label politely.
+///
+/// Changing the labels replaces the action. A pending run keeps its original
+/// progress label until it finishes, then the replacement appears idle.
+/// Use a different widget key for distinct actions with identical labels.
 ///
 /// ```dart
 /// FortalActionButton(label: 'Save', onAction: () => repository.save(draft))
@@ -68,6 +71,9 @@ class FortalActionButton extends StatefulWidget {
   /// Runs on press while idle or after success.
   final Future<void> Function()? onAction;
 
+  /// The handler at the time of the press receives the failure, even if the
+  /// button rebuilds. Disposal cancels delivery. Without a handler, failures
+  /// still reach the zone.
   final void Function(Object error, StackTrace stackTrace)? onActionError;
 
   /// How long the success phase shows. [Duration.zero] keeps it until the
@@ -98,11 +104,32 @@ class _FortalActionButtonState extends State<FortalActionButton> {
   var _previous = FortalActionPhase.idle;
   Timer? _reset;
 
+  // Only a run replaced while pending needs to keep its old presentation.
+  FortalActionButton? _replaced;
+
+  @override
+  void didUpdateWidget(FortalActionButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Callbacks are often new closures on every rebuild.
+    if (oldWidget.label == widget.label &&
+        oldWidget.pendingLabel == widget.pendingLabel &&
+        oldWidget.successLabel == widget.successLabel &&
+        oldWidget.semanticLabel == widget.semanticLabel) {
+      return;
+    }
+    if (_phase == .pending) _replaced ??= oldWidget;
+    if (_phase == .success) {
+      _reset?.cancel();
+      _go(.idle);
+    }
+  }
+
   void _go(FortalActionPhase next) {
     if (!mounted || next == _phase) return;
     setState(() {
       _previous = _phase;
       _phase = next;
+      if (next == .idle) _replaced = null;
     });
     final status = switch (next) {
       .idle => null,
@@ -122,19 +149,23 @@ class _FortalActionButtonState extends State<FortalActionButton> {
 
   Future<void> _run() async {
     if (_phase == .pending) return;
+    final onError = widget.onActionError;
     _reset?.cancel();
     _go(.pending);
     try {
       await widget.onAction!();
     } catch (error, stackTrace) {
       _go(.idle);
-      final onError = widget.onActionError;
       if (onError == null) rethrow;
-      onError(error, stackTrace);
+      if (mounted) onError(error, stackTrace);
 
       return;
     }
     if (!mounted) return;
+    if (_replaced != null) {
+      _go(.idle);
+      return;
+    }
     _go(.success);
     if (widget.resetAfter > Duration.zero) {
       _reset = Timer(widget.resetAfter, () => _go(.idle));
@@ -144,16 +175,18 @@ class _FortalActionButtonState extends State<FortalActionButton> {
   @override
   void dispose() {
     _reset?.cancel();
+    _replaced = null;
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final pending = _phase == .pending;
+    final action = _replaced ?? widget;
     final text = switch (_phase) {
-      .idle => widget.label,
-      .pending => widget.pendingLabel,
-      .success => widget.successLabel,
+      .idle => action.label,
+      .pending => action.pendingLabel,
+      .success => action.successLabel,
     };
 
     return FortalButton.solid(
@@ -163,7 +196,7 @@ class _FortalActionButtonState extends State<FortalActionButton> {
       onPressed: widget.onAction == null ? null : () => unawaited(_run()),
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
-      semanticLabel: widget.semanticLabel,
+      semanticLabel: action.semanticLabel,
       mouseCursor: pending
           ? SystemMouseCursors.progress
           : SystemMouseCursors.click,

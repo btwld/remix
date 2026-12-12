@@ -1,4 +1,5 @@
-import 'package:flutter/rendering.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:registry_source/fortal.dart';
@@ -43,6 +44,51 @@ void main() {
       await tester.pumpAndSettle();
       expect(_obscured(tester), isTrue);
       semantics.dispose();
+    });
+
+    testWidgets('revealing and hiding keep the editor focused, preserve '
+        'the selection and leave input assistance off', (tester) async {
+      final focus = FocusNode();
+      final controller = TextEditingController(text: 'a--b\'cd');
+      addTearDown(focus.dispose);
+      addTearDown(controller.dispose);
+      await tester.pumpRemixApp(
+        SizedBox(
+          width: 280,
+          child: FortalPasswordField(controller: controller, focusNode: focus),
+        ),
+      );
+      focus.requestFocus();
+      await tester.pump();
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer();
+      addTearDown(mouse.removePointer);
+      for (final selection in const [
+        TextSelection(baseOffset: 5, extentOffset: 2),
+        TextSelection.collapsed(offset: 3),
+      ]) {
+        controller.selection = selection;
+        final before = controller.value;
+        for (final obscured in [false, true]) {
+          await mouse.down(tester.getCenter(_toggle));
+          await mouse.up();
+          await tester.pumpAndSettle();
+          final editor = tester.widget<EditableText>(find.byType(EditableText));
+          expect(editor.obscureText, obscured);
+          expect(editor.autocorrect, isFalse);
+          expect(editor.enableSuggestions, isFalse);
+          expect(editor.enableIMEPersonalizedLearning, isFalse);
+          expect(editor.smartDashesType, SmartDashesType.disabled);
+          expect(editor.smartQuotesType, SmartQuotesType.disabled);
+          expect(focus.hasPrimaryFocus, isTrue);
+          expect(controller.value, before);
+        }
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(_obscured(tester), isFalse);
+      expect(focus.hasFocus, isFalse);
     });
 
     testWidgets('a 30px toggle sits 5px inside the 40px field end', (

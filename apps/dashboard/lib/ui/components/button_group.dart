@@ -31,6 +31,7 @@ enum UiButtonGroupSize {
 @immutable
 class UiButtonGroupItem {
   const UiButtonGroupItem({
+    this.key,
     this.label,
     this.icon,
     this.onPressed,
@@ -41,6 +42,11 @@ class UiButtonGroupItem {
          label != null || (icon != null && semanticLabel != null),
          'A segment needs a label, or an icon and a semanticLabel.',
        );
+
+  /// Keeps the same action focused across moves and label changes. Use a
+  /// stable key when names repeat or change. Otherwise the group matches
+  /// actions by their accessible name and occurrence.
+  final Key? key;
 
   final String? label;
 
@@ -90,7 +96,7 @@ class UiButtonGroupItem {
 /// ```dart
 /// UiButtonGroup<String>(
 ///   items: [
-///     UiButtonGroupItem(label: 'Merge', onPressed: merge),
+///     UiButtonGroupItem(key: const ValueKey('merge'), label: 'Merge', onPressed: merge),
 ///     UiButtonGroupItem(label: 'Rebase', onPressed: rebase),
 ///   ],
 ///   menuItems: const [RemixMenuItem(value: 'squash', label: 'Squash')],
@@ -193,6 +199,16 @@ class _UiButtonGroupState<T> extends State<UiButtonGroup<T>> {
   }
 
   @override
+  void didUpdateWidget(UiButtonGroup<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.enabled || widget.menuItems.isEmpty) _menuOpen = false;
+    if (!widget.enabled || widget.items.length != oldWidget.items.length) {
+      _hovered = null;
+      _pressed = null;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final active = _active;
     if (active != _shown) {
@@ -208,18 +224,30 @@ class _UiButtonGroupState<T> extends State<UiButtonGroup<T>> {
     final solid = widget.variant == .solid;
     final hasMenu = widget.menuItems.isNotEmpty;
     final count = widget.items.length + (hasMenu ? 1 : 0);
-    Widget divided(int index, Widget segment) => index == 0
-        ? segment
-        : _Divided(
-            quiet: active == index || active == index - 1,
-            size: widget.size,
-            color: solid ? _ink(context, 0.2) : _frame(context),
-            child: segment,
-          );
+    final occurrences = <String, int>{};
+    Key keyFor(UiButtonGroupItem item) {
+      final name = item.semanticLabel ?? item.label!;
+
+      return item.key ??
+          ValueKey((
+            name,
+            occurrences.update(name, (n) => n + 1, ifAbsent: () => 0),
+          ));
+    }
+
+    // Keep the same subtree when an action crosses the first divider.
+    Widget divided(int index, Widget segment, {Key? key}) => _Divided(
+      key: key,
+      first: index == 0,
+      quiet: active == index || active == index - 1,
+      size: widget.size,
+      color: solid ? _ink(context, 0.2) : _frame(context),
+      child: segment,
+    );
 
     final segments = [
       for (final (index, item) in widget.items.indexed)
-        divided(index, _segment(context, index, item)),
+        divided(index, _segment(context, index, item), key: keyFor(item)),
       if (hasMenu) divided(_trigger, _chevron(context)),
     ];
 
@@ -513,12 +541,15 @@ class _Highlight extends StatelessWidget {
 /// size 1), that fades out while the highlight sits beside it.
 class _Divided extends StatelessWidget {
   const _Divided({
+    super.key,
+    required this.first,
     required this.quiet,
     required this.size,
     required this.color,
     required this.child,
   });
 
+  final bool first;
   final bool quiet;
   final UiButtonGroupSize size;
   final Color color;
@@ -532,22 +563,23 @@ class _Divided extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         child,
-        PositionedDirectional(
-          start: -_hairline / 2,
-          top: inset,
-          bottom: inset,
-          width: _hairline,
-          child: IgnorePointer(
-            child: RemixReducedMotionBuilder(
-              builder: (context, reduceMotion) => AnimatedOpacity(
-                opacity: quiet ? 0 : 1,
-                duration: reduceMotion ? Duration.zero : UiMotion.fast,
-                curve: UiMotion.easeStandard,
-                child: ColoredBox(color: color),
+        if (!first)
+          PositionedDirectional(
+            start: -_hairline / 2,
+            top: inset,
+            bottom: inset,
+            width: _hairline,
+            child: IgnorePointer(
+              child: RemixReducedMotionBuilder(
+                builder: (context, reduceMotion) => AnimatedOpacity(
+                  opacity: quiet ? 0 : 1,
+                  duration: reduceMotion ? Duration.zero : UiMotion.fast,
+                  curve: UiMotion.easeStandard,
+                  child: ColoredBox(color: color),
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
   }
