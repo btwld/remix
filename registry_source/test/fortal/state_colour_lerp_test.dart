@@ -89,6 +89,8 @@ List<(String, Style<Object?>)> _recipes(BuildContext context) => [
     ('radio/$v', fortalRadioStyle(variant: v)),
   ('range calendar', fortalRangeCalendarStyle()),
   ('rating', fortalRatingStyle()),
+  ('resizable panels', fortalResizablePanelsStyle()),
+  ('resizable panels/handle', fortalResizableHandleStyle()),
   ('segmented control', fortalSegmentedControlStyle()),
   for (final v in FortalSelectVariant.values) ...[
     ('select/$v', fortalSelectStyle(variant: v)),
