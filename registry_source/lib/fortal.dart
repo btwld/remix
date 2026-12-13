@@ -84,6 +84,7 @@ export 'src/fortal/components/toast.dart';
 export 'src/fortal/components/toggle.dart';
 export 'src/fortal/components/toggle_group.dart';
 export 'src/fortal/components/tooltip.dart';
+export 'src/fortal/components/tree_view.dart';
 export 'src/fortal/components/typography.dart';
 export 'src/fortal/components/color_picker.dart';
 export 'src/fortal/components/combobox.dart';

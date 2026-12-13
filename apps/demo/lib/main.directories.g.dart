@@ -89,6 +89,7 @@ import 'package:demo/components/toggle.dart' as _demo_components_toggle;
 import 'package:demo/components/toggle_group.dart'
     as _demo_components_toggle_group;
 import 'package:demo/components/tooltip.dart' as _demo_components_tooltip;
+import 'package:demo/components/tree_view.dart' as _demo_components_tree_view;
 import 'package:widgetbook/widgetbook.dart' as _widgetbook;
 
 final directories = <_widgetbook.WidgetbookNode>[
@@ -804,6 +805,15 @@ final directories = <_widgetbook.WidgetbookNode>[
           _widgetbook.WidgetbookUseCase(
             name: 'Tooltip Component',
             builder: _demo_components_tooltip.buildTooltipUseCase,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'RemixTreeView<Object>',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Tree View Component',
+            builder: _demo_components_tree_view.buildTreeViewUseCase,
           ),
         ],
       ),

@@ -2,6 +2,11 @@
 
 ### Features
 
+- Tree: add `NakedTree`, a hierarchical list with roving focus, caller-owned
+  expansion and single selection, arrow-key navigation that expands, collapses
+  and moves between parents and children, and type-ahead. Rows nest as list
+  items with selected and expanded state and expand and collapse actions. A
+  `groupBuilder` can animate a branch's rows in and out.
 - Add `NakedAreaSlider` for one thumb that moves on two axes,
   with pointer drag, arrow, Shift, Page, Home and End keys, right-to-left
   mirroring, and one slider semantics node with a formatted two-axis value.

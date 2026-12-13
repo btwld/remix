@@ -148,6 +148,7 @@ const _unpagedFamilies = {
   'pagination': 'Navigation',
   'password_field': 'Actions and inputs',
   'button_group': 'Actions and inputs',
+  'tree_view': 'Navigation',
   'surface': 'Layout',
 };
 
