@@ -12,7 +12,11 @@ void main() {
       expect(spec.mainAxisSize, isNull);
       expect(spec.spacing, isNull);
       expect(spec.item, isA<StyleSpec<SegmentedControlItemSpec>>());
-      expect(spec.props, hasLength(4));
+      expect(spec.indicator, isNull);
+      expect(spec.indicatorEffects, isNull);
+      expect(spec.indicatorMotion, isNull);
+      expect(spec.segmentSizing, isNull);
+      expect(spec.props, hasLength(8));
     });
 
     test('copyWith replaces selected properties', () {
@@ -45,7 +49,11 @@ void main() {
         'container',
         'mainAxisSize',
         'spacing',
+        'segmentSizing',
         'item',
+        'indicator',
+        'indicatorEffects',
+        'indicatorMotion',
       ]);
     });
   });

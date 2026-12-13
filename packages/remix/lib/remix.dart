@@ -59,10 +59,12 @@ export 'package:naked_ui/naked_ui.dart'
         NakedMenuState,
         NakedRangeCalendarState,
         NakedRangePosition,
+        NakedScrollbar,
         NakedSearchField,
         NakedSearchFieldBindings,
         NakedSliderSemanticFormatterCallback,
         NakedTabState,
+        NakedTabsScope,
         OverlayAlignment,
         OverlayPlacement,
         OverlayPositionConfig,
@@ -91,6 +93,8 @@ export 'src/rendering/remix_box_effects.dart'
         RemixBoxEffectsMix;
 
 export 'src/utilities/remix_anchor.dart' show remixAnchorWidth;
+export 'src/utilities/remix_loading.dart'
+    show RemixLoadingTransition, RemixLoadingTransitionBuilder;
 export 'src/utilities/remix_panel_transition.dart'
     show
         RemixPanelTransition,

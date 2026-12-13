@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsAction;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -247,6 +249,7 @@ void main() {
         hasEnabledState: true,
         isEnabled: false,
         hasTapAction: false,
+        hasFocusAction: false,
       ),
     );
     expect(
@@ -255,4 +258,34 @@ void main() {
     );
     handle.dispose();
   });
+
+  testWidgets(
+    'semantic focus highlights an enabled option without leaving the editor',
+    (tester) async {
+      await pumpCombobox(
+        tester,
+        options: ['apple', 'banana', 'cherry'],
+        isOptionDisabled: (option) => option == 'banana',
+      );
+      final editor = tester
+          .widget<TextField>(find.byType(TextField))
+          .focusNode!;
+      final cherry = tester.getSemantics(
+        find.byKey(const ValueKey('option-cherry')),
+      );
+      expect(cherry, isSemantics(isFocusable: true, hasFocusAction: true));
+      cherry.owner!.performAction(cherry.id, SemanticsAction.focus);
+      await tester.pump();
+
+      expect(editor.hasPrimaryFocus, isTrue);
+      expect(find.text('hi:cherry'), findsOneWidget);
+      expect(find.textContaining('hi:'), findsOneWidget);
+      expect(selected, isEmpty);
+      expect(fieldText(tester), 'a');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(selected, ['cherry']);
+      expect(fieldText(tester), 'cherry');
+    },
+  );
 }

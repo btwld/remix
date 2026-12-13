@@ -9,6 +9,161 @@ import '../test_helpers.dart';
 import 'helpers/builder_state_scope.dart';
 
 void main() {
+  group('Matches InkWell', () {
+    // The same gesture on Flutter's InkWell and on NakedButton: taps,
+    // long presses and the pressed (highlight) changes must agree.
+    Future<(int, int, List<bool>)> run(
+      WidgetTester tester, {
+      required bool ink,
+      required bool withLongPress,
+      required bool dragOff,
+    }) async {
+      var taps = 0;
+      var longs = 0;
+      final pressed = <bool>[];
+      final onLong = withLongPress ? () => longs++ : null;
+      const target = SizedBox(width: 120, height: 48, child: Text('B'));
+      await tester.pumpWidget(
+        m.MaterialApp(
+          home: m.Scaffold(
+            body: Center(
+              child: ink
+                  ? m.InkWell(
+                      onTap: () => taps++,
+                      onLongPress: onLong,
+                      onHighlightChanged: pressed.add,
+                      child: target,
+                    )
+                  : NakedButton(
+                      onPressed: () => taps++,
+                      onLongPress: onLong,
+                      onPressChange: pressed.add,
+                      child: target,
+                    ),
+            ),
+          ),
+        ),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('B')),
+      );
+      if (dragOff) {
+        await tester.pump(const Duration(milliseconds: 10));
+        await gesture.moveBy(const Offset(0, 200));
+        await tester.pump(const Duration(milliseconds: 10));
+      } else {
+        await tester.pump(const Duration(milliseconds: 800));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+      return (taps, longs, pressed);
+    }
+
+    testWidgets('a long hold without onLongPress activates on release, '
+        'pressed until then', (tester) async {
+      final ink = await run(
+        tester,
+        ink: true,
+        withLongPress: false,
+        dragOff: false,
+      );
+      final naked = await run(
+        tester,
+        ink: false,
+        withLongPress: false,
+        dragOff: false,
+      );
+      expect((ink.$1, ink.$2), (1, 0));
+      expect(ink.$3, [true, false]);
+      expect((naked.$1, naked.$2), (ink.$1, ink.$2));
+      expect(naked.$3, ink.$3);
+    });
+
+    testWidgets('a long hold with onLongPress fires it and not onPressed', (
+      tester,
+    ) async {
+      final ink = await run(
+        tester,
+        ink: true,
+        withLongPress: true,
+        dragOff: false,
+      );
+      final naked = await run(
+        tester,
+        ink: false,
+        withLongPress: true,
+        dragOff: false,
+      );
+      expect((ink.$1, ink.$2), (0, 1));
+      expect((naked.$1, naked.$2), (ink.$1, ink.$2));
+      expect(naked.$3.last, isFalse);
+    });
+
+    testWidgets('dragging off shows the press, then cancels it without '
+        'activating', (tester) async {
+      final ink = await run(
+        tester,
+        ink: true,
+        withLongPress: false,
+        dragOff: true,
+      );
+      final naked = await run(
+        tester,
+        ink: false,
+        withLongPress: false,
+        dragOff: true,
+      );
+      expect((ink.$1, ink.$2), (0, 0));
+      expect(ink.$3, [true, false]);
+      expect((naked.$1, naked.$2), (ink.$1, ink.$2));
+      expect(naked.$3, ink.$3);
+    });
+  });
+
+  group('Press timing', () {
+    testWidgets('a button with no long-press handler reports the press on '
+        'pointer down', (tester) async {
+      final presses = <bool>[];
+      await tester.pumpMaterialWidget(
+        NakedButton(
+          onPressed: () {},
+          onPressChange: presses.add,
+          child: const SizedBox(width: 80, height: 40),
+        ),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(NakedButton)),
+      );
+      await tester.pump();
+      expect(presses, [true]);
+      await gesture.up();
+    });
+
+    testWidgets('a long-press handler still fires and keeps the press', (
+      tester,
+    ) async {
+      final presses = <bool>[];
+      var longPresses = 0;
+      await tester.pumpMaterialWidget(
+        NakedButton(
+          onPressed: () {},
+          onLongPress: () => longPresses++,
+          onPressChange: presses.add,
+          child: const SizedBox(width: 80, height: 40),
+        ),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(NakedButton)),
+      );
+      await tester.pump(kLongPressTimeout + kPressTimeout);
+      expect(longPresses, 1);
+      expect(presses.last, isTrue);
+      await gesture.up();
+      await tester.pump();
+      expect(presses.last, isFalse);
+    });
+  });
+
   group('Basic Functionality', () {
     testWidgets('renders child widget', (WidgetTester tester) async {
       await tester.pumpMaterialWidget(

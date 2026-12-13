@@ -255,6 +255,69 @@ A split button needs separate menu controls.
 trigger, because the button owns its look and name. Setting `semanticLabel` on a
 menu with a control trigger fails an assertion.
 
+## Trailing icon
+
+The default trigger shows an optional icon after its label, such as a chevron.
+Pass `trailingIcon` to `RemixMenuTrigger` or `RemixMenuTrigger.builder`, and
+style it with `MenuTriggerStyler().trailingIcon(...)`, which does not inherit
+the leading `icon` style. A style can also supply the glyph, so a preset can
+add a chevron without a call-site argument:
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:remix/remix.dart';
+
+final chevronTrigger = MenuStyler().trigger(
+  MenuTriggerStyler().trailingIcon(
+    IconStyler().icon(Icons.expand_more).size(16),
+  ),
+);
+```
+
+## Placement from a style
+
+`RemixMenu.positioning` places the root panel. When the constructor gets
+none, the style's `positioning` applies, so a preset recipe can own the side,
+alignment, offsets, and collision padding:
+
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:remix/remix.dart';
+
+final endAlignedMenu = MenuStyler().positioning(
+  const OverlayPositionConfig(
+    alignment: OverlayAlignment.end,
+    sideOffset: 6,
+    collisionPadding: EdgeInsets.all(12),
+  ),
+);
+```
+
+An explicit `positioning` argument wins over the style. Without either, the
+panel opens below the trigger, aligned to its start. Submenus keep their own
+`RemixMenuSubmenu.positioning`.
+
+## Open trigger state
+
+While the menu is open, the default trigger and a `RemixMenuTrigger.builder`
+trigger resolve their style with `WidgetState.selected`. Put the open look on
+`onSelected`:
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:remix/remix.dart';
+
+final openAwareMenu = MenuStyler().trigger(
+  MenuTriggerStyler()
+      .color(Colors.white)
+      .onSelected(MenuTriggerStyler().color(Colors.blueGrey.shade50)),
+);
+```
+
+The state ends as soon as the panel starts its exit transition, so the trigger
+returns to its closed look while the panel fades out. A
+`RemixMenuTrigger.control` reads `menu.isOpen` instead.
+
 ## Checkboxes, radio groups, and submenus
 
 Checkboxes and radio groups are controlled. Keep their current value in your
@@ -432,7 +495,51 @@ runs. The leaving content cannot be focused, activated, or reached by assistive
 technology. Toggling the trigger again resumes opening from the current
 progress. When `onCloseRequested` is set, the menu stays open until it calls
 `hideOverlay`, and that call plays the exit. Reduced motion also finishes
-transitions already in progress. Submenu panels are not wrapped.
+transitions already in progress, unless the transition sets
+`reducedMotionDuration`, which keeps a short open and close at that pace. Submenu panels are not wrapped.
+
+## Item stagger
+
+Set `itemTransition` on the style to wrap each entry of the root panel. The
+builder receives the panel's open and close animation, the entry's `index`,
+and the entry `count`, so rows can stagger in as the panel opens:
+
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:remix/remix.dart';
+
+Widget staggerRow(
+  BuildContext context,
+  RemixMenuItemTransitionInfo info,
+  Widget entry,
+) {
+  final start = (info.index * 0.06).clamp(0.0, 0.6);
+  final curved = CurvedAnimation(
+    parent: info.animation,
+    curve: Interval(start, 1, curve: Curves.easeOut),
+  );
+  return FadeTransition(opacity: curved, child: entry);
+}
+
+final staggeredMenu = MenuStyler()
+    .panelTransition(
+      const RemixPanelTransition(
+        duration: Duration(milliseconds: 300),
+        builder: fadePanel,
+      ),
+    )
+    .itemTransition(const RemixMenuItemTransition(builder: staggerRow));
+
+Widget fadePanel(
+  BuildContext context,
+  RemixPanelTransitionInfo info,
+  Widget panel,
+) => FadeTransition(opacity: info.animation, child: panel);
+```
+
+The animation is the one `panelTransition` runs, and it is complete when the
+menu has no panel transition. A section and a divider each count as one entry.
+Submenu panels are not wrapped.
 
 ## Sections
 
@@ -777,7 +884,7 @@ RemixMenu<T> remixMenuConstructor<T>({
   bool useRootOverlay = false,
   bool closeOnClickOutside = true,
   FocusNode? triggerFocusNode,
-  OverlayPositionConfig positioning = const OverlayPositionConfig(),
+  OverlayPositionConfig? positioning,
   String? semanticLabel,
   bool excludeSemantics = false,
   MenuStyler style = const MenuStyler.create(),
@@ -852,9 +959,9 @@ Optional. Whether taps outside the overlay close the menu.
 
 Optional. Optional focus node for the trigger. A `RemixMenuTrigger.control` receives it as `menu.focusNode`; without one the menu creates and disposes a node for the control.
 
-#### `positioning` → `OverlayPositionConfig`
+#### `positioning` → `OverlayPositionConfig?`
 
-Optional. Overlay positioning configuration.
+Optional. Where the root panel opens relative to the trigger. When omitted, the style's `positioning` applies, then the default below the trigger, aligned to its start.
 
 #### `semanticLabel` → `String?`
 

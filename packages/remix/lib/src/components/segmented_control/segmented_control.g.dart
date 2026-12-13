@@ -11,7 +11,11 @@ mixin _$SegmentedControlSpec
   StyleSpec<BoxSpec> get container;
   MainAxisSize? get mainAxisSize;
   double? get spacing;
+  RemixSegmentSizing? get segmentSizing;
   StyleSpec<SegmentedControlItemSpec> get item;
+  StyleSpec<BoxSpec>? get indicator;
+  RemixBoxEffectsSpec? get indicatorEffects;
+  AnimationConfig? get indicatorMotion;
 
   @override
   Type get type => SegmentedControlSpec;
@@ -21,13 +25,21 @@ mixin _$SegmentedControlSpec
     StyleSpec<BoxSpec>? container,
     MainAxisSize? mainAxisSize,
     double? spacing,
+    RemixSegmentSizing? segmentSizing,
     StyleSpec<SegmentedControlItemSpec>? item,
+    StyleSpec<BoxSpec>? indicator,
+    RemixBoxEffectsSpec? indicatorEffects,
+    AnimationConfig? indicatorMotion,
   }) {
     return SegmentedControlSpec(
       container: container ?? this.container,
       mainAxisSize: mainAxisSize ?? this.mainAxisSize,
       spacing: spacing ?? this.spacing,
+      segmentSizing: segmentSizing ?? this.segmentSizing,
       item: item ?? this.item,
+      indicator: indicator ?? this.indicator,
+      indicatorEffects: indicatorEffects ?? this.indicatorEffects,
+      indicatorMotion: indicatorMotion ?? this.indicatorMotion,
     );
   }
 
@@ -37,12 +49,33 @@ mixin _$SegmentedControlSpec
       container: container.lerp(other?.container, t),
       mainAxisSize: MixOps.lerpSnap(mainAxisSize, other?.mainAxisSize, t),
       spacing: MixOps.lerp(spacing, other?.spacing, t),
+      segmentSizing: MixOps.lerpSnap(segmentSizing, other?.segmentSizing, t),
       item: item.lerp(other?.item, t),
+      indicator: indicator?.lerp(other?.indicator, t),
+      indicatorEffects: MixOps.lerpSnap(
+        indicatorEffects,
+        other?.indicatorEffects,
+        t,
+      ),
+      indicatorMotion: MixOps.lerpSnap(
+        indicatorMotion,
+        other?.indicatorMotion,
+        t,
+      ),
     );
   }
 
   @override
-  List<Object?> get props => [container, mainAxisSize, spacing, item];
+  List<Object?> get props => [
+    container,
+    mainAxisSize,
+    spacing,
+    segmentSizing,
+    item,
+    indicator,
+    indicatorEffects,
+    indicatorMotion,
+  ];
 
   @override
   bool operator ==(Object other) {
@@ -87,7 +120,11 @@ mixin _$SegmentedControlSpec
       ..add(DiagnosticsProperty('container', container))
       ..add(EnumProperty<MainAxisSize>('mainAxisSize', mainAxisSize))
       ..add(DoubleProperty('spacing', spacing))
-      ..add(DiagnosticsProperty('item', item));
+      ..add(DiagnosticsProperty('segmentSizing', segmentSizing))
+      ..add(DiagnosticsProperty('item', item))
+      ..add(DiagnosticsProperty('indicator', indicator))
+      ..add(DiagnosticsProperty('indicatorEffects', indicatorEffects))
+      ..add(DiagnosticsProperty('indicatorMotion', indicatorMotion));
   }
 }
 
@@ -212,26 +249,42 @@ class SegmentedControlStyler
   final Prop<StyleSpec<BoxSpec>>? $container;
   final Prop<MainAxisSize>? $mainAxisSize;
   final Prop<double>? $spacing;
+  final Prop<RemixSegmentSizing>? $segmentSizing;
   final Prop<StyleSpec<SegmentedControlItemSpec>>? $item;
+  final Prop<StyleSpec<BoxSpec>>? $indicator;
+  final Prop<RemixBoxEffectsSpec>? $indicatorEffects;
+  final Prop<AnimationConfig>? $indicatorMotion;
 
   const SegmentedControlStyler.create({
     Prop<StyleSpec<BoxSpec>>? container,
     Prop<MainAxisSize>? mainAxisSize,
     Prop<double>? spacing,
+    Prop<RemixSegmentSizing>? segmentSizing,
     Prop<StyleSpec<SegmentedControlItemSpec>>? item,
+    Prop<StyleSpec<BoxSpec>>? indicator,
+    Prop<RemixBoxEffectsSpec>? indicatorEffects,
+    Prop<AnimationConfig>? indicatorMotion,
     super.variants,
     super.modifier,
     super.animation,
   }) : $container = container,
        $mainAxisSize = mainAxisSize,
        $spacing = spacing,
-       $item = item;
+       $segmentSizing = segmentSizing,
+       $item = item,
+       $indicator = indicator,
+       $indicatorEffects = indicatorEffects,
+       $indicatorMotion = indicatorMotion;
 
   SegmentedControlStyler({
     BoxStyler? container,
     MainAxisSize? mainAxisSize,
     double? spacing,
+    RemixSegmentSizing? segmentSizing,
     SegmentedControlItemStyler? item,
+    BoxStyler? indicator,
+    RemixBoxEffectsMix? indicatorEffects,
+    AnimationConfig? indicatorMotion,
     AnimationConfig? animation,
     WidgetModifierConfig? modifier,
     List<VariantStyle<SegmentedControlSpec>>? variants,
@@ -239,7 +292,11 @@ class SegmentedControlStyler
          container: Prop.maybeMix(container),
          mainAxisSize: Prop.maybe(mainAxisSize),
          spacing: Prop.maybe(spacing),
+         segmentSizing: Prop.maybe(segmentSizing),
          item: Prop.maybeMix(item),
+         indicator: Prop.maybeMix(indicator),
+         indicatorEffects: Prop.maybeMix(indicatorEffects),
+         indicatorMotion: Prop.maybe(indicatorMotion),
          variants: variants,
          modifier: modifier,
          animation: animation,
@@ -251,8 +308,16 @@ class SegmentedControlStyler
       SegmentedControlStyler().mainAxisSize(value);
   factory SegmentedControlStyler.spacing(double value) =>
       SegmentedControlStyler().spacing(value);
+  factory SegmentedControlStyler.segmentSizing(RemixSegmentSizing value) =>
+      SegmentedControlStyler().segmentSizing(value);
   factory SegmentedControlStyler.item(SegmentedControlItemStyler value) =>
       SegmentedControlStyler().item(value);
+  factory SegmentedControlStyler.indicator(BoxStyler value) =>
+      SegmentedControlStyler().indicator(value);
+  factory SegmentedControlStyler.indicatorEffects(RemixBoxEffectsMix value) =>
+      SegmentedControlStyler().indicatorEffects(value);
+  factory SegmentedControlStyler.indicatorMotion(AnimationConfig value) =>
+      SegmentedControlStyler().indicatorMotion(value);
   factory SegmentedControlStyler.alignment(AlignmentGeometry value) =>
       SegmentedControlStyler().alignment(value);
   factory SegmentedControlStyler.padding(EdgeInsetsGeometryMix value) =>
@@ -765,7 +830,11 @@ class SegmentedControlStyler
     'container',
     'mainAxisSize',
     'spacing',
+    'segmentSizing',
     'item',
+    'indicator',
+    'indicatorEffects',
+    'indicatorMotion',
     'animation',
     'modifier',
     'variants',
@@ -786,9 +855,29 @@ class SegmentedControlStyler
     return merge(SegmentedControlStyler(spacing: value));
   }
 
+  /// Sets the segmentSizing.
+  SegmentedControlStyler segmentSizing(RemixSegmentSizing value) {
+    return merge(SegmentedControlStyler(segmentSizing: value));
+  }
+
   /// Sets the item.
   SegmentedControlStyler item(SegmentedControlItemStyler value) {
     return merge(SegmentedControlStyler(item: value));
+  }
+
+  /// Sets the indicator.
+  SegmentedControlStyler indicator(BoxStyler value) {
+    return merge(SegmentedControlStyler(indicator: value));
+  }
+
+  /// Sets the indicatorEffects.
+  SegmentedControlStyler indicatorEffects(RemixBoxEffectsMix value) {
+    return merge(SegmentedControlStyler(indicatorEffects: value));
+  }
+
+  /// Sets the indicatorMotion.
+  SegmentedControlStyler indicatorMotion(AnimationConfig value) {
+    return merge(SegmentedControlStyler(indicatorMotion: value));
   }
 
   /// Sets the animation configuration.
@@ -848,7 +937,14 @@ class SegmentedControlStyler
       container: MixOps.merge($container, other?.$container),
       mainAxisSize: MixOps.merge($mainAxisSize, other?.$mainAxisSize),
       spacing: MixOps.merge($spacing, other?.$spacing),
+      segmentSizing: MixOps.merge($segmentSizing, other?.$segmentSizing),
       item: MixOps.merge($item, other?.$item),
+      indicator: MixOps.merge($indicator, other?.$indicator),
+      indicatorEffects: MixOps.merge(
+        $indicatorEffects,
+        other?.$indicatorEffects,
+      ),
+      indicatorMotion: MixOps.merge($indicatorMotion, other?.$indicatorMotion),
       variants: MixOps.mergeVariants($variants, other?.$variants),
       modifier: MixOps.mergeModifier($modifier, other?.$modifier),
       animation: MixOps.mergeAnimation($animation, other?.$animation),
@@ -862,7 +958,11 @@ class SegmentedControlStyler
       container: MixOps.resolve(context, $container),
       mainAxisSize: MixOps.resolve(context, $mainAxisSize),
       spacing: MixOps.resolve(context, $spacing),
+      segmentSizing: MixOps.resolve(context, $segmentSizing),
       item: MixOps.resolve(context, $item),
+      indicator: MixOps.resolve(context, $indicator),
+      indicatorEffects: MixOps.resolve(context, $indicatorEffects),
+      indicatorMotion: MixOps.resolve(context, $indicatorMotion),
     );
 
     return StyleSpec(
@@ -879,7 +979,11 @@ class SegmentedControlStyler
       ..add(DiagnosticsProperty('container', $container))
       ..add(DiagnosticsProperty('mainAxisSize', $mainAxisSize))
       ..add(DiagnosticsProperty('spacing', $spacing))
-      ..add(DiagnosticsProperty('item', $item));
+      ..add(DiagnosticsProperty('segmentSizing', $segmentSizing))
+      ..add(DiagnosticsProperty('item', $item))
+      ..add(DiagnosticsProperty('indicator', $indicator))
+      ..add(DiagnosticsProperty('indicatorEffects', $indicatorEffects))
+      ..add(DiagnosticsProperty('indicatorMotion', $indicatorMotion));
   }
 
   @override
@@ -887,7 +991,11 @@ class SegmentedControlStyler
     $container,
     $mainAxisSize,
     $spacing,
+    $segmentSizing,
     $item,
+    $indicator,
+    $indicatorEffects,
+    $indicatorMotion,
     $animation,
     $modifier,
     $variants,

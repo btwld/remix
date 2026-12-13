@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -20,6 +21,45 @@ void main() {
     });
 
     group('Focus management', () {
+      testWidgets(
+        'publishes focus eligibility in the frame that changes it',
+        (tester) async {
+          final node = FocusNode();
+          addTearDown(node.dispose);
+
+          for (final enabled in [true, false, true]) {
+            await tester.pumpWidget(
+              MaterialApp(
+                home: Center(
+                  child: NakedFocusableDetector(
+                    focusNode: node,
+                    enabled: enabled,
+                    shortcuts: const {
+                      SingleActivator(LogicalKeyboardKey.enter): TestIntent(),
+                    },
+                    child: const Text('Save'),
+                  ),
+                ),
+              ),
+            );
+            expect(node.canRequestFocus, enabled);
+            expect(
+              tester.getSemantics(find.text('Save')),
+              matchesSemantics(
+                label: 'Save',
+                isFocusable: enabled,
+                hasFocusAction:
+                    enabled && defaultTargetPlatform != TargetPlatform.iOS,
+              ),
+            );
+          }
+        },
+        variant: TargetPlatformVariant({
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+        }),
+      );
+
       testWidgets('autofocus works correctly', (tester) async {
         bool focusChanged = false;
 
@@ -206,6 +246,46 @@ void main() {
     });
 
     group('Keyboard shortcuts and actions', () {
+      testWidgets(
+        'disabling bindings keeps directional focus and child state',
+        (tester) async {
+          var activations = 0;
+          final node = FocusNode();
+          addTearDown(node.dispose);
+          Widget host(bool enabled) => WidgetsApp(
+            color: Colors.white,
+            builder: (_, _) => MediaQuery(
+              data: const MediaQueryData(navigationMode: .directional),
+              child: NakedFocusableDetector(
+                focusNode: node,
+                enabled: enabled,
+                shortcuts: const {
+                  SingleActivator(LogicalKeyboardKey.enter): TestIntent(),
+                },
+                actions: {
+                  TestIntent: CallbackAction<TestIntent>(
+                    onInvoke: (_) => activations++,
+                  ),
+                },
+                child: StatefulBuilder(builder: (_, _) => const Text('Save')),
+              ),
+            ),
+          );
+          await tester.pumpWidget(host(true));
+          node.requestFocus();
+          await tester.pump();
+          final child = tester.state(find.byType(StatefulBuilder));
+
+          for (final enabled in [false, true]) {
+            await tester.pumpWidget(host(enabled));
+            expect(node.hasPrimaryFocus, isTrue);
+            expect(tester.state(find.byType(StatefulBuilder)), same(child));
+            await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+            expect(activations, enabled ? 1 : 0);
+          }
+        },
+      );
+
       testWidgets('applies shortcuts when enabled', (tester) async {
         bool actionTriggered = false;
         final testIntent = TestIntent();

@@ -7,6 +7,29 @@
   mirroring, and one slider semantics node with a formatted two-axis value.
   `NakedAreaSliderTrack` marks a painted area that is inset from the hit
   target.
+- Tab view: add `transitionBuilder` and `animationStyle` to `NakedTabView`.
+  A deselected view keeps painting where it sat, out of layout and inert,
+  until its reverse animation ends. Views still swap at once by default.
+- `showNakedDialog` and `showNakedAlertDialog` take `reducedMotionDuration`,
+  which keeps a short entrance and exit while the user asks to reduce motion.
+  Without it, dialogs still open and close at once.
+- `NakedToastScope` takes `reducedMotionDuration`, which paces each toast's
+  entrance and exit while the user asks to reduce motion. Without it, toasts
+  still show and hide at once.
+
+### Fixes
+
+- `NakedButton` registers a long-press recognizer only when it has an
+  `onLongPress`, matching `InkWell`. Without one, the press (`pressed` and
+  `onPressChange(true)`) is reported on pointer down instead of 100ms later,
+  a long hold activates `onPressed` on release (it used to do nothing), and
+  dragging off shows the press, then cancels it without activating. With an
+  `onLongPress` nothing changes.
+
+- Keep the child of `NakedFocusableDetector` mounted when `enabled` changes.
+  Controls built on it, such as `NakedButton`, no longer rebuild their
+  subtree from scratch when they become disabled, so child state survives
+  and style animations to the disabled state can play.
 
 ## 2.0.0-rc.4
 

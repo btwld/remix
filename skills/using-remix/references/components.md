@@ -26,7 +26,12 @@ Sections: [Actions](#actions) · [Forms](#forms) · [Data display](#data-display
 - **Button** — effective enabled state is `enabled && !loading &&
   (onPressed != null || onLongPress != null)`. While `loading`, content stays
   laid out via `Visibility(visible: false, maintainSize: true)` and a spinner is layered
-  over it in a `Stack`, so the button never changes size. Icon placement is
+  over it in a `Stack`, so the button never changes size.
+  `ButtonStyler().loadingTransition(RemixLoadingTransition(...))` animates the
+  swap instead: `contentBuilder` wraps the label and icons, `spinnerBuilder`
+  the spinner, and the spinner stays mounted until its exit has played.
+  Loading resolves `onDisabled`; `ButtonStyler().onLoading(...)`, declared
+  after `onDisabled`, styles loading separately. Icon placement is
   style-driven when exactly one icon is present —
   `ButtonStyler().iconAlignment(RemixPlacement.end)` moves it after the
   label regardless of whether it came from `leadingIcon` or `trailingIcon`.
@@ -37,6 +42,16 @@ Sections: [Actions](#actions) · [Forms](#forms) · [Data display](#data-display
   just the visual variant/size.
 - **ToggleGroup** — controlled, single-select, with roving keyboard focus
   across items; `onChanged: null` disables the whole group.
+  `ToggleGroupStyler().indicator(...)` adds the same gliding selection
+  indicator as SegmentedControl, painted inside the container's padding.
+- **SegmentedControl** — `SegmentedControlStyler().indicator(BoxStyler())`
+  draws one surface behind the selected segment that glides on selection
+  change (`indicatorMotion`: curve or spring; 250 ms `easeOutCubic` by
+  default), like the tabs indicator. Clear the item's own selected fill.
+  Segments are equal width by default;
+  `.segmentSizing(RemixSegmentSizing.content)` sizes each to its content.
+  An item's `trailing:` widget (such as a badge) follows its label; put its
+  meaning in `semanticLabel`.
 
 ## Forms
 
@@ -44,7 +59,9 @@ Sections: [Actions](#actions) · [Forms](#forms) · [Data display](#data-display
 - **Checkbox** — `checkedIcon` and `indeterminateIcon` are `IconData?`,
   default `null`. Leaving them unset does not mean "no icon": Remix falls
   back to its own built-in glyphs, `RemixPathGlyph.thickCheck` and
-  `RemixPathGlyph.thickDividerHorizontal`, not a blank state.
+  `RemixPathGlyph.thickDividerHorizontal`, not a blank state. A style's
+  `indicatorBuilder` replaces all three icons and is built in every state,
+  unchecked included, so its widget can animate the mark in and out.
 - **Radio and Switch** — `label` is drawn inside the same pointer, hover,
   press, focus, and semantics target as the control and is its accessible
   name; `semanticLabel` overrides it. Pass at least one of the two. The gap is
@@ -52,6 +69,14 @@ Sections: [Actions](#actions) · [Forms](#forms) · [Data display](#data-display
   `.labelColor(...)`. The target is the control's own size unless
   `minimumTapTargetSize` is set (default `Size.zero`; checkbox defaults to
   48x48), so opt in with `Size.square(48)` for touch.
+- **Checkbox and Radio copy** — `description` adds a second line under the
+  label inside the same target, read as the hint. A style's `.row(...)` draws
+  a box (border, padding, hover fill) around the control and its copy,
+  resolved in the control's state; `.controlAlignment(.start)` top-aligns the
+  control with the label.
+- **Radio indicator** — the indicator exists only while selected unless the
+  style sets `.keepIndicatorMounted(true)`; then style the unselected
+  indicator as hidden so it can animate out.
 - **CheckboxGroup** — standard Flutter keyboard model:
   every enabled `RemixCheckboxGroupItem` is an ordinary Tab stop in widget
   order, and Space/Enter toggle the focused option, exactly like native HTML
@@ -77,6 +102,8 @@ Sections: [Actions](#actions) · [Forms](#forms) · [Data display](#data-display
   scrollbar color and thickness. Vanilla ships `<Prefix>Combobox<T>` via `remix add combobox`,
   with the TextField recipe and a Select-like panel; its dependencies are
   `theme` and `text_field`. Fortal also ships the recipe with surface/soft variants and three TextField sizes; HeroUI ships primary/secondary variants with its responsive TextField and ComboBox/ListBox panel.
+  The default editor takes `helperText` and `errorText` and resolves its field
+  style under `selected` while the panel is open.
   See [Combobox](https://github.com/btwld/remix/blob/main/docs/components/combobox.mdx).
 - **TextField/TextArea** — forwards the standard Flutter text-input surface
   (`controller`, `keyboardType`, `inputFormatters`, `maxLines`, etc.)
@@ -84,7 +111,9 @@ Sections: [Actions](#actions) · [Forms](#forms) · [Data display](#data-display
   `TextArea` is a multiline facade with `minLines: 2`, `maxLines: null`,
   `expands`/`obscureText` fixed to `false`. Vanilla, Fortal, and HeroUI recipes
   ring the field with `onFocused`, so a click shows the ring. Other controls use
-  `onFocusVisible`.
+  `onFocusVisible`. `errorText` shows an error row below `helperText` and sets
+  the error state; `error: true` alone turns `helperText` into the error. A
+  `messageTransition` on the style animates both rows in and out.
 - **SearchField** — In Vanilla and Fortal, `remix add search_field` installs
   `<Prefix>SearchField(semanticLabel: ...)`. Both use
   `NakedSearchField` for behavior and their own TextField for the editor.
@@ -123,6 +152,11 @@ Sections: [Actions](#actions) · [Forms](#forms) · [Data display](#data-display
   `SelectStyler().content(SelectContentStyler().minWidth(remixAnchorWidth()))`),
   which resolves to the trigger width inside `RemixSelect` and `RemixMenu`
   overlays and to `0` anywhere else, `RemixPopover` included.
+  `selectedWhileOpen(true)` on the trigger style resolves it under `selected`
+  while the panel is open, and `indicatorAngle` under `onSelected` with
+  `animate` then turns the chevron.
+  `SelectTriggerStyler().labelTransition(...)` animates the label between
+  selections and reports the direction of the change.
 - **[Calendar](https://github.com/btwld/remix/blob/main/docs/components/calendar.mdx)** — controlled Gregorian date selection. `value` is nullable;
   `firstDate`/`lastDate` are required and inclusive. Compare civil year/month/day
   fields, not instants; callbacks return local date-only `DateTime` values,
@@ -141,6 +175,10 @@ Sections: [Actions](#actions) · [Forms](#forms) · [Data display](#data-display
   `onDisabled`). Vanilla, Fortal and HeroUI ship `<Prefix>Calendar` with icon navigation, growing Select
   selectors and all day states; install `calendar`. `CalendarStyler.call(...)`
   builds a `RemixCalendar` with the supplied style.
+  Recipe hooks, unset by default: `monthTransition(RemixMonthTransition)`
+  animates the outgoing and incoming month grids; `fixedWeeks(true)` always
+  lays out six week rows; `selectionLayer` paints one selection shape beneath
+  the days from a `RemixCalendarSelection` (cells, week segments, cell size).
 - **[RangeCalendar](https://github.com/btwld/remix/blob/main/docs/components/range_calendar.mdx)** — controlled complete inclusive `CivilDateRange?`, sharing
   Calendar navigation and day anatomy. First activation anchors locally without
   a callback; second eligible activation requests one ordered range and clears
@@ -166,6 +204,9 @@ Sections: [Actions](#actions) · [Forms](#forms) · [Data display](#data-display
   Use `icon` for a decorative leading date-picker icon, `placeholderStyle`
   for the null-value fragment, and `expandedStyle` for the open-panel fragment
   (merged last over `buttonStyle`). Finite trigger labels ellipsize on one line.
+  Both pickers take `trailingIcon`, a trigger `textBuilder`, a `footerBuilder`
+  drawn under the calendar at its width, and `closeDelay` to keep the panel
+  open briefly after a pick (skipped under reduced motion).
   Style children independently with `buttonStyle`, `popoverStyle`,
   `calendarStyle`, `navigationStyle` and `selectorStyle`; there is no DatePicker
   `style`/`styleSpec` or public controller.
@@ -191,7 +232,9 @@ Sections: [Actions](#actions) · [Forms](#forms) · [Data display](#data-display
 
 
 - **Avatar** — purely presentational; content precedence is `child` >
-  `labelBuilder`/`label` > `iconBuilder`/`icon`.
+  `labelBuilder`/`label` > `iconBuilder`/`icon`. `AvatarStyler().imageTransition(...)`
+  fades a loaded image in, optionally from a blur. `badge` pins a status dot to the
+  bottom end corner, outside the container clip.
 - **AvatarGroup** — a preset composition, not a Remix widget. HeroUI's
   `avatar_group` overlaps the avatars you pass. Fortal's spaces avatars built
   from `<Prefix>AvatarGroupMember` values, counts `+N` in the last of `max`
@@ -199,7 +242,11 @@ Sections: [Actions](#actions) · [Forms](#forms) · [Data display](#data-display
 - **DataTable** — fully controlled: the caller supplies the current page in
   final order, and sort/selection/pagination callbacks report intent only —
   they never mutate or fetch rows. Its styler has a generic `call<T>()`
-  builder (see [Styling](styling.md)).
+  builder (see [Styling](styling.md)). `onSorted`, `onSortedAscending`, and
+  `onSortedDescending` style the header and body cells of the sorted column.
+  `sortIconPlacement(.inward)` puts the sort arrow before end-aligned labels.
+  `footerBuilder` pins caller content, such as a selection summary, below the
+  rows.
 - **Skeleton** — a decorative loading placeholder that preserves its child's
   geometry and local state. While `loading`, the child cannot paint, receive
   input or focus, tick, or appear in semantics — announce loading state
@@ -282,7 +329,11 @@ for Overlay, Navigator and toast scope placement.
 - **showRemixDialog** — works even when the calling context has no
   `MixScope`; when one exists, it clones that scope's tokens and modifier
   order into the dialog route. Default `barrierColor` is `Color(0x8A000000)`.
-  `RemixDialog` also takes `scrollable` (default `false`).
+  `RemixDialog` also takes `scrollable` (default `false`), and `onClose` with
+  a required `closeLabel` for a close button at the end of a header row. The
+  header layout (`DialogStyler().header(...)`, `.body(...)`,
+  `.closeButton(...)`) is opt-in; without it or `onClose` the dialog keeps one
+  column.
   `transitionDuration` (default 400ms) times the entrance;
   `reverseTransitionDuration` times the exit and defaults to
   `transitionDuration`. Reduced motion skips both.
@@ -302,7 +353,10 @@ for Overlay, Navigator and toast scope placement.
   `transitionBuilder` (`(context, animation, child)`) replaces the fade around
   the styled surface; inside it, `OverlayPlacement.of(context)` gives the
   placed side. Reduced motion shows and hides it at once, whatever the
-  durations.
+  durations. A style can set the same motion and the placement through
+  `TooltipStyler().transitionBuilder(...)`, `.animationStyle(...)`, and
+  `.positioning(...)`; widget arguments left at their defaults let the style
+  decide.
 - **RemixMenu\<T\>** — `RemixMenuTrigger` and every entry type are
   **configuration objects, not widgets**. The sealed entry hierarchy is
   `RemixMenuItem<T>`, `RemixMenuCheckboxItem<T>`, `RemixMenuRadioGroup<T>`
@@ -328,6 +382,15 @@ for Overlay, Navigator and toast scope placement.
   `RemixMenuTrigger` is the trigger for `FortalMenu`; there is no separate
   Fortal trigger type. Size the panel from the trigger with
   `MenuStyler().overlay(FlexBoxStyler().minWidth(remixAnchorWidth()))`.
+  The default and builder triggers resolve with `WidgetState.selected` while
+  the menu is open (until its exit starts): style the open trigger with
+  `MenuTriggerStyler().onSelected(...)`. `RemixMenuTrigger(trailingIcon:)`
+  adds an icon after the label, styled by `MenuTriggerStyler().trailingIcon`,
+  which can also set the glyph (`IconStyler().icon(...)`) for a preset chevron.
+  Root panel placement comes from `RemixMenu.positioning` when passed,
+  otherwise from `MenuStyler().positioning(OverlayPositionConfig(...))`.
+  `MenuStyler().itemTransition(RemixMenuItemTransition(builder:))` wraps each
+  root-panel entry with the panel animation, `index` and `count` for a stagger.
   Show a keyboard shortcut or count on a row with `trailingText:` (ordinary,
   checkbox, radio, and submenu items) rather than a hand-built row; style it
   with `MenuItemStyler().trailingText(...)`, which inherits the label style.
@@ -345,6 +408,9 @@ for Overlay, Navigator and toast scope placement.
   per-toast `RemixToastData.style` (for example
   `fortalToastStyle(intent: FortalToastIntent.error)`) merges over it. The
   generated `FortalToast` is for static previews, not for `showRemixToast`.
+  The scope's style also sets the motion: `ToastStyler().animationStyle(...)`
+  and `.transitionBuilder((context, animation, placement, child) => ...)`;
+  per-toast styles do not. `.iconContainer(BoxStyler())` boxes the icon.
   Place the scope per [host requirements](../SKILL.md#provide-only-the-host-capabilities-in-use).
 
 ## Navigation
@@ -367,7 +433,9 @@ for Overlay, Navigator and toast scope placement.
   `controller` is `NakedTabController`, which the `remix` barrel does not
   re-export — import it from `package:naked_ui/naked_ui.dart` directly.
   `maintainState` (default `true`) lives on `RemixTabView`, a different
-  widget, not on `RemixTabs`.
+  widget, not on `RemixTabs`. Views swap at once unless `RemixTabView` gets a
+  `transitionBuilder(context, animation, direction, child)`; `direction` is
+  `1`, `-1`, or `0` along the bar's axis, and `animationStyle` sets timing.
 - **RemixAccordionGroup\<T\>** — purely behavioral; `controller` is
   **required**: `RemixAccordionController<String>(min: 0, max: 1)`. Menu
   auto-creates a `MenuController` when its own `controller` is omitted.
@@ -382,6 +450,10 @@ for Overlay, Navigator and toast scope placement.
   frame. Widget-state variants (`onHovered`, `onPressed`, `onFocused`,
   `onFocusVisible`, `onDisabled`) describe interaction with the trigger but
   resolve once for the whole item, so they may style `container` too.
+  `.contentMotion(...)` takes a curve or spring config (or
+  `AnimationConfig.reversible`) for open and close; the default is linear
+  200 ms. `.trailingIcon(IconStyler().icon(...))` replaces the default
+  plus/minus glyph with one icon in both states.
 - **Breadcrumbs** — a preset composition, not a Remix widget. HeroUI's
   `breadcrumbs` wraps onto more lines; Fortal's keeps one line, ellipsizes its
   steps and renders actionable ones as `<Prefix>Link`. The last step is the
