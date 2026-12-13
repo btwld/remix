@@ -18,6 +18,8 @@ import 'package:demo/components/avatar.dart' as _demo_components_avatar;
 import 'package:demo/components/avatar_group.dart'
     as _demo_components_avatar_group;
 import 'package:demo/components/badge.dart' as _demo_components_badge;
+import 'package:demo/components/bottom_sheet.dart'
+    as _demo_components_bottom_sheet;
 import 'package:demo/components/breadcrumbs.dart'
     as _demo_components_breadcrumbs;
 import 'package:demo/components/button.dart' as _demo_components_button;
@@ -355,6 +357,15 @@ final directories = <_widgetbook.WidgetbookNode>[
           _widgetbook.WidgetbookUseCase(
             name: 'Catalog',
             builder: _demo_components_badge.buildBadgeCatalogUseCase,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'RemixBottomSheet',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Bottom Sheet Component',
+            builder: _demo_components_bottom_sheet.buildBottomSheetUseCase,
           ),
         ],
       ),

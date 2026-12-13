@@ -20,6 +20,7 @@ List<(String, Style<Object?>)> _recipes(BuildContext context) => [
     ('avatar/$v', fortalAvatarStyle(variant: v)),
   for (final v in FortalBadgeVariant.values)
     ('badge/$v', fortalBadgeStyle(variant: v)),
+  ('bottom sheet', fortalBottomSheetStyle()),
   for (final v in FortalButtonVariant.values)
     ('button/$v', fortalButtonStyle(variant: v)),
   for (final v in FortalButtonGroupVariant.values) ...[

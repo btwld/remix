@@ -9,6 +9,8 @@
     "lib/ui/components/action_button.dart": "btwld/remix/registry#fortal/action_button",
     "lib/ui/components/avatar_group.dart": "btwld/remix/registry#fortal/avatar_group",
     "lib/ui/components/base_button.dart": "btwld/remix/registry#fortal/base_button",
+    "lib/ui/components/bottom_sheet.dart": "btwld/remix/registry#fortal/bottom_sheet",
+    "lib/ui/components/bottom_sheet.g.dart": "btwld/remix/registry#fortal/bottom_sheet",
     "lib/ui/components/breadcrumbs.dart": "btwld/remix/registry#fortal/breadcrumbs",
     "lib/ui/components/button.dart": "btwld/remix/registry#fortal/button",
     "lib/ui/components/button.g.dart": "btwld/remix/registry#fortal/button",

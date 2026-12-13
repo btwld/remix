@@ -8,6 +8,7 @@ export 'components/avatar.dart';
 export 'components/avatar_group.dart';
 export 'components/badge.dart';
 export 'components/base_button.dart';
+export 'components/bottom_sheet.dart';
 export 'components/breadcrumbs.dart';
 export 'components/button.dart';
 export 'components/button_group.dart';
