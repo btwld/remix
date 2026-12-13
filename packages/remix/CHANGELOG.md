@@ -109,6 +109,10 @@
   and, declared after `onDisabled`, overrides the disabled look.
 - Add `RemixSegmentedControlItem.trailing` for content after the label, such
   as a count badge.
+- Tag input: add `RemixTagInput`, `TagInputSpec`, and `TagInputTagSpec` on
+  Naked UI's `NakedTagInput`. Tags resolve their own style (`onSelected` while
+  picked), and each remove button resolves an `IconButtonStyler` in its own
+  state.
 - Color picker: add `RemixColorPicker` on `NakedAreaSlider`, `NakedSlider`,
   `NakedTextField` and `NakedRadioGroup`: a saturation and brightness area, a
   hue bar, an optional opacity bar, an optional hex input and optional

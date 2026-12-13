@@ -59,6 +59,7 @@ export 'src/fortal/components/progress.dart';
 export 'src/fortal/components/radio.dart';
 export 'src/fortal/components/rating.dart';
 export 'src/fortal/components/search_field.dart';
+export 'src/fortal/components/tag_input.dart';
 export 'src/fortal/components/range_slider.dart';
 export 'src/fortal/components/segmented_control.dart';
 export 'src/fortal/components/multi_select.dart';

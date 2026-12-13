@@ -94,6 +94,8 @@ List<(String, Style<Object?>)> _recipes(BuildContext context) => [
   ('tabs/bar', fortalTabBarStyle()),
   ('tabs/tab', fortalTabStyle()),
   ('tabs/view', fortalTabViewStyle()),
+  ('tag input', fortalTagInputStyle()),
+  ('tag input/tag', fortalTagInputTagStyle()),
   for (final v in FortalToastVariant.values)
     ('toast/$v', fortalToastStyle(variant: v)),
   for (final v in FortalToggleVariant.values)

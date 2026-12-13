@@ -223,6 +223,15 @@ final _cells = <String, Widget Function()>{
     width: 240,
     child: FortalSearchField(semanticLabel: 'Search', hintText: 'Search'),
   ),
+  'tag_input': () => SizedBox(
+    width: 240,
+    child: FortalTagInput(
+      label: 'Topics',
+      hintText: 'Add a tag',
+      value: const ['design'],
+      onChanged: _noop,
+    ),
+  ),
   'skeleton': () =>
       const FortalSkeleton(child: SizedBox(width: 120, height: 16)),
   'segmented_control': () => FortalSegmentedControl<String>(

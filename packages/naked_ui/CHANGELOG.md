@@ -22,6 +22,10 @@
 - Context menu: add `NakedContextMenu`, a menu that opens at a point on its
   target from a secondary click, a touch long press, the ContextMenu key or
   Shift+F10, and the semantics long-press action.
+- Tag input: add `NakedTagInput` and `NakedTagInputTag`. Enter, a separator,
+  and focus loss commit the draft into a caller-owned list, with a duplicate
+  policy and an optional limit. Backspace and the arrow keys pick a tag and
+  remove it; each tag is one semantics node with a remove action.
 
 ### Fixes
 

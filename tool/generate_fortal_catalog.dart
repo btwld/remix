@@ -141,6 +141,7 @@ const _unpagedFamilies = {
   'color_picker': 'Actions and inputs',
   'number_field': 'Actions and inputs',
   'search_field': 'Actions and inputs',
+  'tag_input': 'Actions and inputs',
   'surface': 'Layout',
 };
 
