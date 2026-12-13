@@ -1,11 +1,14 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:naked_ui/naked_ui.dart';
 import 'package:naked_ui_example/api/naked_combobox.0.dart' as combobox;
 import 'package:naked_ui_example/api/naked_slider.0.dart' as slider;
 import 'package:naked_ui_example/api/naked_textfield.0.dart' as textfield;
+import 'package:naked_ui_example/registry.dart';
 import 'package:naked_ui_example/src/example_app.dart';
 
 void main() {
@@ -39,6 +42,35 @@ void main() {
       }
     });
   }
+
+  testWidgets('the area and both channel sliders share one selection', (
+    tester,
+  ) async {
+    final demo = DemoRegistry.find('area-slider')!;
+    await tester.pumpWidget(
+      ExampleApp(
+        child: Center(child: Builder(builder: demo.builder)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(NakedAreaSlider));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pump();
+    expect(find.text('Saturation 50%'), findsOneWidget);
+    expect(find.text('Brightness 51%'), findsOneWidget);
+
+    for (final name in ['Saturation', 'Brightness']) {
+      final channel = find.semantics.byLabel(name).evaluate().single;
+      channel.owner!.performAction(channel.id, ui.SemanticsAction.increase);
+      await tester.pump();
+    }
+    final area = find.semantics
+        .byLabel('Saturation and brightness')
+        .evaluate()
+        .single;
+    expect(area.getSemanticsData().value, 'Saturation 51%, brightness 52%');
+  });
 
   testWidgets(
     'RTL slider painting follows its controlled value and rail origin',

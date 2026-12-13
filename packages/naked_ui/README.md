@@ -33,6 +33,7 @@ or see the [documentation source](../../naked_ui_docs/README.md) to contribute.
 - NakedScrollbar — styleable scrollbar thumb and track
 - NakedSearchField — clearable search input behavior for a caller-built editor, with focus restoration and IME-safe Escape
 - NakedSlider — arbitrary multi-thumb slider with per-thumb focus + semantics
+- NakedAreaSlider — two-axis slider: one thumb moved across an area by pointer or keys
 - NakedTextField — headless text input on EditableText with observable interaction states
 - NakedTextMagnifier — headless text magnifier on RawMagnifier with line-jump animation
 - NakedToggle / NakedToggleGroup — toggle button or switch behavior and single-select groups
