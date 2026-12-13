@@ -548,6 +548,72 @@ void main() {
     );
   });
 
+  for (final direction in TextDirection.values) {
+    testWidgets('start padding overrides only the leading edge in $direction', (
+      tester,
+    ) async {
+      await tester.pumpRemixApp(
+        _Host(style: ColorPickerStyler().padding(.start(20))),
+        accent: .orla,
+        textDirection: direction,
+      );
+      await tester.pumpAndSettle();
+
+      final panel = tester.getRect(find.byType(FortalColorPicker));
+      final area = tester.getRect(_painted);
+      // One pixel of border and eight of area margin sit outside each edge.
+      final left = area.left - panel.left;
+      final right = panel.right - area.right;
+      expect(direction == TextDirection.ltr ? left : right, 1 + 20 + 8);
+      expect(direction == TextDirection.ltr ? right : left, 1 + 6 + 8);
+      expect(area.top - panel.top, 1 + 6 + 8);
+    });
+  }
+
+  testWidgets('the controls accept directional margins and padding', (
+    tester,
+  ) async {
+    await tester.pumpRemixApp(
+      _Host(
+        style: ColorPickerStyler()
+            .area(BoxStyler().margin(.start(12)))
+            .track(BoxStyler().margin(.end(12)))
+            .input(BoxStyler().padding(.end(16)).margin(.start(12)))
+            .swatches(FlexBoxStyler().margin(.start(12))),
+      ),
+      accent: .orla,
+    );
+    await tester.pumpAndSettle();
+
+    final panel = tester.getRect(find.byType(FortalColorPicker));
+    expect(tester.getRect(_painted).left - panel.left, 1 + 6 + 12);
+    expect(panel.right - tester.getRect(_rail(_bars.first)).right, 1 + 6 + 12);
+    expect(tester.getRect(_input).left - panel.left, 1 + 6 + 12 + 1 + 10);
+    expect(
+      _inputBox(tester).padding!.resolve(TextDirection.ltr),
+      const EdgeInsets.only(left: 10, right: 16),
+    );
+    expect(tester.getRect(_swatch('#6699CC')).left - panel.left, 1 + 6 + 12);
+  });
+
+  testWidgets('the Fortal recipe can override an existing panel style', (
+    tester,
+  ) async {
+    await tester.pumpRemixApp(
+      RemixColorPicker(
+        style: ColorPickerStyler()
+            .padding(.all(4))
+            .input(BoxStyler().padding(.top(2)))
+            .merge(fortalColorPickerStyle()),
+      ),
+      accent: .orla,
+    );
+    await tester.pumpAndSettle();
+
+    expect(_panel(tester).padding, const EdgeInsets.fromLTRB(6, 6, 6, 14));
+    expect(_inputBox(tester).padding, const EdgeInsets.fromLTRB(10, 2, 10, 0));
+  });
+
   testWidgets('a caller can merge plain insets onto every part', (
     tester,
   ) async {
