@@ -34,6 +34,7 @@ List<(String, Style<Object?>)> _recipes(BuildContext context) => [
   ],
   for (final v in FortalCodeVariant.values)
     ('code/$v', fortalCodeStyle(context, variant: v)),
+  ('color picker', fortalColorPickerStyle()),
   for (final v in FortalTextFieldVariant.values) ...[
     ('combobox/$v', fortalComboboxStyle(variant: v)),
     ('text field/$v', fortalTextFieldStyle(variant: v)),

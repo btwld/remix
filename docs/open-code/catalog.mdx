@@ -3,6 +3,12 @@ title: Preset catalogs
 description: The items each preset installs, with charts, icons, behavioral widgets, and Agent surfaces
 ---
 
+Run `remix list --json` in your app to see the items available for the
+preset and registry revision pinned in `remix.yaml`. A recipe listed here
+may require a newer revision. For example, you can install Fortal's
+`color_picker` from `registry-stable` only if the promoted revision
+includes it and your app uses that revision.
+
 ## Vanilla preset catalog
 
 The official registry is deliberately small, and every item after `theme`
@@ -71,6 +77,7 @@ The installer rejects older resolved versions before it writes source.
 | `chart` | `UiLineChart`, `UiBarChart`, `UiPieChart` | — |
 | `checkbox` | `UiCheckbox`, `UiCheckboxGroupItem` | — |
 | `code` | `UiCode` (Vanilla) | — |
+| `color_picker` | `UiColorPicker` (Fortal) | — |
 | `combobox` | `UiCombobox` (every preset; installs `theme` and `text_field`) | — |
 | `dashboard_demo` | `UiDashboardDemo` (from `recipes/dashboard/dashboard_demo.dart`, not `ui.dart`) | — |
 | `dashboard_shell` | `UiDashboardShell` | — |

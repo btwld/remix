@@ -11,6 +11,11 @@ Choose a preset offered by your pinned registry. The official catalog serves
 behavior dependency; the application owns its tokens, theme values, component
 recipes, and generated adapters.
 
+Run `remix list --json` in your app to see which items its pinned registry
+provides. If the list omits a recipe such as Fortal's `color_picker`, check
+that your preset and registry revision include it. Updating the CLI alone
+leaves the app's registry pin unchanged.
+
 The Vanilla and Fortal catalogs include an opt-in `icons` seam and cover the
 core Remix component surface: `accordion`, `app_bar`, `avatar`, `badge`, `button`, `callout`, `card`,
 `checkbox`, `data_list`, `data_table`, `dialog`, `disclosure`, `divider`,
@@ -28,7 +33,9 @@ The Fortal
 preset also includes `base_button`, `code`, `heading`, `kbd`, `text`,
 `typography`, `avatar_group`, a spaced row of `avatar`s, `breadcrumbs`,
 a one-line trail of `link`s, `search_field`, a `text_field` with a search
-glyph and clear button, and `surface`, a `card` at four levels of emphasis.
+glyph and clear button, `surface`, a `card` at four levels of emphasis, and
+`color_picker`, a saturation and brightness
+area with hue and opacity bars, a hex input and swatches.
 Vanilla also provides `range_slider`, which installs
 `slider` and generates a two-bound `<Prefix>RangeSlider`. The `data_table` item
 uses `checkbox`, `icon_button`, and `select` for its controls; `toast` uses `button` and `icon_button` for its
