@@ -11,6 +11,8 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:demo/components/accordion.dart' as _demo_components_accordion;
+import 'package:demo/components/action_button.dart'
+    as _demo_components_action_button;
 import 'package:demo/components/app_bar.dart' as _demo_components_app_bar;
 import 'package:demo/components/avatar.dart' as _demo_components_avatar;
 import 'package:demo/components/avatar_group.dart'
@@ -19,6 +21,8 @@ import 'package:demo/components/badge.dart' as _demo_components_badge;
 import 'package:demo/components/breadcrumbs.dart'
     as _demo_components_breadcrumbs;
 import 'package:demo/components/button.dart' as _demo_components_button;
+import 'package:demo/components/button_group.dart'
+    as _demo_components_button_group;
 import 'package:demo/components/calendar.dart' as _demo_components_calendar;
 import 'package:demo/components/callout.dart' as _demo_components_callout;
 import 'package:demo/components/card.dart' as _demo_components_card;
@@ -32,6 +36,8 @@ import 'package:demo/components/color_picker.dart'
 import 'package:demo/components/combobox.dart' as _demo_components_combobox;
 import 'package:demo/components/context_menu.dart'
     as _demo_components_context_menu;
+import 'package:demo/components/copy_button.dart'
+    as _demo_components_copy_button;
 import 'package:demo/components/data_list.dart' as _demo_components_data_list;
 import 'package:demo/components/data_table.dart' as _demo_components_data_table;
 import 'package:demo/components/date_picker.dart'
@@ -51,6 +57,9 @@ import 'package:demo/components/multi_select.dart'
     as _demo_components_multi_select;
 import 'package:demo/components/number_field.dart'
     as _demo_components_number_field;
+import 'package:demo/components/pagination.dart' as _demo_components_pagination;
+import 'package:demo/components/password_field.dart'
+    as _demo_components_password_field;
 import 'package:demo/components/popover.dart' as _demo_components_popover;
 import 'package:demo/components/progress.dart' as _demo_components_progress;
 import 'package:demo/components/radio.dart' as _demo_components_radio;
@@ -66,6 +75,8 @@ import 'package:demo/components/sidebar.dart' as _demo_components_sidebar;
 import 'package:demo/components/skeleton.dart' as _demo_components_skeleton;
 import 'package:demo/components/slider.dart' as _demo_components_slider;
 import 'package:demo/components/spinner.dart' as _demo_components_spinner;
+import 'package:demo/components/split_button.dart'
+    as _demo_components_split_button;
 import 'package:demo/components/surface.dart' as _demo_components_surface;
 import 'package:demo/components/switch.dart' as _demo_components_switch;
 import 'package:demo/components/tabs.dart' as _demo_components_tabs;
@@ -84,6 +95,15 @@ final directories = <_widgetbook.WidgetbookNode>[
   _widgetbook.WidgetbookFolder(
     name: 'components',
     children: [
+      _widgetbook.WidgetbookComponent(
+        name: 'FortalActionButton',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Action Button Component',
+            builder: _demo_components_action_button.buildActionButtonUseCase,
+          ),
+        ],
+      ),
       _widgetbook.WidgetbookComponent(
         name: 'FortalAvatarGroup',
         useCases: [
@@ -113,11 +133,38 @@ final directories = <_widgetbook.WidgetbookNode>[
         ],
       ),
       _widgetbook.WidgetbookComponent(
+        name: 'FortalButtonGroup',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Button Group Component',
+            builder: _demo_components_button_group.buildButtonGroupUseCase,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Catalog',
+            builder:
+                _demo_components_button_group.buildButtonGroupCatalogUseCase,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
         name: 'FortalCode',
         useCases: [
           _widgetbook.WidgetbookUseCase(
             name: 'Catalog',
             builder: _demo_components_code.buildCodeCatalogUseCase,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'FortalCopyButton',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Catalog',
+            builder: _demo_components_copy_button.buildCopyButtonCatalogUseCase,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Copy Button Component',
+            builder: _demo_components_copy_button.buildCopyButtonUseCase,
           ),
         ],
       ),
@@ -177,6 +224,24 @@ final directories = <_widgetbook.WidgetbookNode>[
         ],
       ),
       _widgetbook.WidgetbookComponent(
+        name: 'FortalPagination',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Pagination Component',
+            builder: _demo_components_pagination.buildPaginationUseCase,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'FortalPasswordField',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Password Field Component',
+            builder: _demo_components_password_field.buildPasswordFieldUseCase,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
         name: 'FortalSearchField',
         useCases: [
           _widgetbook.WidgetbookUseCase(
@@ -187,6 +252,20 @@ final directories = <_widgetbook.WidgetbookNode>[
           _widgetbook.WidgetbookUseCase(
             name: 'Search Field Component',
             builder: _demo_components_search_field.buildSearchFieldUseCase,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'FortalSplitButton',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Catalog',
+            builder:
+                _demo_components_split_button.buildSplitButtonCatalogUseCase,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Split Button Component',
+            builder: _demo_components_split_button.buildSplitButtonUseCase,
           ),
         ],
       ),

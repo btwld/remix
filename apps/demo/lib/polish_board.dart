@@ -190,6 +190,11 @@ final _families = <_Family>[
   ),
   (id: 'tabs', group: 'Actions', build: tabs.buildTabsCatalogUseCase),
   (id: 'link', group: 'Actions', build: link.buildLinkCatalogUseCase),
+  (id: 'action_button', group: 'Actions', build: _actionButtonMatrix),
+  (id: 'copy_button', group: 'Actions', build: _copyButtonMatrix),
+  (id: 'split_button', group: 'Actions', build: _splitButtonMatrix),
+  (id: 'pagination', group: 'Actions', build: _paginationMatrix),
+  (id: 'button_group', group: 'Actions', build: _buttonGroupMatrix),
   (
     id: 'breadcrumbs',
     group: 'Actions',
@@ -244,6 +249,7 @@ final _families = <_Family>[
     group: 'Inputs',
     build: search_field.buildSearchFieldCatalogUseCase,
   ),
+  (id: 'password_field', group: 'Inputs', build: _passwordFieldMatrix),
   (id: 'tag_input', group: 'Inputs', build: _tagInputMatrix),
   (
     id: 'number_field',
@@ -474,6 +480,78 @@ class _Grid extends CustomPainter {
   @override
   bool shouldRepaint(_Grid oldDelegate) => color != oldDelegate.color;
 }
+
+Widget _actionButtonMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['default'],
+  rows: const ['idle', 'disabled'],
+  cellWidth: 200,
+  cell: (row, column) => FortalActionButton(
+    label: 'Save changes',
+    onAction: row == 0 ? () async {} : null,
+  ),
+);
+
+Widget _copyButtonMatrix(BuildContext context) => CatalogMatrix(
+  columns: labelsOf(FortalCopyButtonVariant.values),
+  rows: const ['label', 'icon only'],
+  cellWidth: 140,
+  cell: (row, column) => FortalCopyButton(
+    value: 'npm i remix',
+    variant: FortalCopyButtonVariant.values[column],
+    iconOnly: row == 1,
+  ),
+);
+
+Widget _splitButtonMatrix(BuildContext context) => CatalogMatrix(
+  columns: labelsOf(FortalSplitButtonVariant.values),
+  rows: const ['enabled', 'disabled'],
+  cellWidth: 220,
+  cell: (row, column) => FortalSplitButton<String>(
+    variant: FortalSplitButtonVariant.values[column],
+    label: 'Deploy',
+    enabled: row == 0,
+    onPressed: () {},
+    items: const [RemixMenuItem(value: 'preview', label: 'Deploy preview')],
+  ),
+);
+
+Widget _paginationMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['default'],
+  rows: const ['first', 'middle'],
+  cellWidth: 320,
+  cell: (row, column) => FortalPagination(
+    page: row == 0 ? 1 : 6,
+    pageCount: 12,
+    onPageChanged: (_) {},
+  ),
+);
+
+Widget _passwordFieldMatrix(BuildContext context) => CatalogMatrix(
+  columns: const ['default'],
+  rows: const ['empty', 'helper'],
+  cellWidth: 280,
+  cell: (row, column) => FortalPasswordField(
+    label: 'Password',
+    hintText: 'Enter a password',
+    helperText: row == 1 ? 'At least 12 characters.' : null,
+  ),
+);
+
+Widget _buttonGroupMatrix(BuildContext context) => CatalogMatrix(
+  columns: labelsOf(FortalButtonGroupVariant.values),
+  rows: const ['size 2', 'size 1', 'disabled'],
+  cellWidth: 300,
+  cell: (row, column) => FortalButtonGroup<String>(
+    variant: FortalButtonGroupVariant.values[column],
+    size: row == 1 ? .size1 : .size2,
+    enabled: row != 2,
+    items: [
+      FortalButtonGroupItem(label: 'Merge', onPressed: () {}),
+      FortalButtonGroupItem(label: 'Rebase', onPressed: () {}),
+    ],
+    menuItems: const [RemixMenuItem(value: 'squash', label: 'Squash')],
+  ),
+);
 
 Widget _tagInputMatrix(BuildContext context) => CatalogMatrix(
   columns: const ['default'],

@@ -21,10 +21,15 @@ class FortalIndicatorTrack extends StatefulWidget {
     required this.selected,
     required this.indicator,
     this.timing = FortalTiming.morph,
+    this.jump = false,
     required this.child,
   });
 
   final Object? selected;
+
+  /// Places the indicator on the selected anchor at once instead of
+  /// travelling there, for an indicator that was hidden where it last sat.
+  final bool jump;
 
   /// Sized to the selected anchor's box.
   final Widget indicator;
@@ -154,6 +159,7 @@ class _FortalIndicatorTrackState extends State<FortalIndicatorTrack>
           registry: _registry,
           selected: widget.selected,
           timing: widget.timing,
+          jump: widget.jump,
           reduceMotion: reduceMotion,
           children: [
             IgnorePointer(child: ExcludeSemantics(child: widget.indicator)),
@@ -171,6 +177,7 @@ class _IndicatorTrack extends MultiChildRenderObjectWidget {
     required this.registry,
     required this.selected,
     required this.timing,
+    required this.jump,
     required this.reduceMotion,
     required super.children,
   });
@@ -179,6 +186,7 @@ class _IndicatorTrack extends MultiChildRenderObjectWidget {
   final _AnchorRegistry registry;
   final Object? selected;
   final FortalTiming timing;
+  final bool jump;
   final bool reduceMotion;
 
   @override
@@ -188,6 +196,7 @@ class _IndicatorTrack extends MultiChildRenderObjectWidget {
         registry: registry,
         selected: selected,
         timing: timing,
+        jump: jump,
         reduceMotion: reduceMotion,
       );
 
@@ -199,6 +208,7 @@ class _IndicatorTrack extends MultiChildRenderObjectWidget {
     renderObject
       ..selected = selected
       ..timing = timing
+      ..jump = jump
       ..reduceMotion = reduceMotion;
   }
 }
@@ -214,6 +224,7 @@ class _RenderIndicatorTrack extends RenderBox
     required this.registry,
     required this._selected,
     required this.timing,
+    required this.jump,
     required this.reduceMotion,
   }) {
     _clock = FortalMotionClock(vsync, markNeedsLayout);
@@ -230,6 +241,7 @@ class _RenderIndicatorTrack extends RenderBox
   late final FortalChannel _width;
   late final FortalChannel _height;
   FortalTiming timing;
+  bool jump;
   bool reduceMotion;
 
   Object? get selected => _selected;
@@ -265,7 +277,8 @@ class _RenderIndicatorTrack extends RenderBox
         anchor.getTransformTo(this),
         Offset.zero & anchor.laidOutSize!,
       );
-      final jump = reduceMotion || !_placed || _placedFor == _selected;
+      final jump =
+          reduceMotion || this.jump || !_placed || _placedFor == _selected;
       _clock
         ..animate(_left, rect.left, timing, jump: jump)
         ..animate(_top, rect.top, timing, jump: jump)
