@@ -677,58 +677,6 @@ RemixMenuTrigger fortalDataTableActionsTrigger(String semanticLabel) =>
       ),
     );
 
-/// Empty state shown when a search or filter matches nothing.
-class FortalEmptyState extends StatelessWidget {
-  const FortalEmptyState({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.body,
-    this.action,
-  });
-
-  /// The icon above the message.
-  final IconData icon;
-
-  /// The heading of the message.
-  final String title;
-
-  /// The explanation under the heading.
-  final String body;
-
-  /// A control shown under the message. Omitted when null.
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) => Box(
-    style: BoxStyler().alignment(.center),
-    child: ColumnBox(
-      style: FlexBoxStyler()
-          .maxWidth(340)
-          .padding(.symmetric(vertical: 44, horizontal: 24))
-          .mainAxisSize(.min)
-          .crossAxisAlignment(.center)
-          .spacing(10),
-      children: [
-        FortalAvatar.soft(icon: icon, size: .size4),
-        FortalHeading(
-          title,
-          headingLevel: 2,
-          size: .size3,
-          weight: .medium,
-          align: .center,
-        ),
-        StyledText(
-          body,
-          style: dashboardText(.size2, tone: .muted).textAlign(.center),
-        ),
-        if (action case final action?)
-          Box(style: BoxStyler().padding(.top(4)), child: action),
-      ],
-    ),
-  );
-}
-
 /// How a [FortalDashboardChartLegendItem] draws its swatch.
 enum FortalDashboardChartLegendPattern { solid, dashed, dot }
 

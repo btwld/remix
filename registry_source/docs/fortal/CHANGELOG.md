@@ -29,6 +29,46 @@
   ink group. `size1` is 32px. Each segment is a button of its own.
 - `FortalIndicatorTrack` takes `jump`, which places the indicator on its
   anchor at once instead of travelling there.
+- Add `FortalStepper`: a read-only steps indicator, horizontal or vertical.
+  28px markers show a number, a check once complete or an alert on error,
+  joined by 2px connectors that fill one after another as `current` moves;
+  the current step sits in an accent-tinted ring. Narrow horizontal steppers
+  fold into markers with the current step named underneath.
+- Add `FortalEmptyState`, promoted from the dashboard demo into its own
+  registry item: a 40px round icon tile over a 15px medium title, a 13px
+  body in even lines and an optional action. The tile settles in once, and
+  new copy rises in while the block springs to its height. The dashboard
+  demo's empty views now use it, so they change from a 48px soft accent
+  avatar and 340px copy to the tile and 288px copy. `icon` now defaults to
+  the folder.
+- Add `FortalHoverCard`: a read-only panel on `RemixTooltip` that opens 8px
+  under its trigger's start edge after a 500ms hover or on keyboard focus,
+  and stays open while the pointer is over it. `FortalHoverCardProfile` lays
+  out a portrait, name, role, bio, numbers and a footer line that settle in
+  one after another.
+- Add `FortalDrawer` and `showFortalDrawer`: a modal panel on the dialog
+  route, anchored to the right (default), left, top or bottom edge. It
+  springs in from its edge over a blurred scrim and leaves in 200ms with a
+  late fade. The Fortal dialog's close button now draws the focus ring.
+- Add `FortalTimePicker`, `FortalTime`, `FortalTimeFormat` and
+  `fortalTimePickerStyle`: a labelled time field over `RemixSelect` with
+  options every 1, 5, 10, 15 or 30 minutes from midnight, written in 12 or
+  24 hour form, a clock in the trigger and a dot on the chosen time.
+- Add `FortalScrollArea`: thin overlay scrollbars and edge fades over the
+  caller's scrollable. Each bar is a 5px pill of the foreground at 30% that
+  thickens to 7px at 46% under the pointer or while dragged, shows while
+  scrolling or while the pointer is over the area, and hides 900ms after
+  scrolling stops. Each edge with content past it fades over the hidden
+  distance, up to 28px. Scrolling, thumb drag and track paging stay
+  Flutter's own.
+- Add `FortalFileDropzone`: a file drop target and file list the app drives.
+  The zone is one button in a 24px-cornered surface with a fitted dashed edge
+  and three paper sheets over its label; under the pointer the sheets fan
+  out, and while the app reports a drag the dashes close into one line, the
+  label turns and the zone breathes. Rows show a file's size and status: an
+  upload bar and counted percentage on one spring, a drawn check, or a
+  failure that shakes and offers Retry. Flutter has no file drop or picker of
+  its own, so the app brings both.
 - Add `FortalRating`: outlined stars that fill in the warning tone, with the
   value in words beside them, a faint mark of the committed value under a hover
   preview, and a star-by-star fill sweep. Sizes `size1` to `size3`; needs the

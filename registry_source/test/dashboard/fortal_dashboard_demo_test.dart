@@ -978,6 +978,12 @@ void main() {
       await tester.pump();
       expect(cards(), findsNothing);
       expect(find.text('No editions found'), findsOneWidget);
+      expect(
+        tester
+            .getSemantics(find.bySemanticsLabel('No editions found'))
+            .headingLevel,
+        2,
+      );
 
       await tester.tap(find.text('Clear filters'));
       await tester.pump();
@@ -1329,6 +1335,12 @@ void main() {
       await tester.enterText(_field('customer-search'), 'nobody at all');
       await tester.pump();
       expect(find.text('No customers found'), findsOneWidget);
+      expect(
+        tester
+            .getSemantics(find.bySemanticsLabel('No customers found'))
+            .headingLevel,
+        2,
+      );
 
       await tester.tap(find.text('Clear filters'));
       await tester.pump();

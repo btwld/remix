@@ -263,6 +263,7 @@ IconButtonStyler _closeButton() => IconButtonStyler()
           .icon(.color(FortalTokens.gray12())),
     )
     .onPressed(IconButtonStyler().scale(.96))
+    .onFocusVisible(.containerEffects(fortalFocusOutline()))
     .animate(.easeOut(FortalMotion.fast));
 
 final _panelSpring = FortalSpringCurve(FortalMotion.springSmooth);

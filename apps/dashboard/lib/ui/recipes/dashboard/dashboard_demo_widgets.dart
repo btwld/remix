@@ -667,58 +667,6 @@ RemixMenuTrigger uiDataTableActionsTrigger(String semanticLabel) =>
       ),
     );
 
-/// Empty state shown when a search or filter matches nothing.
-class UiEmptyState extends StatelessWidget {
-  const UiEmptyState({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.body,
-    this.action,
-  });
-
-  /// The icon above the message.
-  final IconData icon;
-
-  /// The heading of the message.
-  final String title;
-
-  /// The explanation under the heading.
-  final String body;
-
-  /// A control shown under the message. Omitted when null.
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) => Box(
-    style: BoxStyler().alignment(.center),
-    child: ColumnBox(
-      style: FlexBoxStyler()
-          .maxWidth(340)
-          .padding(.symmetric(vertical: 44, horizontal: 24))
-          .mainAxisSize(.min)
-          .crossAxisAlignment(.center)
-          .spacing(10),
-      children: [
-        UiAvatar.soft(icon: icon, size: .size4),
-        UiHeading(
-          title,
-          headingLevel: 2,
-          size: .size3,
-          weight: .medium,
-          align: .center,
-        ),
-        StyledText(
-          body,
-          style: dashboardText(.size2, tone: .muted).textAlign(.center),
-        ),
-        if (action case final action?)
-          Box(style: BoxStyler().padding(.top(4)), child: action),
-      ],
-    ),
-  );
-}
-
 /// How a [UiDashboardChartLegendItem] draws its swatch.
 enum UiDashboardChartLegendPattern { solid, dashed, dot }
 

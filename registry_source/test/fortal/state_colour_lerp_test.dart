@@ -59,6 +59,9 @@ List<(String, Style<Object?>)> _recipes(BuildContext context) => [
   for (final v in FortalDataTableVariant.values)
     ('data table/$v', fortalDataTableStyle(variant: v)),
   ('dialog', fortalDialogStyle()),
+  ('drawer', fortalDrawerStyle()),
+  ('hover card', fortalHoverCardStyle()),
+  ('time picker', fortalTimePickerStyle()),
   for (final v in FortalDisclosureVariant.values)
     ('disclosure/$v', fortalDisclosureStyle(variant: v)),
   ('divider', fortalDividerStyle()),
@@ -201,8 +204,12 @@ const _composed = {
   'breadcrumbs': 'a render object of its own, with no Mix state fills',
   'date_picker': 'composes the button, popover and calendar recipes',
   'date_range_picker': 'composes the button, popover and calendar recipes',
+  'empty_state': 'composes the text and button recipes',
+  'file_dropzone': 'paints its zone and rows itself',
+  'scroll_area': 'paints its bars and fades itself',
   'search_field': 'composes the text field recipe',
   'sidebar_layout': 'composes the sidebar recipe',
+  'stepper': 'paints its markers and connectors itself',
 };
 
 void main() {

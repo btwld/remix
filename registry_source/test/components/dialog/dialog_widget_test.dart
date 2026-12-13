@@ -213,6 +213,35 @@ void main() {
     });
   }
 
+  testWidgets('Tab draws the Fortal focus ring on the close button', (
+    tester,
+  ) async {
+    await _pumpDialogSurface(
+      tester,
+      FortalDialog(title: 'Focusable', onClose: () {}, closeLabel: 'Close'),
+    );
+    FocusManager.instance.highlightStrategy = .alwaysTraditional;
+    addTearDown(() => FocusManager.instance.highlightStrategy = .automatic);
+    IconButtonSpec close() => tester
+        .widget<StyleSpecProvider<IconButtonSpec>>(
+          find.byType(StyleSpecProvider<IconButtonSpec>),
+        )
+        .spec
+        .spec;
+    expect(close().containerEffects?.outline, isNull);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+
+    final ring = close().containerEffects?.outline;
+    expect(ring?.width, 2);
+    expect(
+      ring?.color,
+      FortalTokens.focus8.resolve(tester.element(find.byType(RemixIconButton))),
+    );
+    expect(close().containerEffects?.outlineOffset, 2);
+  });
+
   testWidgets('without onClose the header keeps its divider and height', (
     tester,
   ) async {

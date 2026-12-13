@@ -5,6 +5,7 @@ import 'package:remix_ui_icons/remix_ui_icons.dart';
 import '../../components/calendar.dart';
 import '../../components/date_picker.dart';
 import '../../components/date_range_picker.dart';
+import '../../components/empty_state.dart';
 import 'dashboard_demo_data.dart';
 import 'dashboard_demo_page_header.dart';
 import 'dashboard_demo_typography.dart';
@@ -161,6 +162,7 @@ class _UiDashboardSchedulePageState extends State<UiDashboardSchedulePage> {
                   ),
                   if (inRange.isEmpty)
                     const UiEmptyState(
+                      headingLevel: 2,
                       icon: RemixIcons.calendar,
                       title: 'Nothing in this range',
                       body: 'Widen the range or add an event.',

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:remix/remix.dart';
 {{icon:import}}
 
+import '../../components/empty_state.dart';
 import 'dashboard_demo_data.dart';
 import 'dashboard_demo_page_header.dart';
 import 'dashboard_demo_text.dart';
@@ -331,6 +332,7 @@ class _{{typePrefix}}DashboardCustomersPageState
             _page = 0;
           }),
           emptyBuilder: (_) => {{typePrefix}}EmptyState(
+            headingLevel: 2,
             icon: {{icon:magnifyingGlass}},
             title: 'No customers found',
             body: 'Try a different name, email or city.',
@@ -576,6 +578,7 @@ class _{{typePrefix}}DashboardOrdersPageState extends State<{{typePrefix}}Dashbo
             _page = 0;
           }),
           emptyBuilder: (_) => {{typePrefix}}EmptyState(
+            headingLevel: 2,
             icon: {{icon:table}},
             title: 'No matching orders',
             body: 'Try another status or search term.',

@@ -11,7 +11,7 @@ This is the API reference. Start with the [Fortal overview](/fortal) for install
 
 A `—` value means the widget does not expose that axis. When values are listed but their default is `—`, the parameter is nullable with no pinned value. That is the typography path: an omitted size or weight resolves from the active scope's tokens (`text3`, regular) rather than from an enum, so a host text run cannot resize Fortal text. See [Typography](/fortal/typography).
 
-<CatalogSearch items={["FortalAccordion","FortalActionButton","FortalAppBar","FortalAvatar","FortalAvatarGroup","FortalBadge","FortalBottomSheet","FortalBreadcrumbs","FortalButton","FortalButtonGroup","FortalCalendar","FortalCallout","FortalCard","FortalCheckbox","FortalCode","FortalColorPicker","FortalCombobox","FortalContextMenu","FortalCopyButton","FortalDataList","FortalDataTable","FortalDatePicker","FortalDateRangePicker","FortalDialog","FortalDisclosure","FortalDivider","FortalHeading","FortalIconButton","FortalKbd","FortalLineChart","FortalLink","FortalMenu","FortalMultiSelect","FortalNumberField","FortalPagination","FortalPasswordField","FortalPopover","FortalProgress","FortalRadio","FortalRangeCalendar","FortalRangeSlider","FortalRating","FortalResizablePanels","FortalSearchField","FortalSegmentedControl","FortalSelect","FortalSidebar","FortalSidebarLayout","FortalSkeleton","FortalSlider","FortalSpinner","FortalSplitButton","FortalSurface","FortalSwitch","FortalTabBar","FortalTagInput","FortalText","FortalTextArea","FortalTextField","FortalToast","FortalToggle","FortalToggleGroup","FortalTooltip","FortalTreeView"]} />
+<CatalogSearch items={["FortalAccordion","FortalActionButton","FortalAppBar","FortalAvatar","FortalAvatarGroup","FortalBadge","FortalBottomSheet","FortalBreadcrumbs","FortalButton","FortalButtonGroup","FortalCalendar","FortalCallout","FortalCard","FortalCheckbox","FortalCode","FortalColorPicker","FortalCombobox","FortalContextMenu","FortalCopyButton","FortalDataList","FortalDataTable","FortalDatePicker","FortalDateRangePicker","FortalDialog","FortalDisclosure","FortalDivider","FortalDrawer","FortalEmptyState","FortalFileDropzone","FortalHeading","FortalHoverCard","FortalIconButton","FortalKbd","FortalLineChart","FortalLink","FortalMenu","FortalMultiSelect","FortalNumberField","FortalPagination","FortalPasswordField","FortalPopover","FortalProgress","FortalRadio","FortalRangeCalendar","FortalRangeSlider","FortalRating","FortalResizablePanels","FortalScrollArea","FortalSearchField","FortalSegmentedControl","FortalSelect","FortalSidebar","FortalSidebarLayout","FortalSkeleton","FortalSlider","FortalSpinner","FortalSplitButton","FortalStepper","FortalSurface","FortalSwitch","FortalTabBar","FortalTagInput","FortalText","FortalTextArea","FortalTextField","FortalTimePicker","FortalToast","FortalToggle","FortalToggleGroup","FortalTooltip","FortalTreeView"]} />
 
 ## At a glance
 
@@ -43,7 +43,11 @@ A `—` value means the widget does not expose that axis. When values are listed
 | `FortalDialog` | `size1`, `size2`, `size3`, `size4` | `size3` | — | — |
 | `FortalDisclosure` | `size1`, `size2`, `size3` | `size2` | `surface`, `soft` | `surface` |
 | `FortalDivider` | `size1`, `size2`, `size3`, `size4` | `size1` | — | — |
+| `FortalDrawer` | — | — | — | — |
+| `FortalEmptyState` | — | — | — | — |
+| `FortalFileDropzone` | — | — | — | — |
 | `FortalHeading` | `size1`, `size2`, `size3`, `size4`, `size5`, `size6`, `size7`, `size8`, `size9` | `size6` | — | — |
+| `FortalHoverCard` | — | — | — | — |
 | `FortalIconButton` | `size1`, `size2`, `size3`, `size4` | `size2` | `solid`, `soft`, `surface`, `outline`, `ghost` | `solid` |
 | `FortalKbd` | `size1`, `size2`, `size3`, `size4`, `size5`, `size6`, `size7`, `size8`, `size9` | — | — | — |
 | `FortalLineChart` | — | — | — | — |
@@ -60,6 +64,7 @@ A `—` value means the widget does not expose that axis. When values are listed
 | `FortalRangeSlider` | `size1`, `size2`, `size3` | `size2` | `surface`, `soft` | `surface` |
 | `FortalRating` | `size1`, `size2`, `size3` | `size2` | — | — |
 | `FortalResizablePanels` | — | — | — | — |
+| `FortalScrollArea` | — | — | — | — |
 | `FortalSearchField` | `size1`, `size2`, `size3` | `size2` | `surface`, `soft` | `surface` |
 | `FortalSegmentedControl` | `size1`, `size2`, `size3` | `size2` | — | — |
 | `FortalSelect` | `size1`, `size2`, `size3` | `size2` | `surface`, `soft`, `ghost` | `surface` |
@@ -69,6 +74,7 @@ A `—` value means the widget does not expose that axis. When values are listed
 | `FortalSlider` | `size1`, `size2`, `size3` | `size2` | `surface`, `soft` | `surface` |
 | `FortalSpinner` | `size1`, `size2`, `size3` | `size2` | — | — |
 | `FortalSplitButton` | — | — | `solid`, `surface` | `solid` |
+| `FortalStepper` | — | — | — | — |
 | `FortalSurface` | `size1`, `size2`, `size3`, `size4`, `size5` | `size2` | `surface`, `soft`, `quiet`, `inverse` | `surface` |
 | `FortalSwitch` | `size1`, `size2`, `size3` | `size2` | `surface`, `soft` | `surface` |
 | `FortalTabBar` | `size1`, `size2` | `size2` (on `FortalTab`) | — | — |
@@ -76,6 +82,7 @@ A `—` value means the widget does not expose that axis. When values are listed
 | `FortalText` | `size1`, `size2`, `size3`, `size4`, `size5`, `size6`, `size7`, `size8`, `size9` | — | — | — |
 | `FortalTextArea` | `size1`, `size2`, `size3` | `size2` | `surface`, `soft` | `surface` |
 | `FortalTextField` | `size1`, `size2`, `size3` | `size2` | `surface`, `soft` | `surface` |
+| `FortalTimePicker` | — | — | — | — |
 | `FortalToast` | `size1`, `size2`, `size3` | `size2` | `surface`, `classic` | `classic` |
 | `FortalToggle` | `size1`, `size2`, `size3` | `size2` | `ghost`, `outline` | `ghost` |
 | `FortalToggleGroup` | `size1`, `size2`, `size3` | `size2` | `soft`, `surface` | `soft` |
@@ -508,6 +515,24 @@ Recipe `registry_source/lib/src/fortal/components/button_group.dart`
 
 **States:** `idle`, `hovered`, `pressed`, `focused`, `open`, `disabled`, `highContrast`, `reducedMotion`
 
+### FortalTimePicker
+
+Recipe `registry_source/lib/src/fortal/components/time_picker.dart`
+
+**Other defaults:** `format: twelveHour`, `menuGap: 6`, `menuMaxHeight: 250`, `minuteStep: 15`, `placeholder: Select a time`
+
+**Style props:** `color`, `radius`, `highContrast`
+
+**States:** `value`, `placeholder`, `twentyFourHour`, `hover`, `focusVisible`, `open`, `highlighted`, `selected`, `disabled`, `highContrast`
+
+### FortalFileDropzone
+
+Recipe `registry_source/lib/src/fortal/components/file_dropzone.dart`
+
+**Other defaults:** `compact: false`, `description: Drop files here or choose from your device`, `dragging: false`, `dropLabel: Drop to add files`, `label: Add files`, `listPlacement: below`
+
+**States:** `rest`, `hovered`, `pressed`, `focused`, `disabled`, `dragging`, `compact`, `error`, `listBelow`, `listInside`, `rowUploading`, `rowUploaded`, `rowFailed`, `rowArriving`, `rowLeaving`, `narrow`, `highContrast`, `reducedMotion`
+
 ## Navigation
 
 ### FortalAppBar
@@ -623,6 +648,20 @@ Recipe `registry_source/lib/src/fortal/components/tree_view.dart`
 
 **States:** `idle`, `hovered`, `focused`, `selected`, `expanded`, `disabled`, `rtl`
 
+### FortalStepper
+
+Recipe `registry_source/lib/src/fortal/components/stepper.dart`
+
+| Parameter | Values | Default |
+| --- | --- | --- |
+| `details` | `all`, `current` | `all` |
+
+**Other defaults:** `compact: false`, `completeLabel: All steps complete`, `completedSemanticLabel: Completed`, `currentSemanticLabel: Current step`, `errorSemanticLabel: Error`, `orientation: horizontal`, `upcomingSemanticLabel: Not started`
+
+**Style props:** `color`
+
+**States:** `upcoming`, `current`, `complete`, `error`, `allComplete`, `compact`, `vertical`, `advancing`, `highContrast`, `reducedMotion`, `rtl`
+
 ## Overlays
 
 ### FortalDialog
@@ -669,6 +708,26 @@ Recipe `registry_source/lib/src/fortal/components/toast.dart`
 | `variant` | `surface`, `classic` | `classic` |
 
 **Named constructors:** `FortalToast.classic`, `FortalToast.surface`
+
+### FortalHoverCard
+
+Recipe `registry_source/lib/src/fortal/components/hover_card.dart`
+
+**Other defaults:** `alignment: start`, `dismissDuration: 140ms`, `side: bottom`, `sideOffset: 8`, `waitDuration: 500ms`
+
+**Style props:** `color`, `radius`
+
+**States:** `closed`, `waiting`, `open`, `focusOpened`, `hoveredCard`, `profile`, `highContrast`, `reducedMotion`
+
+### FortalDrawer
+
+Recipe `registry_source/lib/src/fortal/components/drawer.dart`
+
+**Other defaults:** `maxHeight: min(512, screen height)`, `narrowBreakpoint: 640`, `padding: 20`, `radius: 22`, `side: right`, `width: min(480, screen width - 16)`
+
+**Style props:** `color`, `radius`, `padding`
+
+**States:** `open`, `opening`, `closing`, `left`, `top`, `bottom`, `narrow`, `focusVisible`, `highContrast`, `reducedMotion`
 
 ### FortalBottomSheet
 
@@ -813,6 +872,14 @@ Recipe `registry_source/lib/src/fortal/components/resizable_panels.dart`
 
 **States:** `idle`, `hovered`, `pressed`, `focused`, `collapsed`, `disabled`, `rtl`
 
+### FortalScrollArea
+
+Recipe `registry_source/lib/src/fortal/components/scroll_area.dart`
+
+**Other defaults:** `fade: 28`, `hideDelay: 900ms`, `orientation: vertical`, `scrollbars: auto`
+
+**States:** `rest`, `scrolling`, `areaHovered`, `trackHovered`, `dragging`, `always`, `both`, `noFade`, `highContrast`, `reducedMotion`
+
 ### FortalSurface
 
 Recipe `registry_source/lib/src/fortal/components/surface.dart`
@@ -911,6 +978,16 @@ Recipe `registry_source/lib/src/fortal/components/avatar_group.dart`
 **Style props:** `color`, `radius`, `highContrast`
 
 **States:** `idle`, `image`, `overflow`, `highContrast`, `rtl`
+
+### FortalEmptyState
+
+Recipe `registry_source/lib/src/fortal/components/empty_state.dart`
+
+**Other defaults:** `headingLevel: 3`, `icon: folder`
+
+**Style props:** `color`
+
+**States:** `idle`, `action`, `entering`, `copyChanged`, `iconChanged`, `highContrast`, `reducedMotion`
 
 ## Layout and charts
 

@@ -49,7 +49,13 @@ import 'package:demo/components/date_range_picker.dart'
 import 'package:demo/components/dialog.dart' as _demo_components_dialog;
 import 'package:demo/components/disclosure.dart' as _demo_components_disclosure;
 import 'package:demo/components/divider.dart' as _demo_components_divider;
+import 'package:demo/components/drawer.dart' as _demo_components_drawer;
+import 'package:demo/components/empty_state.dart'
+    as _demo_components_empty_state;
+import 'package:demo/components/file_dropzone.dart'
+    as _demo_components_file_dropzone;
 import 'package:demo/components/heading.dart' as _demo_components_heading;
+import 'package:demo/components/hover_card.dart' as _demo_components_hover_card;
 import 'package:demo/components/icon_button.dart'
     as _demo_components_icon_button;
 import 'package:demo/components/kbd.dart' as _demo_components_kbd;
@@ -70,6 +76,8 @@ import 'package:demo/components/range_calendar.dart'
 import 'package:demo/components/rating.dart' as _demo_components_rating;
 import 'package:demo/components/resizable_panels.dart'
     as _demo_components_resizable_panels;
+import 'package:demo/components/scroll_area.dart'
+    as _demo_components_scroll_area;
 import 'package:demo/components/search_field.dart'
     as _demo_components_search_field;
 import 'package:demo/components/segmented_control.dart'
@@ -81,6 +89,7 @@ import 'package:demo/components/slider.dart' as _demo_components_slider;
 import 'package:demo/components/spinner.dart' as _demo_components_spinner;
 import 'package:demo/components/split_button.dart'
     as _demo_components_split_button;
+import 'package:demo/components/stepper.dart' as _demo_components_stepper;
 import 'package:demo/components/surface.dart' as _demo_components_surface;
 import 'package:demo/components/switch.dart' as _demo_components_switch;
 import 'package:demo/components/tabs.dart' as _demo_components_tabs;
@@ -88,6 +97,8 @@ import 'package:demo/components/tag_input.dart' as _demo_components_tag_input;
 import 'package:demo/components/text.dart' as _demo_components_text;
 import 'package:demo/components/textarea.dart' as _demo_components_textarea;
 import 'package:demo/components/textfield.dart' as _demo_components_textfield;
+import 'package:demo/components/time_picker.dart'
+    as _demo_components_time_picker;
 import 'package:demo/components/toast.dart' as _demo_components_toast;
 import 'package:demo/components/toggle.dart' as _demo_components_toggle;
 import 'package:demo/components/toggle_group.dart'
@@ -174,11 +185,47 @@ final directories = <_widgetbook.WidgetbookNode>[
         ],
       ),
       _widgetbook.WidgetbookComponent(
+        name: 'FortalDrawer',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Drawer Component',
+            builder: _demo_components_drawer.buildDrawerUseCase,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'FortalEmptyState',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Empty State Component',
+            builder: _demo_components_empty_state.buildEmptyStateUseCase,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'FortalFileDropzone',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'File Dropzone Component',
+            builder: _demo_components_file_dropzone.buildFileDropzoneUseCase,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
         name: 'FortalHeading',
         useCases: [
           _widgetbook.WidgetbookUseCase(
             name: 'Catalog',
             builder: _demo_components_heading.buildHeadingCatalogUseCase,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'FortalHoverCard',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Hover Card Component',
+            builder: _demo_components_hover_card.buildHoverCardUseCase,
           ),
         ],
       ),
@@ -247,6 +294,15 @@ final directories = <_widgetbook.WidgetbookNode>[
         ],
       ),
       _widgetbook.WidgetbookComponent(
+        name: 'FortalScrollArea',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Scroll Area Component',
+            builder: _demo_components_scroll_area.buildScrollAreaUseCase,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
         name: 'FortalSearchField',
         useCases: [
           _widgetbook.WidgetbookUseCase(
@@ -271,6 +327,15 @@ final directories = <_widgetbook.WidgetbookNode>[
           _widgetbook.WidgetbookUseCase(
             name: 'Split Button Component',
             builder: _demo_components_split_button.buildSplitButtonUseCase,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'FortalStepper',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Stepper Component',
+            builder: _demo_components_stepper.buildStepperUseCase,
           ),
         ],
       ),
@@ -302,6 +367,15 @@ final directories = <_widgetbook.WidgetbookNode>[
           _widgetbook.WidgetbookUseCase(
             name: 'Catalog',
             builder: _demo_components_textarea.buildTextAreaCatalogUseCase,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
+        name: 'FortalTimePicker',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Time Picker Component',
+            builder: _demo_components_time_picker.buildTimePickerUseCase,
           ),
         ],
       ),

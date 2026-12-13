@@ -255,6 +255,7 @@ IconButtonStyler _closeButton() => IconButtonStyler()
           .icon(.color(UiTokens.gray12())),
     )
     .onPressed(IconButtonStyler().scale(.96))
+    .onFocusVisible(.containerEffects(uiFocusOutline()))
     .animate(.easeOut(UiMotion.fast));
 
 final _panelSpring = UiSpringCurve(UiMotion.springSmooth);
