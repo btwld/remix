@@ -132,6 +132,26 @@ Sections: [Actions](#actions) · [Forms](#forms) · [Data display](#data-display
 
   See [Fortal](fortal.md#search-field) for its layout. HeroUI's `search_field`
   is a recipe instead: the app supplies and wires its icon and Clear button.
+- **RemixColorPicker** — a saturation and brightness area, a hue bar, an
+  opacity bar (`showAlpha`), a hex input (`showInput`) and `swatches`
+  (`List<Color>`). The value is an `HSVColor`: pass `value` and apply
+  `onChanged` to own it, or leave `value` null and set `initialValue`. A gray
+  keeps its hue and black keeps its saturation, so convert with
+  `value.toColor()` only when you need a `Color`. `RemixColorPicker.formatHex`
+  and `tryParseHex` match the input's text. Style parts through `.area(...)`,
+  `.track(...)`, `.thumb(...)`, `.input(...)`, `.inputText(...)`,
+  `.swatches(...)`, `.swatch(...)`, `.swatchChip(...)` and the checker fields.
+  State variants such as `onFocused`, `onPressed` and `onSelected` reach only
+  the control or swatch in that state. Give the area and thumb explicit sizes;
+  bars keep a 24 pixel pointer target however thin the track. The hex input
+  needs an `Overlay` ancestor for text selection. A `Navigator` supplies one
+  to its routes, including `WidgetsApp.home`. With `WidgetsApp.router`,
+  check what the router delegate builds. In a delegate without a navigator
+  or a builder-only host, use `Overlay.wrap(child: ...)` around the picker.
+  Localize through `labels` (`RemixColorPickerLabels`). Use the `header`,
+  `details` and `swatchesLeading` builders to place your own widgets above
+  the area, under the input and at the start of the swatch row. Each takes
+  `(context, HSVColor value)` and owns its behavior and semantics.
 - **RangeSlider** — `RemixRangeSlider` takes exactly two ordered, parent-owned
   values. Give the lower and upper thumbs distinct `semanticLabels` in that
   order. `onChanged` requests values; the parent decides whether to accept them.

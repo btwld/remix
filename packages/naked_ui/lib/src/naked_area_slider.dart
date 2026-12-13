@@ -149,6 +149,7 @@ class NakedAreaSlider extends StatefulWidget {
     this.child,
     this.builder,
     required this.value,
+    this.readInputValue,
     this.step = 0.01,
     this.largeStep = 0.1,
     this.onChanged,
@@ -183,6 +184,13 @@ class NakedAreaSlider extends StatefulWidget {
 
   /// The controlled value. Each axis is clamped to 0 through 1 when read.
   final Offset value;
+
+  /// Reads the starting value for a pointer position, key or semantic action.
+  ///
+  /// Use this to include edits pending in another control or requests made
+  /// since the last build. Only input invokes it. The builder and semantics
+  /// always describe [value]. Without it, each new interaction uses [value].
+  final ValueGetter<Offset>? readInputValue;
 
   /// The distance one arrow key press or semantic action moves, per axis.
   final double step;
@@ -261,6 +269,9 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
   bool get _isRtl => Directionality.of(context) == TextDirection.rtl;
 
   Offset get _value => _clamp(widget.value);
+
+  Offset _readInputValue() =>
+      _clamp(widget.readInputValue?.call() ?? widget.value);
 
   @override
   FocusNode? get widgetProvidedNode => widget.focusNode;
@@ -360,9 +371,9 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     if (!_isEnabled || _isDragging) return;
     final pointerValue = _valueForPosition(globalPosition);
     if (pointerValue == null) return;
-    _workingValue = _value;
+    _workingValue = _readInputValue();
     _lastRequestedValue = null;
-    _pointerStartValue = _value;
+    _pointerStartValue = _workingValue;
     _pointerEndCallback = widget.onChangeEnd;
     _pointerDragCallback = widget.onDragChange;
     updateState(WidgetState.pressed, true);
@@ -375,7 +386,9 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
   void _updatePointerInteraction(Offset globalPosition) {
     if (!_isEnabled || !_isDragging) return;
     final value = _valueForPosition(globalPosition);
-    if (value != null) _emit(value);
+    if (value == null) return;
+    if (widget.readInputValue != null) _workingValue = _readInputValue();
+    _emit(value);
   }
 
   void _finishPointerInteraction({bool deferCallbacks = false}) {
@@ -414,10 +427,17 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
     return (steps * widget.step).clamp(0.0, 1.0);
   }
 
-  /// Requests [value] for a key or semantic action. It compares against the
-  /// caller's value and leaves an active drag's history alone.
-  void _request(Offset value) {
-    if (value != _value) widget.onChanged?.call(value);
+  Offset _horizontal(Offset from, double delta) =>
+      Offset(_stepped(from.dx, delta), from.dy);
+
+  Offset _vertical(Offset from, double delta) =>
+      Offset(from.dx, _stepped(from.dy, delta));
+
+  /// Read once per action, leaving an active drag's history alone.
+  void _adjust(Offset Function(Offset) move) {
+    final from = _readInputValue();
+    final next = move(from);
+    if (next != from) widget.onChanged?.call(next);
   }
 
   KeyEventResult _handleKey(FocusNode _, KeyEvent event) {
@@ -434,38 +454,24 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
       return KeyEventResult.ignored;
     }
 
-    final key = event.logicalKey;
-    final value = _value;
     final arrow = keyboard.isShiftPressed ? widget.largeStep : widget.step;
     final towardEnd = _isRtl ? -arrow : arrow;
-    final Offset? next = switch (key) {
-      LogicalKeyboardKey.arrowRight => Offset(
-        _stepped(value.dx, towardEnd),
-        value.dy,
+    final Offset Function(Offset)? move = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowRight => (from) => _horizontal(from, towardEnd),
+      LogicalKeyboardKey.arrowLeft => (from) => _horizontal(from, -towardEnd),
+      LogicalKeyboardKey.arrowUp => (from) => _vertical(from, arrow),
+      LogicalKeyboardKey.arrowDown => (from) => _vertical(from, -arrow),
+      LogicalKeyboardKey.pageUp => (from) => _vertical(from, widget.largeStep),
+      LogicalKeyboardKey.pageDown => (from) => _vertical(
+        from,
+        -widget.largeStep,
       ),
-      LogicalKeyboardKey.arrowLeft => Offset(
-        _stepped(value.dx, -towardEnd),
-        value.dy,
-      ),
-      LogicalKeyboardKey.arrowUp => Offset(value.dx, _stepped(value.dy, arrow)),
-      LogicalKeyboardKey.arrowDown => Offset(
-        value.dx,
-        _stepped(value.dy, -arrow),
-      ),
-      LogicalKeyboardKey.pageUp => Offset(
-        value.dx,
-        _stepped(value.dy, widget.largeStep),
-      ),
-      LogicalKeyboardKey.pageDown => Offset(
-        value.dx,
-        _stepped(value.dy, -widget.largeStep),
-      ),
-      LogicalKeyboardKey.home => Offset(0, value.dy),
-      LogicalKeyboardKey.end => Offset(1, value.dy),
+      LogicalKeyboardKey.home => (from) => Offset(0, from.dy),
+      LogicalKeyboardKey.end => (from) => Offset(1, from.dy),
       _ => null,
     };
-    if (next == null) return KeyEventResult.ignored;
-    _request(next);
+    if (move == null) return KeyEventResult.ignored;
+    _adjust(move);
 
     return KeyEventResult.handled;
   }
@@ -479,10 +485,12 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
 
   Widget _buildSemantics(FocusNode node, Widget child) {
     final value = _value;
-    final right = Offset(_stepped(value.dx, widget.step), value.dy);
-    final left = Offset(_stepped(value.dx, -widget.step), value.dy);
-    final up = Offset(value.dx, _stepped(value.dy, widget.step));
-    final down = Offset(value.dx, _stepped(value.dy, -widget.step));
+    Offset right(Offset from) => _horizontal(from, widget.step);
+    Offset left(Offset from) => _horizontal(from, -widget.step);
+    Offset up(Offset from) => _vertical(from, widget.step);
+    Offset down(Offset from) => _vertical(from, -widget.step);
+    final increased = right(value);
+    final decreased = left(value);
     final labels = widget.verticalSemanticActionLabels;
     final focusable = _isEnabled && node.canRequestFocus;
 
@@ -495,20 +503,22 @@ class _NakedAreaSliderState extends State<NakedAreaSlider>
       focused: focusable ? node.hasPrimaryFocus : null,
       label: widget.semanticLabel,
       value: _semanticValue(value),
-      increasedValue: right == value ? null : _semanticValue(right),
-      decreasedValue: left == value ? null : _semanticValue(left),
-      onIncrease: _isEnabled && right != value ? () => _request(right) : null,
-      onDecrease: _isEnabled && left != value ? () => _request(left) : null,
+      increasedValue: increased == value ? null : _semanticValue(increased),
+      decreasedValue: decreased == value ? null : _semanticValue(decreased),
+      onIncrease: _isEnabled && increased != value
+          ? () => _adjust(right)
+          : null,
+      onDecrease: _isEnabled && decreased != value ? () => _adjust(left) : null,
       onFocus: focusable ? node.requestFocus : null,
       customSemanticsActions: labels == null || !_isEnabled
           ? null
           : {
-              if (up != value)
+              if (up(value) != value)
                 CustomSemanticsAction(label: labels.increase): () =>
-                    _request(up),
-              if (down != value)
+                    _adjust(up),
+              if (down(value) != value)
                 CustomSemanticsAction(label: labels.decrease): () =>
-                    _request(down),
+                    _adjust(down),
             },
       child: child,
     );
