@@ -19,6 +19,9 @@
 - `NakedToastScope` takes `reducedMotionDuration`, which paces each toast's
   entrance and exit while the user asks to reduce motion. Without it, toasts
   still show and hide at once.
+- Context menu: add `NakedContextMenu`, a menu that opens at a point on its
+  target from a secondary click, a touch long press, the ContextMenu key or
+  Shift+F10, and the semantics long-press action.
 
 ### Fixes
 
@@ -28,11 +31,13 @@
   a long hold activates `onPressed` on release (it used to do nothing), and
   dragging off shows the press, then cancels it without activating. With an
   `onLongPress` nothing changes.
-
 - Keep the child of `NakedFocusableDetector` mounted when `enabled` changes.
   Controls built on it, such as `NakedButton`, no longer rebuild their
   subtree from scratch when they become disabled, so child state survives
   and style animations to the disabled state can play.
+- `AnchoredOverlay` now places the panel at the `position` passed to
+  `MenuController.open`, relative to the anchor's top-left corner. It used to
+  ignore the position and open against the whole anchor.
 
 ## 2.0.0-rc.4
 
