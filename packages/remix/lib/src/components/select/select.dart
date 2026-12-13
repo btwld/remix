@@ -20,4 +20,5 @@ part 'select_label_transition.dart';
 part 'select_spec.dart';
 part 'select_style.dart';
 part 'select_widget.dart';
+part 'multi_select_widget.dart';
 part 'select.g.dart';

@@ -157,6 +157,12 @@ final _cells = <String, Widget Function()>{
     semanticLabel: 'Add',
     onPressed: () {},
   ),
+  'multi_select': () => FortalMultiSelect<String>(
+    trigger: const RemixSelectTrigger(placeholder: 'Select teams'),
+    items: const [RemixSelectItem(value: 'design', label: 'Design')],
+    selectedValues: const {'design'},
+    onChanged: _noop,
+  ),
   'number_field': () => FortalNumberField(value: 3, onChanged: _noop),
   'popover': () => const FortalPopover(
     popoverChild: FortalText('Panel'),
