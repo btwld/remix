@@ -31,7 +31,7 @@ TextStyler fortalTextStyle({
       : text.color(FortalTokens.gray12());
 
   return fortalApplyTextFlow(
-    colored.inherit(false),
+    fortalOwnTextStyle(colored),
     align: align,
     softWrap: softWrap,
     truncate: truncate,

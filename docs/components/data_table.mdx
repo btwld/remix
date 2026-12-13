@@ -322,17 +322,20 @@ the visible width while the header and body scroll.
 
 ## Fortal recipe
 
-`FortalDataTable` uses token-based geometry:
+`FortalDataTable` defaults to the framed `surface` look:
 
-| Size | Cell padding | Minimum row height | Typography | Radius |
+| Size | Cell padding | Header / row height | Typography | Radius |
 | --- | --- | --- | --- | --- |
-| `size1` | `space2` | `space7` (40 × scaling) | `text2` | `radius3` |
-| `size2` | `space3` | `space8` (48 × scaling) | `text2` | `radius4` |
-| `size3` | `space3` / `space4` | `space8` | `text3` | `radius4` |
+| `size1` | `space3` (12) | 40 / 44 | `text1` | `radius4` |
+| `size2` | `space4` (16) | 44 / 52 | `text2` | `radius4` |
+| `size3` | 20 | 48 / 60 | `text3` | `radius4` |
 
-`surface` adds the panel background, the blended `gray-a5`/`gray-6` border,
-the `gray-a2` header row, a clipped radius, and no divider under the last row.
-`ghost` keeps a transparent surface and every divider.
+`surface` adds the surface panel, a 1px gray-7 frame, a clipped radius, and
+no divider under the last row. `ghost` keeps a transparent surface and every
+divider. Header labels are muted until hovered or sorted; the sorted column
+is tinted, and one arrow turns a half turn for a descending sort. Pass
+`FortalDataTableSelectionFooter` as `footerBuilder` for a selection count with
+a Clear selection button.
 
 Sorting, selection, pagination, row hover, and horizontal scrolling compose
 the existing Remix behavior with Fortal accent and neutral control tokens.

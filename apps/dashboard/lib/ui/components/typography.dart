@@ -85,6 +85,16 @@ TextStyler uiApplyTextFlow(
   return style.softWrap(softWrap);
 }
 
+/// [style] cut off from the ambient text style, with its leading split evenly
+/// above and below the glyphs as CSS does.
+///
+/// `inherit(false)` drops the text tokens' even leading, because the text
+/// style mix has no leading distribution, so it returns through the text
+/// height behavior.
+TextStyler uiOwnTextStyle(TextStyler style) => style
+    .inherit(false)
+    .textHeightBehavior(TextHeightBehaviorMix(leadingDistribution: .even));
+
 /// [style] with the accent's text color, or accent step 12 under
 /// [highContrast].
 TextStyler uiAccentForeground(TextStyler style, {required bool highContrast}) =>

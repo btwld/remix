@@ -28,7 +28,7 @@ DividerStyler fortalDividerStyle({
   Axis orientation = Axis.horizontal,
   DividerStyler style = const DividerStyler.create(),
 }) => DividerStyler()
-    .color(FortalTokens.gray6())
+    .color(fortalHairline())
     .merge(_line(size, orientation))
     .merge(style);
 

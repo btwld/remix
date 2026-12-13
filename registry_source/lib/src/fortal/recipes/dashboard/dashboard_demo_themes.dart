@@ -25,19 +25,19 @@ typedef FortalPaletteNote = ({
   FortalArtworkMotif motif,
 });
 
-/// The seven palettes, each named for a landscape of Ceará and paired with
-/// its own neutral.
+/// The Fortal accents share one neutral and draw their names from Ceará.
 const fortalPaletteNotes = <FortalAccentColor, FortalPaletteNote>{
-  .orla: (place: 'The seafront', pairing: 'Gray on gray', motif: .waves),
-  .mar: (place: 'The sea', pairing: 'Teal on sage', motif: .waves),
-  .ceu: (place: 'The sky', pairing: 'Blue on slate', motif: .arches),
-  .serra: (place: 'The hills', pairing: 'Gold on olive', motif: .peaks),
-  .sol: (place: 'The sun', pairing: 'Amber on sand', motif: .sun),
-  .duna: (place: 'The dunes', pairing: 'Brown on sand', motif: .dunes),
-  .caju: (place: 'The cashew', pairing: 'Orange on sand', motif: .cobogo),
+  .orla: (place: 'The seafront', pairing: 'Neutral', motif: .waves),
+  .mar: (place: 'The sea', pairing: 'Green', motif: .waves),
+  .ceu: (place: 'The sky', pairing: 'Blue', motif: .arches),
+  .serra: (place: 'The hills', pairing: 'Violet', motif: .peaks),
+  .sol: (place: 'The sun', pairing: 'Amber', motif: .sun),
+  .duna: (place: 'The dunes', pairing: 'Coral', motif: .dunes),
+  .caju: (place: 'The cashew', pairing: 'Orange', motif: .cobogo),
+  .jambo: (place: 'The jambo tree', pairing: 'Rose', motif: .arches),
 };
 
-/// The Themes page: the seven Fortal palettes as cards, the rest of the theme
+/// The Themes page: the Fortal palettes as cards, the rest of the theme
 /// as controls, and a specimen of components that follows both.
 ///
 /// It edits the nearest [FortalDashboardThemeScope], so every page restyles as
@@ -70,7 +70,7 @@ class FortalDashboardThemesPage extends StatelessWidget {
       key: const ValueKey('dashboard-themes'),
       title: 'Themes',
       description:
-          'Seven palettes named for the landscapes of Ceará. Pick one and '
+          'Pick an accent inspired by Ceará and '
           'the whole dashboard follows.',
       children: [
         GridBox(
@@ -264,7 +264,7 @@ class FortalPaletteCard extends StatelessWidget {
   }
 }
 
-/// The eighth card: how a brand supplies its own palette.
+/// The final card shows how a brand supplies its own palette.
 class _BrandPaletteCard extends StatelessWidget {
   const _BrandPaletteCard();
 
@@ -361,6 +361,7 @@ class _FortalSpecimenCardState extends State<FortalSpecimenCard> {
               ),
             const FortalAccentScope.error(
               child: FortalBadge(
+                tone: .accent,
                 size: .size2,
                 highContrast: true,
                 label: 'Error',

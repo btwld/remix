@@ -40,7 +40,7 @@ TextStyler uiHeadingStyle({
   recipe = accent
       ? uiAccentForeground(recipe, highContrast: highContrast)
       : recipe.color(UiTokens.gray12());
-  recipe = recipe.inherit(false);
+  recipe = uiOwnTextStyle(recipe);
 
   return uiApplyTextFlow(
     recipe,

@@ -8,9 +8,10 @@ part of 'app_bar.dart';
 
 /// Creates the default [AppBarStyler] for the Fortal app bar.
 ///
-/// Configures a solid panel surface, a `space9` toolbar height with an inset
-/// bottom border, `space4` horizontal padding, and bold `size4` title
-/// typography.
+/// Configures a solid panel surface, a `space9` toolbar height over a 1px
+/// gray-7 rule (gray 10 under the theme's high contrast), `space4`
+/// horizontal padding, and a medium `size4` (17px) title, the weight of card
+/// and dialog titles.
 ///
 /// Merges [style] after the default styling to allow caller overrides.
 class UiAppBar extends StatelessWidget {

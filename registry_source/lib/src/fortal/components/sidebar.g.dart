@@ -8,12 +8,13 @@ part of 'sidebar.dart';
 
 /// The Fortal Sidebar recipe.
 ///
-/// It paints the solid panel surface with a trailing edge border,
+/// It paints the solid panel surface with a 1px gray-7 trailing edge,
 /// pads the scrolling destination region, keeps section labels compact and
 /// muted, separates sections with the `space2` token, and reuses the
 /// ghost `size2` toggle treatment inside full-width destinations with a
-/// 40-logical-pixel minimum height. The footer carries the divider that
-/// separates account content from navigation.
+/// 40-logical-pixel minimum height. The footer carries the gray-7 divider
+/// that separates account content from navigation. Under the theme's high
+/// contrast both rules move to gray step 10, 3:1 against the panel.
 ///
 /// [highContrast] strengthens section content without changing layout.
 /// [panelPadding] applies host-owned insets inside the painted panel surface.

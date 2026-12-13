@@ -7,8 +7,11 @@ export 'computed.dart'
         computeAccentThumbRing,
         computeChartSeries,
         computeContrastRatio,
+        fortalBlurRadius,
+        mixOklabPremultiplied,
         resolveFortalTokens;
 export 'control_styles.dart';
+export 'motion.dart';
 export 'surface_frame.dart';
 export 'theme_data.dart' hide buildFortalScopeTokens;
 export 'theme_scope.dart';

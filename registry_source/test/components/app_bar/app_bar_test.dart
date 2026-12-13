@@ -35,7 +35,7 @@ void main() {
       Builder(
         builder: (context) {
           panel = MixScope.tokenOf(FortalTokens.colorPanelSolid, context);
-          edge = MixScope.tokenOf(FortalTokens.grayA6, context);
+          edge = MixScope.tokenOf(FortalTokens.gray7, context);
           edgeWidth = MixScope.tokenOf(FortalTokens.borderWidth1, context);
           spec = fortalAppBarStyle().resolve(context).spec;
           return const SizedBox.shrink();

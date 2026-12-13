@@ -987,7 +987,7 @@ class UiUpcomingCard extends StatelessWidget {
   );
 }
 
-/// The seven Fortal palettes, one button each, on a quiet surface. Picking
+/// The Fortal palettes, one button each, on a quiet surface. Picking
 /// one restyles the whole dashboard.
 ///
 /// The buttons need a [UiDashboardThemeScope] above them to apply a
@@ -1012,7 +1012,7 @@ class UiPalettesCard extends StatelessWidget {
         children: [
           UiCardHeader(
             title: 'Palettes',
-            description: 'Seven themes, one tap each',
+            description: 'Apply a palette in one tap',
             trailing: UiButton.ghost(
               key: const ValueKey('overview-view-themes'),
               size: .size1,
@@ -1046,8 +1046,7 @@ class UiPalettesCard extends StatelessWidget {
             ],
           ),
           StyledText(
-            'Each palette pairs an accent with its own neutral, in light and '
-            'dark.',
+            'All accents share one neutral scale in light and dark modes.',
             style: dashboardText(.size1, tone: .muted),
           ),
         ],
@@ -1125,7 +1124,11 @@ class UiTeamCard extends StatelessWidget {
                 if (member.online)
                   const UiAccentScope(
                     accent: .mar,
-                    child: UiBadge(highContrast: true, label: 'Online'),
+                    child: UiBadge(
+                      tone: .accent,
+                      highContrast: true,
+                      label: 'Online',
+                    ),
                   )
                 else
                   const UiBadge.outline(label: 'Away'),

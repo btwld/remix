@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -6,6 +7,7 @@ import 'package:registry_source/fortal.dart';
 import 'package:remix/remix.dart';
 import 'package:remix_ui_icons/remix_ui_icons.dart';
 
+import '../../helpers/contrast.dart';
 import '../../helpers/test_helpers.dart';
 
 void main() {
@@ -40,7 +42,7 @@ void main() {
     });
 
     for (final mode in const [FortalThemeMode.light, FortalThemeMode.dark]) {
-      testWidgets('plain steps are muted, the current page strong in '
+      testWidgets('plain steps are muted, the current page the accent text in '
           '${mode.name}', (tester) async {
         await tester.pumpRemixApp(
           const SizedBox(
@@ -58,14 +60,86 @@ void main() {
         final muted = _textStyle(tester, 'Catalog');
         final current = _textStyle(tester, 'Editions');
 
-        expect(muted.color, FortalTokens.gray11.resolve(context));
+        expect(muted.color, FortalTokens.gray10.resolve(context));
         expect(muted.fontWeight, FontWeight.w400);
-        expect(current.color, FortalTokens.gray12.resolve(context));
+        expect(current.color, FortalTokens.accent11.resolve(context));
         expect(current.fontWeight, FontWeight.w500);
         final chevron = tester.widget<StyledIcon>(find.byType(StyledIcon));
         expect(chevron.icon, RemixIcons.chevronRight);
+        expect(
+          tester.widget<Icon>(find.byType(Icon)).color,
+          FortalTokens.gray8.resolve(context),
+        );
+      });
+
+      testWidgets('high contrast lifts muted steps to 4.5:1 and chevrons to '
+          '3:1 in ${mode.name}', (tester) async {
+        await tester.pumpRemixApp(
+          const SizedBox(
+            width: 600,
+            child: FortalBreadcrumbs(
+              items: [
+                FortalBreadcrumbItem('Catalog'),
+                FortalBreadcrumbItem('Editions'),
+              ],
+            ),
+          ),
+          mode: mode,
+          highContrast: true,
+        );
+        final context = tester.element(find.byType(FortalBreadcrumbs));
+        final page = FortalTokens.gray1.resolve(context);
+
+        expect(
+          contrastRatio(_textStyle(tester, 'Catalog').color!, page),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          contrastRatio(_textStyle(tester, 'Editions').color!, page),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          contrastRatio(tester.widget<Icon>(find.byType(Icon)).color!, page),
+          greaterThanOrEqualTo(3),
+        );
       });
     }
+
+    testWidgets('a step link is secondary, then the accent text underlined', (
+      tester,
+    ) async {
+      await tester.pumpRemixApp(
+        SizedBox(
+          width: 600,
+          child: FortalBreadcrumbs(
+            items: [
+              FortalBreadcrumbItem('Studio', onPressed: () {}),
+              const FortalBreadcrumbItem('Editions'),
+            ],
+          ),
+        ),
+      );
+      final context = tester.element(find.byType(FortalBreadcrumbs));
+      final accent = FortalTokens.accent11.resolve(context);
+
+      expect(
+        _textStyle(tester, 'Studio').color,
+        FortalTokens.gray11.resolve(context),
+      );
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: tester.getCenter(find.text('Studio')));
+      await tester.pumpAndSettle();
+      final hovered = _textStyle(tester, 'Studio');
+
+      expect(hovered.color, isSameColorAs(accent));
+      expect(hovered.decoration, TextDecoration.underline);
+      expect(
+        hovered.decorationColor,
+        isSameColorAs(accent.withValues(alpha: 0.45)),
+      );
+      await mouse.removePointer();
+    });
 
     testWidgets('a step link activates on pointer and Enter, with a ring', (
       tester,
@@ -112,13 +186,51 @@ void main() {
   });
 
   group('geometry', () {
+    // CSS splits a line's leading evenly above and below the glyphs; a
+    // label that splits it by font metrics sits lower than the reference.
+    // The paragraph rounds its line height to a whole pixel, hence 0.25.
+    for (final size in FortalBreadcrumbsSize.values) {
+      testWidgets('${size.name} labels split their leading evenly', (
+        tester,
+      ) async {
+        await tester.pumpRemixApp(
+          FortalBreadcrumbs(
+            size: size,
+            items: [
+              FortalBreadcrumbItem('Home', onPressed: () {}),
+              const FortalBreadcrumbItem('Settings'),
+              const FortalBreadcrumbItem('Billing'),
+            ],
+          ),
+        );
+
+        for (final label in ['Home', 'Settings', 'Billing']) {
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.text(label),
+          );
+          final glyphs = paragraph
+              .getBoxesForSelection(
+                TextSelection(baseOffset: 0, extentOffset: label.length),
+              )
+              .first;
+
+          expect(
+            glyphs.top,
+            closeTo(paragraph.size.height - glyphs.bottom, 0.25),
+            reason: label,
+          );
+        }
+      });
+    }
+
     for (final (size, fontSize, chevron, gap) in const [
-      (FortalBreadcrumbsSize.size1, 12.0, 12.0, 4.0),
-      (FortalBreadcrumbsSize.size2, 14.0, 12.0, 8.0),
-      (FortalBreadcrumbsSize.size3, 16.0, 16.0, 8.0),
+      (FortalBreadcrumbsSize.size1, 12.0, 12 * 16 / 13, 12 * 6 / 13),
+      (FortalBreadcrumbsSize.size2, 13.0, 16.0, 6.0),
+      (FortalBreadcrumbsSize.size3, 15.0, 15 * 16 / 13, 15 * 6 / 13),
     ]) {
-      testWidgets('${size.name} sets ${fontSize}px text, ${chevron}px '
-          'chevrons ${gap}px from the steps', (tester) async {
+      testWidgets('${size.name} sets ${fontSize}px text, '
+          '${chevron.toStringAsFixed(1)}px chevrons '
+          '${gap.toStringAsFixed(1)}px from the steps', (tester) async {
         await tester.pumpRemixApp(
           SizedBox(
             width: 600,
@@ -135,9 +247,16 @@ void main() {
         expect(_textStyle(tester, 'Catalog').fontSize, fontSize);
         expect(_textStyle(tester, 'Editions').fontSize, fontSize);
         final icon = tester.getRect(find.byType(Icon));
-        expect(icon.size, Size.square(chevron));
-        expect(icon.left - tester.getRect(find.text('Catalog')).right, gap);
-        expect(tester.getRect(find.text('Editions')).left - icon.right, gap);
+        expect(icon.width, closeTo(chevron, 1e-9));
+        // Each step sits in a 2px side inset.
+        expect(
+          icon.left - tester.getRect(find.text('Catalog')).right,
+          closeTo(gap + 2, 1e-9),
+        );
+        expect(
+          tester.getRect(find.text('Editions')).left - icon.right,
+          closeTo(gap + 2, 1e-9),
+        );
       });
     }
 

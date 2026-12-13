@@ -15,26 +15,36 @@ import 'package:remix/remix.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
-    for (final family in ['FortalReview', 'Roboto']) {
+    // Nested themes and editable controls can request packaged faces directly.
+    // Load them alongside the board fonts so hints render as legible text.
+    for (final (family, face) in [
+      ('FortalReview', 'Geist'),
+      ('Roboto', 'Geist'),
+      ('packages/remix_ui_fonts/Geist', 'Geist'),
+      ('packages/remix_ui_fonts/Inter', 'Inter'),
+    ]) {
       final loader = FontLoader(family);
       for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
         loader.addFont(
           File(
-            '../../packages/remix_ui_fonts/lib/fonts/geist/Geist-$weight.ttf',
+            '../../packages/remix_ui_fonts/lib/fonts/${face.toLowerCase()}/$face-$weight.ttf',
           ).readAsBytes().then((bytes) => ByteData.sublistView(bytes)),
         );
       }
       await loader.load();
     }
-    final mono = FontLoader('Menlo');
-    for (final weight in ['Regular', 'Medium']) {
-      mono.addFont(
-        File(
-          '../../packages/remix_ui_fonts/lib/fonts/geist/GeistMono-$weight.ttf',
-        ).readAsBytes().then((bytes) => ByteData.sublistView(bytes)),
-      );
+    // Fortal code names the packaged Geist Mono; Menlo is its fallback.
+    for (final family in ['Menlo', 'packages/remix_ui_fonts/GeistMono']) {
+      final mono = FontLoader(family);
+      for (final weight in ['Regular', 'Medium']) {
+        mono.addFont(
+          File(
+            '../../packages/remix_ui_fonts/lib/fonts/geist/GeistMono-$weight.ttf',
+          ).readAsBytes().then((bytes) => ByteData.sublistView(bytes)),
+        );
+      }
+      await mono.load();
     }
-    await mono.load();
     await (FontLoader(
       'MaterialIcons',
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
@@ -392,6 +402,7 @@ class _SemanticsPanel extends StatelessWidget {
     ('Sol', sol),
     ('Duna', duna),
     ('Caju', caju),
+    ('Jambo', jambo),
   ];
 
   /// A nested scope rebuilds Fortal's tokens, so reapply the review font.
@@ -416,15 +427,20 @@ class _SemanticsPanel extends StatelessWidget {
           final colors = resolveFortalTokens(FortalTheme.of(context));
           // Series use the first of steps 9 to 12 that keeps 3:1 on the
           // page; the first series is Caju's fitted `accentIndicator`.
-          String familyOf(Color color) => _families
-              .firstWhere(
-                (family) => [
-                  for (var step = 9; step <= 12; step++)
-                    (dark ? family.$2.dark : family.$2.light).scale.step(step),
-                ].contains(color),
-                orElse: () => _families.last,
-              )
-              .$1;
+          String familyOf(Color color) {
+            if (color == colors.accent.indicator) return 'Caju';
+            return _families
+                .firstWhere(
+                  (family) => [
+                    for (var step = 9; step <= 12; step++)
+                      (dark ? family.$2.dark : family.$2.light).scale.step(
+                        step,
+                      ),
+                  ].contains(color),
+                )
+                .$1;
+          }
+
           return ColoredBox(
             color: colors.colorBackground,
             child: Padding(
@@ -444,7 +460,11 @@ class _SemanticsPanel extends StatelessWidget {
                     children: [
                       for (final (label, accent) in _statuses)
                         _scope(
-                          FortalBadge(highContrast: true, label: label),
+                          FortalBadge(
+                            tone: .accent,
+                            highContrast: true,
+                            label: label,
+                          ),
                           accent: accent,
                         ),
                     ],

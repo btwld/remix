@@ -11,10 +11,11 @@ enum {{typePrefix}}CodeVariant {
   /// The accent's solid fill under its contrast text.
   solid,
 
-  /// A tinted accent fill under accent text.
+  /// A gray 3 fill under ink text, or the accent tint when `accent` is set.
   soft,
 
-  /// No fill inside a 1px accent frame.
+  /// No fill inside a 1px gray 7 frame, or the accent frame when `accent` is
+  /// set.
   outline,
 
   /// No fill or frame: monospace text in the surrounding color, or in the
@@ -42,6 +43,7 @@ BadgeStyler {{valuePrefix}}CodeStyle(
 }) {
   final base = {{valuePrefix}}ResolveTextToken(context, size ?? {{typePrefix}}TextSize.size3);
   final baseFontSize = base.fontSize!;
+  highContrast = highContrast || {{valuePrefix}}ThemeHighContrast(context);
 
   final decorated = variant != .ghost;
   final fontSize = baseFontSize * (decorated ? 0.95 * 0.95 : 0.95);
@@ -52,19 +54,21 @@ BadgeStyler {{valuePrefix}}CodeStyle(
       : (baseFontSize * (base.height ?? 1)) / fontSize;
   final letterSpacing = (base.letterSpacing ?? 0) - (0.007 * fontSize);
 
-  var textStyle = TextStyler()
-      .fontFamily('Menlo')
-      .fontFamilyFallback(const [
-        'Consolas',
-        'Bitstream Vera Sans Mono',
-        'monospace',
-        'Apple Color Emoji',
-        'Segoe UI Emoji',
-      ])
-      .fontSize(fontSize)
-      .height(lineHeight)
-      .letterSpacing(letterSpacing)
-      .inherit(false);
+  var textStyle = {{valuePrefix}}OwnTextStyle(
+    TextStyler()
+        .fontFamily({{typePrefix}}Theme.of(context).monoFontFamily ?? 'Menlo')
+        .fontFamilyFallback(const [
+          'Menlo',
+          'Consolas',
+          'Bitstream Vera Sans Mono',
+          'monospace',
+          'Apple Color Emoji',
+          'Segoe UI Emoji',
+        ])
+        .fontSize(fontSize)
+        .height(lineHeight)
+        .letterSpacing(letterSpacing),
+  );
   if (weight != null) {
     textStyle = textStyle.fontWeight({{valuePrefix}}TextWeightToken(weight)());
   }
@@ -92,11 +96,18 @@ BadgeStyler {{valuePrefix}}CodeStyle(
     case .solid:
       fill = highContrast ? accent12 : accentSolid;
       foreground = highContrast ? accent1 : accentContrast;
-    case .soft:
+    // Soft and outline code are neutral, like a neutral badge, unless the
+    // caller opts into the accent.
+    case .soft when accent:
       fill = accentA3;
       foreground = highContrast ? accent12 : accentContent;
+    case .soft:
+      fill = {{valuePrefix}}ResolveColor(context, {{typePrefix}}Tokens.gray3);
+      foreground = {{valuePrefix}}ResolveColor(context, {{typePrefix}}Tokens.gray12);
     case .outline:
-      foreground = highContrast ? accent12 : accentContent;
+      foreground = accent
+          ? (highContrast ? accent12 : accentContent)
+          : {{valuePrefix}}ResolveColor(context, {{typePrefix}}Tokens.gray12);
     case .ghost:
       // Ghost is transparent and inherits the ambient colour unless the caller
       // opts into the local accent. Apply only that intended ambient field
@@ -143,13 +154,18 @@ BadgeStyler {{valuePrefix}}CodeStyle(
           shadows: [
             RemixBoxShadowMix(
               kind: .inset,
-              color: {{valuePrefix}}ResolveColor(
-                context,
-                highContrast ? {{typePrefix}}Tokens.accentA7 : {{typePrefix}}Tokens.accentA8,
-              ),
+              color: {{valuePrefix}}ResolveColor(context, switch ((
+                accent,
+                highContrast,
+              )) {
+                (true, true) => {{typePrefix}}Tokens.accentA7,
+                (true, false) => {{typePrefix}}Tokens.accentA8,
+                (false, true) => {{typePrefix}}Tokens.gray10,
+                (false, false) => {{typePrefix}}Tokens.gray7,
+              }),
               spreadRadius: ringWidth,
             ),
-            if (highContrast)
+            if (highContrast && accent)
               RemixBoxShadowMix(
                 kind: .inset,
                 color: {{valuePrefix}}ResolveColor(context, {{typePrefix}}Tokens.grayA11),

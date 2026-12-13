@@ -16,6 +16,7 @@ BadgeStyler fortalKbdStyle(
 }) {
   final base = fortalResolveTextToken(context, size ?? FortalTextSize.size3);
   final fontSize = base.fontSize! * (size == null ? 0.75 : 0.8);
+  final high = fortalThemeHighContrast(context);
   final letterSpacing = (base.letterSpacing ?? 0) * (size == null ? 1 : 0.8);
 
   // Kbd pins its own weight and line box regardless of the surrounding style,
@@ -35,11 +36,15 @@ BadgeStyler fortalKbdStyle(
       .textAlign(TextAlign.center)
       .softWrap(false)
       .maxLines(1)
-      .color(FortalTokens.gray12())
-      .inherit(false);
+      .color(
+        fortalResolveColor(
+          context,
+          high ? FortalTokens.gray12 : FortalTokens.gray11,
+        ),
+      );
 
   final recipe = BadgeStyler()
-      .label(textStyle)
+      .label(fortalOwnTextStyle(textStyle))
       .minWidth(1.75 * fontSize)
       .padding(.horizontal(0.5 * fontSize).bottom(0.05 * fontSize))
       .borderRadius(
@@ -47,7 +52,18 @@ BadgeStyler fortalKbdStyle(
           0.35 * fontSize * fortalRadiusFactor(context),
         ),
       )
-      .color(fortalResolveColor(context, FortalTokens.grayA3));
+      .color(fortalResolveColor(context, FortalTokens.gray3))
+      .border(
+        BoxBorderMix.all(
+          BorderSideMix(
+            color: fortalResolveColor(
+              context,
+              high ? FortalTokens.gray10 : FortalTokens.gray7,
+            ),
+            width: FortalTokens.borderWidth1(),
+          ),
+        ),
+      );
 
   return recipe.merge(style);
 }

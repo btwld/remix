@@ -40,7 +40,7 @@ TextStyler {{valuePrefix}}HeadingStyle({
   recipe = accent
       ? {{valuePrefix}}AccentForeground(recipe, highContrast: highContrast)
       : recipe.color({{typePrefix}}Tokens.gray12());
-  recipe = recipe.inherit(false);
+  recipe = {{valuePrefix}}OwnTextStyle(recipe);
 
   return {{valuePrefix}}ApplyTextFlow(
     recipe,

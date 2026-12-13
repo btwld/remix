@@ -31,7 +31,7 @@ TextStyler uiTextStyle({
       : text.color(UiTokens.gray12());
 
   return uiApplyTextFlow(
-    colored.inherit(false),
+    uiOwnTextStyle(colored),
     align: align,
     softWrap: softWrap,
     truncate: truncate,

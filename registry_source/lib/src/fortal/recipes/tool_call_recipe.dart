@@ -271,7 +271,7 @@ TextStyler _mono(TextStyleToken size) => TextStyler()
     ])
     .color(FortalTokens.gray11());
 
-/// A disclosure with no frame, fill or padding of its own.
+/// A disclosure with no frame, fill or inset of its own.
 DisclosureStyler _quietDisclosure() => fortalDisclosureStyle(
   style: DisclosureStyler()
       .container(
@@ -284,6 +284,7 @@ DisclosureStyler _quietDisclosure() => fortalDisclosureStyle(
       .content(
         BoxStyler()
             .padding(.all(0))
+            .wrap(.padding(EdgeInsetsGeometryMix.end(0)))
             .foregroundDecoration(BoxDecorationMix.border(.style(.none))),
       )
       .onHovered(.trigger(.color(const Color(0x00000000))))

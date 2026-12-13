@@ -13,15 +13,21 @@ export 'src/fortal/icons.dart';
 /// THEME
 export 'src/fortal/theme/fortal_colors.dart'
     hide
+        fortalNeutral,
         fortalNeutralPalettes,
         fortalGrayNeutral,
         fortalSageNeutral,
         fortalSlateNeutral,
         fortalOliveNeutral,
-        fortalSandNeutral;
+        fortalSandNeutral,
+        fortalFunctionalLight,
+        fortalFunctionalDark;
 export 'src/fortal/theme/palette.dart';
 export 'src/fortal/theme/theme.dart';
 export 'src/fortal/components/base_button.dart';
+
+/// MOTION
+export 'src/fortal/motion/motion.dart';
 
 /// RECIPES
 export 'src/fortal/components/accordion.dart';

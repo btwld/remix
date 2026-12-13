@@ -175,12 +175,11 @@ class _FortalAccordionExampleState extends State<FortalAccordionExample> {
 
   @override
   Widget build(BuildContext context) {
-    return RemixAccordionGroup(
+    // The group draws the rule above the first item; each item draws its own
+    // rule below, so the items stack flush.
+    return FortalAccordionGroup<String>(
       controller: controller,
-      // Each item is its own bordered panel, so adjacent items need spacing
-      // between them rather than a shared divider.
       child: Column(
-        spacing: 8,
         children: [
           FortalAccordion.surface(
             value: 'item1',
@@ -201,6 +200,10 @@ class _FortalAccordionExampleState extends State<FortalAccordionExample> {
 }
 ```
 </CodeGroup>
+
+Fortal panels open over 200 ms on the enter ease and close over 150 ms on the
+standard ease, and `FortalAccordion` fades, lifts and unblurs the content with
+the panel by default.
 
 <Info>
   See the [fortalAccordionStyle source code](https://github.com/btwld/remix/blob/main/registry_source/lib/src/fortal/components/accordion.dart) for all available options.

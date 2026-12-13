@@ -6,7 +6,10 @@ import '../theme/theme.dart';
 
 part 'skeleton.g.dart';
 
-/// The Fortal Skeleton recipe: a gray placeholder block that pulses.
+/// The Fortal Skeleton recipe: a block of the border color mixed 38% into
+/// the surface, with 14px corners, that dims to 52% and back every 1.8s on an
+/// ease-in-out and rests after 11 cycles. When loading ends, the content
+/// fades in over 200ms as it rises 4px.
 @MixWidget(target: RemixSkeleton.new)
 SkeletonStyler {{valuePrefix}}SkeletonStyle({
   SkeletonStyler style = const SkeletonStyler.create(),
@@ -15,10 +18,31 @@ SkeletonStyler {{valuePrefix}}SkeletonStyle({
       .container(
         BoxStyler()
             .minHeight({{typePrefix}}Tokens.space3())
-            .color({{typePrefix}}Tokens.grayA3())
-            .borderRadius(.all({{typePrefix}}Tokens.radius1())),
+            .color(_fill())
+            .borderRadius(.all({{typePrefix}}Tokens.radius4())),
       )
-      .pulseColor({{typePrefix}}Tokens.grayA4())
-      .duration({{typePrefix}}Tokens.skeletonPulseDuration())
+      .pulseColor(_dimmed())
+      .duration(_leg)
+      .curve({{typePrefix}}Motion.easeInOut)
+      .cycles(11)
+      .revealDuration({{typePrefix}}Motion.standard)
+      .revealCurve({{typePrefix}}Motion.easeEnter)
+      .revealOffset(const Offset(0, 4))
       .merge(style);
 }
+
+/// One leg of the pulse: half of a 1.8s cycle.
+const _leg = Duration(milliseconds: 900);
+
+Color _mix(BuildContext context) => mixOklabPremultiplied(
+  {{typePrefix}}Tokens.colorSurface.resolve(context),
+  {{typePrefix}}Tokens.gray8.resolve(context),
+  .38,
+);
+
+const _fill = ContextToken<Color>(_mix);
+
+/// The fill at 52% opacity, which the pulse dims to.
+final _dimmed = ContextToken<Color>(
+  (context) => _mix(context).withValues(alpha: .52),
+);

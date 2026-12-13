@@ -22,6 +22,7 @@ import 'package:demo/components/button.dart' as _demo_components_button;
 import 'package:demo/components/calendar.dart' as _demo_components_calendar;
 import 'package:demo/components/callout.dart' as _demo_components_callout;
 import 'package:demo/components/card.dart' as _demo_components_card;
+import 'package:demo/components/chart.dart' as _demo_components_chart;
 import 'package:demo/components/checkbox.dart' as _demo_components_checkbox;
 import 'package:demo/components/checkbox_group.dart'
     as _demo_components_checkbox_group;
@@ -183,6 +184,15 @@ final directories = <_widgetbook.WidgetbookNode>[
         ],
       ),
       _widgetbook.WidgetbookComponent(
+        name: 'LineChart',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Chart Component',
+            builder: _demo_components_chart.buildChartUseCase,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
         name: 'RemixAccordion',
         useCases: [
           _widgetbook.WidgetbookUseCase(
@@ -328,6 +338,10 @@ final directories = <_widgetbook.WidgetbookNode>[
           _widgetbook.WidgetbookUseCase(
             name: 'Catalog',
             builder: _demo_components_data_table.buildDataTableCatalogUseCase,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Data Table Component',
+            builder: _demo_components_data_table.buildDataTableUseCase,
           ),
         ],
       ),
@@ -479,6 +493,11 @@ final directories = <_widgetbook.WidgetbookNode>[
             name: 'Catalog',
             builder: _demo_components_segmented_control
                 .buildSegmentedControlCatalogUseCase,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Segmented Control Component',
+            builder:
+                _demo_components_segmented_control.buildSegmentedControlUseCase,
           ),
         ],
       ),

@@ -2,21 +2,22 @@ import 'package:flutter/widgets.dart';
 import 'package:remix/remix.dart';
 
 import '../theme/theme.dart';
+import '../motion/motion.dart';
 import 'avatar.dart';
 
-/// The sizes an avatar group comes in: the first four avatar sizes. Pixel
-/// values are at 100% theme scaling.
+/// The sizes an avatar group comes in: avatar sizes 2 to 5. Pixel values
+/// are at 100% theme scaling.
 enum UiAvatarGroupSize {
-  /// 24px avatars, 4px apart.
+  /// 28px avatars.
   size1,
 
-  /// 32px avatars, 4px apart. The default.
+  /// 36px avatars. The default.
   size2,
 
-  /// 40px avatars, 8px apart.
+  /// 48px avatars.
   size3,
 
-  /// 48px avatars, 8px apart.
+  /// 64px avatars.
   size4,
 }
 
@@ -44,19 +45,21 @@ class UiAvatarGroupMember {
   final UiAccentColor? accent;
 }
 
-/// A row of soft avatars for the people behind something, at most [max]
-/// wide. When there are more members than that, the last slot is one solid
-/// `+N` avatar counting the rest.
+/// A stack of soft avatars for the people behind something, at most [max]
+/// wide. When there are more members than that, the last slot is a `+N`
+/// counter for the rest.
 ///
-/// The avatars stand a spacing step apart instead of overlapping. Overlapping
-/// avatars need a seam to stay distinct, a ring in the page color or a cut
-/// that follows each avatar's corner. Fortal casts no shadow outside floating
-/// layers, and each avatar's corner belongs to its own recipe, so the group
-/// separates them with space.
+/// Each avatar overlaps the one before it by 6px and wears a 2px ring in the
+/// surface color inside a 1px gray hairline, so the faces stay distinct where
+/// they cross. The hovered face rises above its neighbours and its hairline
+/// darkens over 150ms. A member with an [UiAvatarGroupMember.accent]
+/// keeps a tint of that accent. The counter is a muted circle in secondary
+/// gray with tabular figures, and a changed count rises in (or drops in, when
+/// it falls) with a short blur.
 ///
 /// The group is one node to assistive technology. It announces
 /// [semanticLabel], or every member's name, the counted ones included.
-class UiAvatarGroup extends StatelessWidget {
+class UiAvatarGroup extends StatefulWidget {
   const UiAvatarGroup({
     super.key,
     required this.members,
@@ -71,17 +74,17 @@ class UiAvatarGroup extends StatelessWidget {
   /// The people shown, in order.
   final List<UiAvatarGroupMember> members;
 
-  /// The avatar size, and the space between avatars.
+  /// The avatar size.
   final UiAvatarGroupSize size;
 
   /// How many avatars the row shows, the count included.
   ///
   /// Up to [max] members all show. With more, the first `max - 1` show and
-  /// a solid `+N` counts the rest, up to `99+`, so `max: 1` shows only the
-  /// count.
+  /// a `+N` counts the rest, up to `99+`, so `max: 1` shows only the count.
   final int max;
 
-  /// Strengthens every avatar as [UiAvatar.highContrast] does.
+  /// Strengthens every avatar as [UiAvatar.highContrast] does, and
+  /// darkens the hairlines to gray step 10.
   final bool highContrast;
 
   /// Replaces the announced list of names.
@@ -91,52 +94,240 @@ class UiAvatarGroup extends StatelessWidget {
   final AvatarStyler style;
 
   @override
+  State<UiAvatarGroup> createState() => _UiAvatarGroupState();
+}
+
+class _UiAvatarGroupState extends State<UiAvatarGroup> {
+  int? _hovered;
+  int? _named;
+  int _rest = 0;
+  UiSwapDirection _countDirection = .up;
+
+  @override
   Widget build(BuildContext context) {
+    final members = widget.members;
     if (members.isEmpty) return const SizedBox.shrink();
 
-    final (avatarSize, gap) = switch (size) {
-      .size1 => (UiAvatarSize.size1, UiTokens.space1()),
-      .size2 => (UiAvatarSize.size2, UiTokens.space1()),
-      .size3 => (UiAvatarSize.size3, UiTokens.space2()),
-      .size4 => (UiAvatarSize.size4, UiTokens.space2()),
+    final scaling = UiTheme.of(context).scaling.factor;
+    final (avatarSize, extent) = switch (widget.size) {
+      .size1 => (UiAvatarSize.size2, 28.0),
+      .size2 => (UiAvatarSize.size3, 36.0),
+      .size3 => (UiAvatarSize.size4, 48.0),
+      .size4 => (UiAvatarSize.size5, 64.0),
     };
-    final shown = members.length <= max ? members.length : max - 1;
+    final shown = members.length <= widget.max
+        ? members.length
+        : widget.max - 1;
     final rest = members.length - shown;
+    if (rest != _rest) {
+      _countDirection = rest < _rest ? .down : .up;
+      _rest = rest;
+    }
     final count = rest > 99 ? '99+' : '+$rest';
+    final slots = shown + (rest > 0 ? 1 : 0);
+    final step = (extent - _overlap) * scaling;
+
+    Widget slot(int index, Widget avatar) => PositionedDirectional(
+      key: ValueKey(index),
+      start: index * step,
+      top: 0,
+      child: MouseRegion(
+        onEnter: (_) => setState(() {
+          _hovered = index;
+          if (index < shown) _named = index;
+        }),
+        onExit: (_) => setState(() {
+          if (_hovered == index) _hovered = null;
+        }),
+        child: avatar,
+      ),
+    );
+
+    AvatarStyler ring(int index) => _ring(
+      hovered: _hovered == index,
+      highContrast: widget.highContrast,
+    ).merge(widget.style);
+
+    final children = [
+      for (final (index, member) in members.take(shown).indexed)
+        slot(
+          index,
+          _tinted(
+            member.accent,
+            UiAvatar.soft(
+              label: member.initials,
+              foregroundImage: member.image,
+              size: avatarSize,
+              highContrast: widget.highContrast,
+              fallbackLength: _fallbackLength(member.initials),
+              style: member.accent == null
+                  ? ring(index)
+                  : _accentTint(widget.highContrast).merge(ring(index)),
+            ),
+          ),
+        ),
+      if (rest > 0)
+        slot(
+          shown,
+          UiAvatar.soft(
+            label: count,
+            size: avatarSize,
+            highContrast: widget.highContrast,
+            fallbackLength: _fallbackLength(count),
+            labelBuilder: (context, spec, label) => UiTextSwap(
+              label,
+              style: spec.style,
+              direction: _countDirection,
+              alignment: Alignment.center,
+            ),
+            style: _counter(widget.highContrast).merge(ring(shown)),
+          ),
+        ),
+    ];
+    final hovered = _hovered;
+    if (hovered != null && hovered < children.length) {
+      children.add(children.removeAt(hovered));
+    }
 
     return Semantics(
       container: true,
-      label: semanticLabel ?? members.map((member) => member.name).join(', '),
+      label:
+          widget.semanticLabel ??
+          members.map((member) => member.name).join(', '),
       child: ExcludeSemantics(
-        child: RowBox(
-          style: FlexBoxStyler().mainAxisSize(.min).spacing(gap),
-          children: [
-            for (final member in members.take(shown))
-              _tinted(
-                member.accent,
-                UiAvatar.soft(
-                  label: member.initials,
-                  foregroundImage: member.image,
-                  size: avatarSize,
-                  highContrast: highContrast,
-                  fallbackLength: _fallbackLength(member.initials),
-                  style: style,
+        child: SizedBox(
+          width: slots * step + _overlap * scaling,
+          height: extent * scaling,
+          child: Stack(
+            clipBehavior: .none,
+            children: [
+              ...children,
+              if (_named case final named? when named < shown)
+                _NameTip(
+                  name: members[named].name,
+                  center: named * step + extent * scaling / 2,
+                  gap: extent * scaling + UiTokens.space2.resolve(context),
+                  visible: _hovered == named,
                 ),
-              ),
-            if (rest > 0)
-              UiAvatar.solid(
-                label: count,
-                size: avatarSize,
-                highContrast: highContrast,
-                fallbackLength: _fallbackLength(count),
-                style: style,
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
+
+/// The member's name in an ink pill [gap] above the face centred on
+/// [center]. It fades in and rises 3px over 150ms while [visible].
+class _NameTip extends StatelessWidget {
+  const _NameTip({
+    required this.name,
+    required this.center,
+    required this.gap,
+    required this.visible,
+  });
+
+  final String name;
+  final double center;
+  final double gap;
+  final bool visible;
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    const reach = 240.0;
+
+    return PositionedDirectional(
+      start: center - reach,
+      width: reach * 2,
+      bottom: gap,
+      child: IgnorePointer(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: visible ? 1 : 0),
+          duration: still ? Duration.zero : UiMotion.fast,
+          curve: UiMotion.easeStandard,
+          builder: (context, shown, child) => Opacity(
+            opacity: shown,
+            child: Transform.translate(
+              offset: Offset(0, still ? 0 : 3 * (1 - shown)),
+              child: child,
+            ),
+          ),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Box(
+              style: BoxStyler()
+                  .color(UiTokens.gray12())
+                  .borderRadius(.all(UiTokens.radiusCircle()))
+                  .padding(
+                    .symmetric(
+                      horizontal: UiTokens.space2(),
+                      vertical: UiTokens.space1(),
+                    ),
+                  ),
+              child: StyledText(
+                name,
+                style: TextStyler()
+                    .style(UiTokens.text1.mix())
+                    .fontWeight(UiTokens.fontWeightMedium())
+                    .color(UiTokens.colorBackground())
+                    .maxLines(1),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// How far each avatar slides under the next, at 100% scaling.
+const _overlap = 6.0;
+
+/// The 2px surface ring inside a 1px hairline every face and the counter
+/// wear; the hovered face's hairline darkens.
+AvatarStyler _ring({required bool hovered, required bool highContrast}) =>
+    AvatarStyler()
+        .border(
+          .all(
+            BorderSideMix(
+              color: UiTokens.colorSurface(),
+              width: UiTokens.borderWidth2(),
+            ),
+          ),
+        )
+        .shadow(
+          BoxShadowMix(
+            color: highContrast
+                ? UiTokens.gray10()
+                : hovered
+                ? UiTokens.gray8()
+                : uiHairline(),
+            spreadRadius: UiTokens.borderWidth1(),
+          ),
+        )
+        .animate(
+          const CurveAnimationConfig(
+            duration: UiMotion.fast,
+            curve: UiMotion.easeStandard,
+          ),
+        );
+
+/// The `+N` counter: secondary gray figures of one width, ink under high
+/// contrast.
+AvatarStyler _counter(bool highContrast) => AvatarStyler()
+    .labelColor(highContrast ? UiTokens.gray12() : _counterInk())
+    .label(TextStyler().fontFeatures(const [FontFeature.tabularFigures()]));
+
+/// Gray 11, or gray 12 under the theme's high contrast.
+final _counterInk = uiContrastLift(UiTokens.gray11, UiTokens.gray12);
+
+/// A member's own accent tint over the neutral soft avatar.
+AvatarStyler _accentTint(bool highContrast) => AvatarStyler()
+    .color(UiTokens.accentA3())
+    .labelColor(
+      highContrast ? UiTokens.accent12() : UiTokens.accentContentAlpha(),
+    );
 
 /// [avatar] under [accent], or under the ambient accent when it is null.
 Widget _tinted(UiAccentColor? accent, Widget avatar) => accent == null

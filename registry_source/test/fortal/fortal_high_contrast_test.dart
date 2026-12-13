@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remix/remix.dart';
 import 'package:registry_source/fortal.dart';
+import 'package:registry_source/src/fortal/theme/computed.dart'
+    show mixOklabPremultiplied;
 
 import '../helpers/contrast.dart';
+import '../helpers/test_helpers.dart';
 
 void main() {
   final normalColors = resolveFortalTokens(
@@ -69,16 +72,14 @@ void main() {
         (context) => fortalIconButtonStyle(variant: .surface).build(context),
       );
 
-      expect(
-        _flexBoxColor(softButton.spec.container),
-        ceu.light.scale.alphaStep(3),
-      );
-      expect(_flexBoxColor(surfaceButton.spec.container), ceu.light.surface);
-      expect(
-        _boxColor(softIconButton.spec.container),
-        ceu.light.scale.alphaStep(3),
-      );
-      expect(_boxColor(surfaceIconButton.spec.container), ceu.light.surface);
+      // Neutral under every accent: soft is the muted fill, surface the
+      // surface fill.
+      final gray = normalColors.gray.scale;
+      expect(_flexBoxColor(softButton.spec.container), gray.step(3));
+      expect(_flexBoxColor(surfaceButton.spec.container), gray.step(2));
+      expect(_boxColor(softIconButton.spec.container), gray.step(3));
+      expect(_boxColor(surfaceIconButton.spec.container), gray.step(2));
+      expect(gray.step(3), isNot(gray.step(2)));
     });
 
     testWidgets('solid interactions meet contrast for every accent and mode', (
@@ -123,9 +124,7 @@ void main() {
       }
     });
 
-    testWidgets('icon button variants resolve stronger accent roles', (
-      tester,
-    ) async {
+    testWidgets('icon button variants resolve stronger roles', (tester) async {
       for (final variant in FortalIconButtonVariant.values) {
         final normal = await _resolveFortalStyle(
           tester,
@@ -153,8 +152,12 @@ void main() {
             normalColors.gray.scale.step(1),
           );
         } else {
-          expect(normal.spec.icon.spec.color, normalColors.accentContentAlpha);
-          expect(highContrast.spec.icon.spec.color, ceu.light.scale.step(12));
+          final gray = normalColors.gray.scale;
+          expect(
+            normal.spec.icon.spec.color,
+            gray.step(variant == .ghost ? 11 : 12),
+          );
+          expect(highContrast.spec.icon.spec.color, gray.step(12));
         }
       }
     });
@@ -163,12 +166,14 @@ void main() {
       for (final variant in FortalBadgeVariant.values) {
         final normal = await _resolveFortalStyle(
           tester,
-          (context) => fortalBadgeStyle(variant: variant).build(context),
+          (context) =>
+              fortalBadgeStyle(variant: variant, tone: .accent).build(context),
         );
         final highContrast = await _resolveFortalStyle(
           tester,
           (context) => fortalBadgeStyle(
             variant: variant,
+            tone: .accent,
             highContrast: true,
           ).build(context),
         );
@@ -182,16 +187,18 @@ void main() {
           expect(_textColor(normal.spec.label), ceu.light.contrast);
           expect(_textColor(highContrast.spec.label), ceu.light.scale.step(1));
         } else {
-          expect(
-            _textColor(normal.spec.label),
-            normalColors.accentContentAlpha,
+          Color ink(double amount) => mixOklabPremultiplied(
+            normalColors.gray.scale.step(12),
+            ceu.light.scale.step(11),
+            amount,
           );
-          expect(_textColor(highContrast.spec.label), ceu.light.scale.step(12));
+          expect(_textColor(normal.spec.label), ink(.84));
+          expect(_textColor(highContrast.spec.label), ink(.45));
         }
       }
     });
 
-    testWidgets('callout variants resolve accent12 foregrounds', (
+    testWidgets('callout variants lift text and icon to the foreground', (
       tester,
     ) async {
       for (final variant in FortalCalloutVariant.values) {
@@ -207,10 +214,19 @@ void main() {
           ).build(context),
         );
 
-        expect(_textColor(normal.spec.text), normalColors.accentContentAlpha);
-        expect(_textColor(highContrast.spec.text), ceu.light.scale.step(12));
-        expect(normal.spec.icon.spec.color, normalColors.accentContentAlpha);
-        expect(highContrast.spec.icon.spec.color, ceu.light.scale.step(12));
+        expect(_textColor(normal.spec.text), normalColors.gray.scale.step(11));
+        expect(
+          _textColor(highContrast.spec.text),
+          normalColors.gray.scale.step(12),
+        );
+        expect(
+          normal.spec.icon.spec.color,
+          isNot(normalColors.gray.scale.step(12)),
+        );
+        expect(
+          highContrast.spec.icon.spec.color,
+          normalColors.gray.scale.step(12),
+        );
       }
     });
 
@@ -244,10 +260,7 @@ void main() {
             ceu.light.scale.step(1),
           );
         } else {
-          expect(
-            normal.spec.indicator.spec.color,
-            normalColors.accentContentAlpha,
-          );
+          expect(normal.spec.indicator.spec.color, ceu.light.indicator);
           expect(
             highContrast.spec.indicator.spec.color,
             ceu.light.scale.step(12),
@@ -274,7 +287,7 @@ void main() {
           states: {WidgetState.selected},
         );
 
-        if (variant == .surface) {
+        if (variant != .soft) {
           expect(_boxColor(normal.spec.container), ceu.light.indicator);
           expect(
             _boxColor(highContrast.spec.container),
@@ -286,7 +299,7 @@ void main() {
             ceu.light.scale.step(1),
           );
         } else {
-          expect(_boxColor(normal.spec.indicator), normalColors.accentContent);
+          expect(_boxColor(normal.spec.indicator), ceu.light.indicator);
           expect(
             _boxColor(highContrast.spec.indicator),
             ceu.light.scale.step(12),
@@ -315,11 +328,11 @@ void main() {
 
         final expectedNormal = switch (variant) {
           .surface => ceu.light.track,
-          .soft => ceu.light.scale.alphaStep(4),
+          .soft => ceu.light.track.withValues(alpha: 0.1),
         };
         final expectedHighContrast = switch (variant) {
           .surface => ceu.light.scale.step(12),
-          .soft => ceu.light.scale.alphaStep(6),
+          .soft => ceu.light.scale.step(12).withValues(alpha: 0.1),
         };
         expect(_boxColor(normal.spec.container), expectedNormal);
         expect(_boxColor(highContrast.spec.container), expectedHighContrast);
@@ -347,7 +360,6 @@ void main() {
               WidgetState.selected,
               WidgetState.pressed,
             });
-            final disabled = await resolve({WidgetState.disabled});
             final disabledSelectedPressed = await resolve({
               WidgetState.disabled,
               WidgetState.selected,
@@ -359,10 +371,11 @@ void main() {
               reason:
                   '$brightness/$variant must keep an on-state while pressed.',
             );
+            // Disabled fades the whole switch and keeps its on-state.
             expect(
               _boxColor(disabledSelectedPressed.container),
-              _boxColor(disabled.container),
-              reason: 'Disabled must win over both press and selection.',
+              _boxColor(selectedPressed.container),
+              reason: '$brightness/$variant disabled keeps the on track.',
             );
           }
         }
@@ -393,30 +406,30 @@ void main() {
       }
     });
 
-    testWidgets('selected toggle variants resolve accent12 foregrounds', (
-      tester,
-    ) async {
+    testWidgets('toggle text turns to ink when on, and at rest under high '
+        'contrast', (tester) async {
+      final gray = normalColors.gray.scale;
       for (final variant in FortalToggleVariant.values) {
-        final normal = await _resolveFortalStyle(
-          tester,
-          (context) => fortalToggleStyle(variant: variant).build(context),
-          states: {WidgetState.selected},
-        );
-        final highContrast = await _resolveFortalStyle(
-          tester,
-          (context) => fortalToggleStyle(
-            variant: variant,
-            highContrast: true,
-          ).build(context),
-          states: {WidgetState.selected},
+        Future<Color?> label({
+          required bool highContrast,
+          required bool selected,
+        }) async => _textColor(
+          (await _resolveFortalStyle(
+            tester,
+            (context) => fortalToggleStyle(
+              variant: variant,
+              highContrast: highContrast,
+            ).build(context),
+            states: {if (selected) WidgetState.selected},
+          )).spec.label,
         );
 
-        final expectedNormal = switch (variant) {
-          .ghost => normalColors.accentContent,
-          .outline => normalColors.accentContent,
-        };
-        expect(_textColor(normal.spec.label), expectedNormal);
-        expect(_textColor(highContrast.spec.label), ceu.light.scale.step(12));
+        expect(
+          await label(highContrast: false, selected: false),
+          gray.step(11),
+        );
+        expect(await label(highContrast: false, selected: true), gray.step(12));
+        expect(await label(highContrast: true, selected: false), gray.step(12));
       }
     });
 
@@ -433,12 +446,18 @@ void main() {
         (context) => fortalSelectStyle(highContrast: true).build(context),
         states: {WidgetState.hovered},
       );
-      expect(_textColor(hoveredNormal.spec.item.spec.text), ceu.light.contrast);
+      expect(
+        _textColor(hoveredNormal.spec.item.spec.text),
+        normalColors.gray.scale.step(12),
+      );
       expect(
         _textColor(hoveredHighContrast.spec.item.spec.text),
         ceu.light.scale.step(1),
       );
-      expect(hoveredNormal.spec.item.spec.icon.spec.color, ceu.light.contrast);
+      expect(
+        hoveredNormal.spec.item.spec.icon.spec.color,
+        normalColors.gray.scale.step(12),
+      );
       expect(
         hoveredHighContrast.spec.item.spec.icon.spec.color,
         ceu.light.scale.step(1),
@@ -474,9 +493,14 @@ void main() {
           ).build(context),
         );
 
+        final track = await resolveInFortalTheme(
+          tester,
+          (context) => FortalTokens.controlTrack.resolve(context),
+          accent: .ceu,
+        );
         final expectedNormal = switch (variant) {
           .surface => ceu.light.indicator,
-          .soft => ceu.light.scale.step(6),
+          .soft => Color.lerp(track, ceu.light.indicator, 0.55),
         };
         expect(_boxColor(normal.spec.range), expectedNormal);
         final contrastGradient =
@@ -503,8 +527,8 @@ void main() {
         );
 
         final expectedNormal = switch (variant) {
-          .surface => ceu.light.indicator,
-          .soft => normalColors.focus8,
+          .surface => ceu.light.scale.step(9),
+          .soft => ceu.light.scale.step(8),
         };
         expect(_boxColor(normal.spec.indicator), expectedNormal);
         expect(
@@ -529,7 +553,7 @@ void main() {
       }
     });
 
-    testWidgets('selected tabs resolve an accent12 underline', (tester) async {
+    testWidgets('selected tabs resolve an accent12 label', (tester) async {
       final normal = await _resolveFortalStyle(
         tester,
         (context) => fortalTabStyle().build(context),
@@ -541,8 +565,11 @@ void main() {
         states: {WidgetState.selected},
       );
 
-      expect(_tabUnderlineColor(normal), ceu.light.scale.step(9));
-      expect(_tabUnderlineColor(highContrast), ceu.light.scale.step(12));
+      expect(normal.spec.label.spec.style!.color, ceu.light.scale.step(11));
+      expect(
+        highContrast.spec.label.spec.style!.color,
+        ceu.light.scale.step(12),
+      );
     });
   });
 }
@@ -612,11 +639,3 @@ double _contrastRatio(Color first, Color second) {
 }
 
 Color? _textColor(StyleSpec<TextSpec> style) => style.spec.style?.color;
-
-Color? _tabUnderlineColor(StyleSpec<TabSpec> style) {
-  final modifiers = style.widgetModifiers?.whereType<BoxModifier>().toList();
-  final decoration = modifiers?.single.spec.decoration as BoxDecoration?;
-  final border = decoration?.border;
-
-  return border is Border ? border.bottom.color : null;
-}

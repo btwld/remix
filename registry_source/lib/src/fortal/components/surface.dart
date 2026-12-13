@@ -41,6 +41,7 @@ CardStyler fortalSurfaceStyle({
   bool padded = true,
   CardStyler style = const CardStyler.create(),
 }) => fortalCardStyle(size: size)
+    .merge(_flat)
     .merge(switch (variant) {
       .surface || .inverse => null,
       .soft => _soft(),
@@ -50,6 +51,19 @@ CardStyler fortalSurfaceStyle({
     .merge(style);
 
 /// An accent wash and hairline, each a step deeper under the pointer.
+/// Surfaces keep the card's frame but stay flat: no hover shadow or lift.
+final _flat = CardStyler().onHovered(
+  CardStyler()
+      .decoration(
+        BoxDecorationMix.create(
+          boxShadow: BoxShadowListMixRef(Prop.token(_noShadow)),
+        ),
+      )
+      .translate(0, 0),
+);
+
+final _noShadow = ContextToken<List<BoxShadow>>((_) => const []);
+
 CardStyler _soft() => CardStyler()
     .color(FortalTokens.accentA3())
     .border(.all(.color(FortalTokens.accentA4())))

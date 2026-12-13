@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -8,25 +9,25 @@ import 'package:registry_source/fortal.dart';
 import '../../helpers/test_helpers.dart';
 
 void main() {
-  testWidgets('uses rounded fading leaves for the Fortal spinner', (
+  testWidgets('draws a three-quarter foreground ring, 1.5px thick', (
     tester,
   ) async {
-    final expectedRadius = await resolveInFortalTheme(
+    final ink = await resolveInFortalTheme(
       tester,
-      (context) => fortalSpinnerStyle().resolve(context).spec.leafRadius!,
+      (context) => FortalTokens.gray12.resolve(context),
     );
 
     await tester.pumpRemixApp(const FortalSpinner());
     await tester.pump();
 
-    final customPaint = tester.widget<CustomPaint>(_spinnerPaint());
-    final painter = customPaint.painter;
-
-    expect(painter, isA<RemixLeafSpinnerPainter>());
-    final leafPainter = painter! as RemixLeafSpinnerPainter;
-    expect(leafPainter.opacity, 0.65);
-    expect(leafPainter.leafRadius, expectedRadius);
+    final painter = tester.widget<CustomPaint>(_spinnerPaint()).painter;
+    expect(painter, isA<RemixSpinnerPainter>());
+    final ring = painter! as RemixSpinnerPainter;
+    expect(ring.indicatorColor, ink);
+    expect(ring.strokeWidth * 2, 1.5);
+    expect(ring.sweepAngle, closeTo(3 * pi / 2, 1e-9));
   });
+
   testWidgets('Fortal forwards one labelled loading status node', (
     tester,
   ) async {

@@ -21,17 +21,17 @@ A `—` value means the widget does not expose that axis. When values are listed
 | `FortalAppBar` | — | — | — | — |
 | `FortalAvatar` | `size1`, `size2`, `size3`, `size4`, `size5`, `size6`, `size7`, `size8`, `size9` | `size3` | `soft`, `solid` | `soft` |
 | `FortalAvatarGroup` | `size1`, `size2`, `size3`, `size4` | `size2` | — | — |
-| `FortalBadge` | `size1`, `size2`, `size3` | `size1` | `solid`, `soft`, `surface`, `outline` | `soft` |
+| `FortalBadge` | `size1`, `size2`, `size3` | `size2` | `solid`, `soft`, `surface`, `outline` | `soft` |
 | `FortalBreadcrumbs` | `size1`, `size2`, `size3` | `size2` | — | — |
 | `FortalButton` | `size1`, `size2`, `size3`, `size4` | `size2` | `solid`, `soft`, `surface`, `outline`, `ghost` | `solid` |
 | `FortalCalendar` | — | — | — | — |
-| `FortalCallout` | `size1`, `size2`, `size3` | `size2` | `soft`, `surface`, `outline` | `soft` |
+| `FortalCallout` | `size1`, `size2`, `size3` | `size2` | `soft`, `surface`, `outline` | `surface` |
 | `FortalCard` | `size1`, `size2`, `size3`, `size4`, `size5` | `size1` | `surface`, `ghost` | `surface` |
 | `FortalCheckbox` | `size1`, `size2`, `size3` | `size2` | `surface`, `soft` | `surface` |
 | `FortalCode` | `size1`, `size2`, `size3`, `size4`, `size5`, `size6`, `size7`, `size8`, `size9` | — | `solid`, `soft`, `outline`, `ghost` | `soft` |
 | `FortalCombobox` | `size1`, `size2`, `size3` | `size2` | `surface`, `soft` | `surface` |
 | `FortalDataList` | `size1`, `size2`, `size3` | `size2` | — | — |
-| `FortalDataTable` | `size1`, `size2`, `size3` | `size2` | `surface`, `ghost` | `ghost` |
+| `FortalDataTable` | `size1`, `size2`, `size3` | `size2` | `surface`, `ghost` | `surface` |
 | `FortalDatePicker` | — | — | — | — |
 | `FortalDateRangePicker` | — | — | — | — |
 | `FortalDialog` | `size1`, `size2`, `size3`, `size4` | `size3` | — | — |
@@ -45,7 +45,7 @@ A `—` value means the widget does not expose that axis. When values are listed
 | `FortalMenu` | `size1`, `size2` | `size2` | `solid`, `soft` | `solid` |
 | `FortalPopover` | `size1`, `size2`, `size3`, `size4` | `size2` | — | — |
 | `FortalProgress` | `size1`, `size2`, `size3` | `size2` | `surface`, `soft` | `surface` |
-| `FortalRadio` | `size1`, `size2`, `size3` | `size2` | `surface`, `soft` | `surface` |
+| `FortalRadio` | `size1`, `size2`, `size3` | `size2` | `surface`, `soft`, `card` | `surface` |
 | `FortalRangeCalendar` | — | — | — | — |
 | `FortalRangeSlider` | `size1`, `size2`, `size3` | `size2` | `surface`, `soft` | `surface` |
 | `FortalSearchField` | `size1`, `size2`, `size3` | `size2` | `surface`, `soft` | `surface` |
@@ -128,9 +128,9 @@ Recipe `registry_source/lib/src/fortal/components/radio.dart`
 | Parameter | Values | Default |
 | --- | --- | --- |
 | `size` | `size1`, `size2`, `size3` | `size2` |
-| `variant` | `surface`, `soft` | `surface` |
+| `variant` | `surface`, `soft`, `card` | `surface` |
 
-**Named constructors:** `FortalRadio.soft`, `FortalRadio.surface`
+**Named constructors:** `FortalRadio.card`, `FortalRadio.soft`, `FortalRadio.surface`
 
 **Other defaults:** `enabled: true`, `highContrast: false`
 
@@ -458,7 +458,7 @@ Recipe `registry_source/lib/src/fortal/components/dialog.dart`
 | `align` | `start`, `center` | `center` |
 | `size` | `size1`, `size2`, `size3`, `size4` | `size3` |
 
-**Other defaults:** `maxWidth: 600`, `modal: true`, `width: infinity`
+**Other defaults:** `maxWidth: 440`, `modal: true`, `width: infinity`
 
 **States:** `closed`, `open`, `modal`
 
@@ -470,7 +470,7 @@ Recipe `registry_source/lib/src/fortal/components/popover.dart`
 | --- | --- | --- |
 | `size` | `size1`, `size2`, `size3`, `size4` | `size2` |
 
-**Other defaults:** `arrow: false`, `maxWidth: 480`
+**Other defaults:** `arrow: false`, `maxWidth: 352`
 
 **States:** `closed`, `open`, `escape`, `outsideTap`, `focusRestored`
 
@@ -478,7 +478,7 @@ Recipe `registry_source/lib/src/fortal/components/popover.dart`
 
 Recipe `registry_source/lib/src/fortal/components/tooltip.dart`
 
-**Other defaults:** `arrow: true`, `collisionPadding: 10`, `delayMilliseconds: 200`, `disableHoverableContent: false`, `maxWidth: 360`, `sideOffset: 4`
+**Other defaults:** `arrow: false`, `collisionPadding: 12`, `delayMilliseconds: 250`, `disableHoverableContent: false`, `maxWidth: 240`, `sideOffset: 8`
 
 **States:** `closed`, `delayedOpen`, `triggerHovered`, `focused`, `touch`, `escape`
 
@@ -502,8 +502,9 @@ Recipe `registry_source/lib/src/fortal/components/callout.dart`
 
 | Parameter | Values | Default |
 | --- | --- | --- |
+| `intent` | `accent`, `info`, `success`, `warning`, `error` | `info` |
 | `size` | `size1`, `size2`, `size3` | `size2` |
-| `variant` | `soft`, `surface`, `outline` | `soft` |
+| `variant` | `soft`, `surface`, `outline` | `surface` |
 
 **Named constructors:** `FortalCallout.outline`, `FortalCallout.soft`, `FortalCallout.surface`
 
@@ -528,7 +529,7 @@ Recipe `registry_source/lib/src/fortal/components/progress.dart`
 
 **Style props:** `color`, `radius`, `highContrast`
 
-**States:** `determinate`, `highContrast`
+**States:** `determinate`, `complete`, `highContrast`
 
 ### FortalSkeleton
 
@@ -580,7 +581,7 @@ Recipe `registry_source/lib/src/fortal/components/card.dart`
 
 **Named constructors:** `FortalCard.ghost`, `FortalCard.surface`
 
-**Other defaults:** `enabled: true`
+**Other defaults:** `enabled: true`, `padded: true`
 
 **States:** `idle`, `passive`
 
@@ -658,12 +659,13 @@ Recipe `registry_source/lib/src/fortal/components/badge.dart`
 
 | Parameter | Values | Default |
 | --- | --- | --- |
-| `size` | `size1`, `size2`, `size3` | `size1` |
+| `size` | `size1`, `size2`, `size3` | `size2` |
+| `tone` | `neutral`, `accent`, `success`, `info`, `warning`, `danger`, `teal`, `sky`, `orchid`, `violet`, `rose`, `amber` | `neutral` |
 | `variant` | `solid`, `soft`, `surface`, `outline` | `soft` |
 
 **Named constructors:** `FortalBadge.outline`, `FortalBadge.soft`, `FortalBadge.solid`, `FortalBadge.surface`
 
-**Other defaults:** `highContrast: false`
+**Other defaults:** `highContrast: false`, `pill: false`
 
 **Style props:** `color`, `radius`, `highContrast`
 
@@ -692,7 +694,7 @@ Recipe `registry_source/lib/src/fortal/components/data_table.dart`
 | Parameter | Values | Default |
 | --- | --- | --- |
 | `size` | `size1`, `size2`, `size3` | `size2` |
-| `variant` | `surface`, `ghost` | `ghost` |
+| `variant` | `surface`, `ghost` | `surface` |
 
 **Named constructors:** `FortalDataTable.ghost`, `FortalDataTable.surface`
 

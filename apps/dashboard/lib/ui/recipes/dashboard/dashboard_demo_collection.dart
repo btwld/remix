@@ -624,7 +624,7 @@ class UiEditionTable extends StatelessWidget {
 Future<void> showUiEditionDialog(
   BuildContext context,
   UiDashboardEdition edition,
-) => showRemixDialog<void>(
+) => showUiDialog<void>(
   context: context,
   barrierLabel: 'Dismiss',
   builder: (context) => UiDialog(

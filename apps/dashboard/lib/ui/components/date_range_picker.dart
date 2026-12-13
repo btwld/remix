@@ -3,7 +3,6 @@ import 'package:remix/remix.dart';
 import 'package:remix_ui_icons/remix_ui_icons.dart';
 
 import '../theme/theme.dart';
-import 'button.dart';
 import 'calendar.dart';
 import 'popover.dart';
 import 'range_calendar.dart';
@@ -27,14 +26,14 @@ class UiDateRangePicker extends StatelessWidget {
     this.firstDayOfWeek = DateTime.sunday,
     this.enabled = true,
     this.semanticLabel = 'Choose date range',
-    this.placeholder = 'Select date range',
+    this.placeholder = 'Select dates',
     this.formatRange,
     this.calendarLabels = const RemixCalendarLabels(),
     this.rangeLabels = const RemixRangeCalendarLabels(),
     this.focusNode,
     this.autofocus = false,
     this.positioning = const OverlayPositionConfig(
-      sideOffset: 4,
+      sideOffset: 8,
       collisionPadding: EdgeInsets.all(8),
     ),
     this.buttonStyle = const ButtonStyler.create(),
@@ -88,12 +87,12 @@ class UiDateRangePicker extends StatelessWidget {
   /// Visible trigger text without a complete range.
   final String placeholder;
 
-  /// Visible trigger text for a complete range. Defaults to the
-  /// [RemixCalendarLabels.fullDate] endpoints joined by an en dash, or the
-  /// single date of a one-day range; those labels are English unless
-  /// [calendarLabels] is localized. Provide this callback for locale-specific
-  /// range grammar. It only changes what is painted, never the accessible
-  /// value.
+  /// Visible trigger and footer text for a complete range. With English
+  /// [calendarLabels] it defaults to the short form "Mar 10 – 18, 2026",
+  /// "Mar 10 – Apr 2, 2026" or "Mar 10, 2026"; with localized month names, to
+  /// the [RemixCalendarLabels.fullDate] endpoints joined by an en dash.
+  /// Provide this callback for locale-specific range grammar. It only changes
+  /// what is painted, never the accessible value.
   final String Function(CivilDateRange)? formatRange;
 
   /// Caller-owned date labels and formatters; English by default.
@@ -149,37 +148,120 @@ class UiDateRangePicker extends StatelessWidget {
     calendarLabels: calendarLabels,
     rangeLabels: rangeLabels,
     summaryBuilder: summaryBuilder,
-    formatRange: formatRange,
+    formatRange: formatRange ?? _shortRange(calendarLabels),
     focusNode: focusNode,
     autofocus: autofocus,
     positioning: positioning,
     icon: RemixIcons.calendar,
-    placeholderStyle: ButtonStyler()
-        .labelColor(UiTokens.gray10())
-        .labelFontWeight(UiTokens.fontWeightRegular()),
-    expandedStyle: ButtonStyler().border(
-      .color(UiTokens.focus8()).width(UiTokens.borderWidth1()),
+    trailingIcon: RemixIcons.chevronDown,
+    footerBuilder: (context, value) => uiCalendarFooter(
+      value == null
+          ? calendarLabels.noDate
+          : (formatRange ??
+                _shortRange(calendarLabels) ??
+                _range(calendarLabels))(value),
     ),
-    buttonStyle: uiButtonStyle(variant: .outline)
-        .minHeight(uiCalendarTarget)
-        .minWidth(MediaQuery.textScalerOf(context).scale(260))
-        .spacing(UiTokens.space2())
-        .icon(
-          .size(
-            MediaQuery.textScalerOf(
-              context,
-            ).scale(UiTokens.space4.resolve(context)),
-          ),
-        )
-        .merge(buttonStyle),
+    closeDelay: const Duration(milliseconds: 300),
+    placeholderStyle: ButtonStyler().label(
+      TextStyler()
+          .color(UiTokens.gray11())
+          .fontWeight(UiTokens.fontWeightRegular()),
+    ),
+    expandedStyle: _triggerHover,
+    buttonStyle: _trigger(context).merge(buttonStyle),
     popoverStyle: uiPopoverStyle()
-        .padding(.all(0))
-        .maxWidth(MediaQuery.textScalerOf(context).scale(480))
+        .padding(.all(10))
+        .borderRadius(.all(_panelCorner()))
+        .color(UiTokens.colorPanelSolid())
+        .panelTransition(uiCalendarPanelTransition)
         .merge(popoverStyle),
     navigationStyle: uiCalendarNavigationStyle(context).merge(navigationStyle),
     selectorStyle: uiCalendarSelectorStyle(context).merge(selectorStyle),
     calendarStyle: uiRangeCalendarStyle(
-      style: uiCalendarGeometry(context).merge(calendarStyle),
+      style: uiCalendarGeometry(context, width: 252).merge(calendarStyle),
     ),
   );
 }
+
+String Function(CivilDateRange) _range(RemixCalendarLabels labels) =>
+    (range) =>
+        '${labels.fullDate(range.start)} – ${labels.fullDate(range.end)}';
+
+/// Fortal's short English range, which shares the year and month between the
+/// ends when they match. Null when [labels] carry localized month names: the
+/// order and abbreviations below are English.
+String Function(CivilDateRange)? _shortRange(RemixCalendarLabels labels) {
+  if (labels.month != const RemixCalendarLabels().month) return null;
+  String month(DateTime d) => labels.month(d.month).substring(0, 3);
+  String date(DateTime d) => '${month(d)} ${d.day}, ${d.year}';
+
+  return (range) {
+    final start = range.start, end = range.end;
+    if (isSameCivilDate(start, end)) return date(start);
+    if (start.year != end.year) return '${date(start)} – ${date(end)}';
+    final tail = start.month == end.month
+        ? '${end.day}'
+        : '${month(end)} ${end.day}';
+
+    return '${month(start)} ${start.day} – $tail, ${end.year}';
+  };
+}
+
+/// The trigger: a raised 40px pill-cornered field (18px corner) with the
+/// resting shadow, a 1px gray 7 frame, a 16px calendar icon and chevron 10px
+/// from 13px medium tabular text, 12px in at the end and 14px at the start.
+/// The width follows the text, with no floor.
+ButtonStyler _trigger(BuildContext context) {
+  final scaler = MediaQuery.textScalerOf(context);
+
+  return ButtonStyler()
+      .minHeight(UiTokens.controlHeight2())
+      // The frame takes 1px of each inset.
+      .padding(.only(left: 13, right: 11))
+      .spacing(10)
+      .borderRadius(.all(_triggerCorner()))
+      .color(UiTokens.colorPanelSolid())
+      .border(.all(.color(_frame()).width(UiTokens.borderWidth1())))
+      .decoration(BoxDecorationMix.create(boxShadow: UiTokens.shadow1.mix()))
+      .label(
+        TextStyler()
+            .style(UiTokens.text2.mix())
+            .fontWeight(UiTokens.fontWeightMedium())
+            .fontFeatures(const [FontFeature.tabularFigures()])
+            .color(UiTokens.gray12()),
+      )
+      .icon(.size(scaler.scale(16)).color(UiTokens.gray11()))
+      .onHovered(_triggerHover)
+      .onPressed(_triggerHover)
+      .onDisabled(ButtonStyler().wrap(.opacity(0.5)))
+      .animate(
+        AnimationConfig.curve(
+          duration: UiMotion.fast,
+          curve: UiMotion.easeStandard,
+        ),
+      );
+}
+
+final _triggerHover = ButtonStyler()
+    .color(_hoverFill())
+    .border(.all(.color(_hoverFrame()).width(UiTokens.borderWidth1())));
+
+/// Gray 7 and 8 frames sit under 1.5:1 on the field.
+final _frame = uiContrastLift(UiTokens.gray7, UiTokens.controlBorder);
+final _hoverFrame = uiContrastLift(UiTokens.gray8, UiTokens.controlBorder);
+
+/// The foreground mixed 3% into the raised surface.
+final _hoverFill = ContextToken<Color>(
+  (context) => Color.alphaBlend(
+    UiTokens.gray12.resolve(context).withValues(alpha: 0.03),
+    UiTokens.colorPanelSolid.resolve(context),
+  ),
+);
+
+final _triggerCorner = ContextToken<Radius>(
+  (context) => Radius.circular(18 * UiTheme.of(context).scaling.factor),
+);
+
+final _panelCorner = ContextToken<Radius>(
+  (context) => Radius.circular(26 * UiTheme.of(context).scaling.factor),
+);

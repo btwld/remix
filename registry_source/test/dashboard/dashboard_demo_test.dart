@@ -1984,31 +1984,45 @@ void main() {
           // Fortal sorts by Customer, Spent and Joined; the others by
           // Customer and Joined.
           final unsorted = preset == .fortal ? 2 : 1;
-          expect(_glyphIn(table, RemixPathGlyph.caretDown), findsOneWidget);
-          expect(
-            _glyphIn(table, RemixPathGlyph.caretSort),
-            findsNWidgets(unsorted),
-          );
+          // Fortal draws one arrow per sortable header and turns the sorted
+          // one, so its direction is read from the table's sort.
+          void expectSorted(
+            RemixDataTableSortDirection direction,
+            RemixPathGlyph glyph,
+          ) {
+            if (preset == .fortal) {
+              expect(
+                find.descendant(
+                  of: table,
+                  matching: find.byIcon(RemixIcons.arrowUp),
+                ),
+                findsNWidgets(unsorted + 1),
+              );
+              final sort =
+                  (tester.widget(table) as dynamic).sort as RemixDataTableSort?;
+              expect(sort?.direction, direction);
+              return;
+            }
+            expect(_glyphIn(table, glyph), findsOneWidget);
+            expect(
+              _glyphIn(table, RemixPathGlyph.caretSort),
+              findsNWidgets(unsorted),
+            );
+          }
+
+          expectSorted(.descending, RemixPathGlyph.caretDown);
 
           await tester.tap(
             find.descendant(of: table, matching: find.text('Customer')),
           );
           await tester.pumpAndSettle();
-          expect(_glyphIn(table, RemixPathGlyph.caretUp), findsOneWidget);
-          expect(
-            _glyphIn(table, RemixPathGlyph.caretSort),
-            findsNWidgets(unsorted),
-          );
+          expectSorted(.ascending, RemixPathGlyph.caretUp);
 
           await tester.tap(
             find.descendant(of: table, matching: find.text('Customer')),
           );
           await tester.pumpAndSettle();
-          expect(_glyphIn(table, RemixPathGlyph.caretDown), findsOneWidget);
-          expect(
-            _glyphIn(table, RemixPathGlyph.caretSort),
-            findsNWidgets(unsorted),
-          );
+          expectSorted(.descending, RemixPathGlyph.caretDown);
 
           final checkboxes = find.descendant(
             of: table,
@@ -2020,18 +2034,12 @@ void main() {
           await tester.tap(firstRowCheckbox);
           await tester.pumpAndSettle();
           expect(find.text('1 selected'), findsOneWidget);
-          expect(
-            _glyphIn(headerCheckbox, RemixPathGlyph.thickDividerHorizontal),
-            findsOneWidget,
-          );
+          expect(tester.widget<RemixCheckbox>(headerCheckbox).selected, isNull);
 
           await tester.tap(headerCheckbox);
           await tester.pumpAndSettle();
           expect(find.text('10 selected'), findsOneWidget);
-          expect(
-            _glyphIn(headerCheckbox, RemixPathGlyph.thickCheck),
-            findsOneWidget,
-          );
+          expect(tester.widget<RemixCheckbox>(headerCheckbox).selected, isTrue);
 
           expect(find.text('1–10 of 24'), findsOneWidget);
           await tester.tap(
@@ -2098,14 +2106,11 @@ void main() {
             );
 
             final checkbox = find.byType(RemixCheckbox);
-            expect(_glyphIn(checkbox, RemixPathGlyph.thickCheck), findsNothing);
+            expect(tester.widget<RemixCheckbox>(checkbox).selected, isFalse);
             await tester.ensureVisible(checkbox);
             await tester.tap(checkbox);
             await tester.pumpAndSettle();
-            expect(
-              _glyphIn(checkbox, RemixPathGlyph.thickCheck),
-              findsOneWidget,
-            );
+            expect(tester.widget<RemixCheckbox>(checkbox).selected, isTrue);
 
             final dangerZone = find
                 .byKey(const ValueKey('settings-danger-zone'))
@@ -2431,11 +2436,11 @@ void main() {
       await _openFortalTab(tester, 'notifications');
       final checkbox = find.byType(RemixCheckbox);
       expect(checkbox, findsOneWidget);
-      expect(_glyphIn(checkbox, RemixPathGlyph.thickCheck), findsNothing);
+      expect(tester.widget<RemixCheckbox>(checkbox).selected, isFalse);
       await tester.ensureVisible(checkbox);
       await tester.tap(checkbox);
       await tester.pumpAndSettle();
-      expect(_glyphIn(checkbox, RemixPathGlyph.thickCheck), findsOneWidget);
+      expect(tester.widget<RemixCheckbox>(checkbox).selected, isTrue);
       expect(tester.takeException(), isNull);
 
       semantics.dispose();
@@ -2732,8 +2737,17 @@ Finder _glyphIn(Finder ancestor, RemixPathGlyph glyph) =>
     find.descendant(of: ancestor, matching: _pathGlyph(glyph));
 
 double _transformAngleIn(WidgetTester tester, Finder ancestor) {
+  // The transform that turns a path chevron, not one that moves a label.
+  final glyph = find.descendant(
+    of: ancestor,
+    matching: find.byType(RemixPathIcon),
+  );
   final transform = tester.widget<Transform>(
-    find.descendant(of: ancestor, matching: find.byType(Transform)).first,
+    glyph.evaluate().isEmpty
+        ? find.descendant(of: ancestor, matching: find.byType(Transform)).first
+        : find
+              .ancestor(of: glyph.first, matching: find.byType(Transform))
+              .first,
   );
   return math
       .atan2(transform.transform.entry(1, 0), transform.transform.entry(0, 0))

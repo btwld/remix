@@ -11,10 +11,11 @@ enum FortalCodeVariant {
   /// The accent's solid fill under its contrast text.
   solid,
 
-  /// A tinted accent fill under accent text.
+  /// A gray 3 fill under ink text, or the accent tint when `accent` is set.
   soft,
 
-  /// No fill inside a 1px accent frame.
+  /// No fill inside a 1px gray 7 frame, or the accent frame when `accent` is
+  /// set.
   outline,
 
   /// No fill or frame: monospace text in the surrounding color, or in the
@@ -42,6 +43,7 @@ BadgeStyler fortalCodeStyle(
 }) {
   final base = fortalResolveTextToken(context, size ?? FortalTextSize.size3);
   final baseFontSize = base.fontSize!;
+  highContrast = highContrast || fortalThemeHighContrast(context);
 
   final decorated = variant != .ghost;
   final fontSize = baseFontSize * (decorated ? 0.95 * 0.95 : 0.95);
@@ -52,19 +54,21 @@ BadgeStyler fortalCodeStyle(
       : (baseFontSize * (base.height ?? 1)) / fontSize;
   final letterSpacing = (base.letterSpacing ?? 0) - (0.007 * fontSize);
 
-  var textStyle = TextStyler()
-      .fontFamily('Menlo')
-      .fontFamilyFallback(const [
-        'Consolas',
-        'Bitstream Vera Sans Mono',
-        'monospace',
-        'Apple Color Emoji',
-        'Segoe UI Emoji',
-      ])
-      .fontSize(fontSize)
-      .height(lineHeight)
-      .letterSpacing(letterSpacing)
-      .inherit(false);
+  var textStyle = fortalOwnTextStyle(
+    TextStyler()
+        .fontFamily(FortalTheme.of(context).monoFontFamily ?? 'Menlo')
+        .fontFamilyFallback(const [
+          'Menlo',
+          'Consolas',
+          'Bitstream Vera Sans Mono',
+          'monospace',
+          'Apple Color Emoji',
+          'Segoe UI Emoji',
+        ])
+        .fontSize(fontSize)
+        .height(lineHeight)
+        .letterSpacing(letterSpacing),
+  );
   if (weight != null) {
     textStyle = textStyle.fontWeight(fortalTextWeightToken(weight)());
   }
@@ -92,11 +96,18 @@ BadgeStyler fortalCodeStyle(
     case .solid:
       fill = highContrast ? accent12 : accentSolid;
       foreground = highContrast ? accent1 : accentContrast;
-    case .soft:
+    // Soft and outline code are neutral, like a neutral badge, unless the
+    // caller opts into the accent.
+    case .soft when accent:
       fill = accentA3;
       foreground = highContrast ? accent12 : accentContent;
+    case .soft:
+      fill = fortalResolveColor(context, FortalTokens.gray3);
+      foreground = fortalResolveColor(context, FortalTokens.gray12);
     case .outline:
-      foreground = highContrast ? accent12 : accentContent;
+      foreground = accent
+          ? (highContrast ? accent12 : accentContent)
+          : fortalResolveColor(context, FortalTokens.gray12);
     case .ghost:
       // Ghost is transparent and inherits the ambient colour unless the caller
       // opts into the local accent. Apply only that intended ambient field
@@ -143,13 +154,18 @@ BadgeStyler fortalCodeStyle(
           shadows: [
             RemixBoxShadowMix(
               kind: .inset,
-              color: fortalResolveColor(
-                context,
-                highContrast ? FortalTokens.accentA7 : FortalTokens.accentA8,
-              ),
+              color: fortalResolveColor(context, switch ((
+                accent,
+                highContrast,
+              )) {
+                (true, true) => FortalTokens.accentA7,
+                (true, false) => FortalTokens.accentA8,
+                (false, true) => FortalTokens.gray10,
+                (false, false) => FortalTokens.gray7,
+              }),
               spreadRadius: ringWidth,
             ),
-            if (highContrast)
+            if (highContrast && accent)
               RemixBoxShadowMix(
                 kind: .inset,
                 color: fortalResolveColor(context, FortalTokens.grayA11),

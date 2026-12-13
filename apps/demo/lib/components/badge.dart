@@ -24,7 +24,12 @@ Widget buildBadgeUseCase(BuildContext context) {
             label: 'size',
             options: FortalBadgeSize.values,
             labelBuilder: (size) => size.name,
-            initialOption: FortalBadgeSize.size1,
+            initialOption: FortalBadgeSize.size2,
+          ),
+          tone: context.knobs.object.dropdown(
+            label: 'tone',
+            options: FortalBadgeTone.values,
+            labelBuilder: (tone) => tone.name,
           ),
         ),
       ),

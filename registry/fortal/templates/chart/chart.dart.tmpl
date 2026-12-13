@@ -57,7 +57,7 @@ Color {{valuePrefix}}PieSliceLabelColor(Color slice) {
       : ink;
 }
 
-/// The color families after the accent. Teal, orange and blue lead because
+/// The color families after the accent. Green, orange and blue lead because
 /// they are the most distinct from one another; gray, the least, is last.
 const _seriesFamilies = <({{typePrefix}}AccentColor, {{typePrefix}}ColorTheme)>[
   (.mar, mar),
@@ -66,6 +66,7 @@ const _seriesFamilies = <({{typePrefix}}AccentColor, {{typePrefix}}ColorTheme)>[
   (.serra, serra),
   (.sol, sol),
   (.duna, duna),
+  (.jambo, jambo),
   (.orla, orla),
 ];
 
@@ -107,7 +108,7 @@ LineChartStyler {{valuePrefix}}LineChartStyle({
               ChartMarkerStyler()
                   .show(showMarkers)
                   .radius({{typePrefix}}Tokens.space1())
-                  .borderColor({{typePrefix}}Tokens.colorPanel())
+                  .borderColor({{typePrefix}}Tokens.colorSurface())
                   .borderWidth({{typePrefix}}Tokens.borderWidth2()),
             ),
       )
@@ -232,7 +233,7 @@ ChartGridStyler _{{valuePrefix}}GridStyle() => ChartGridStyler()
     .showVertical(false)
     .stroke(
       ChartStrokeStyler()
-          .color({{typePrefix}}Tokens.grayA5())
+          .color({{typePrefix}}Tokens.gray6())
           .width({{typePrefix}}Tokens.borderWidth1()),
     );
 

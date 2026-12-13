@@ -1,10 +1,12 @@
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:registry_source/fortal.dart';
 import 'package:remix/remix.dart';
 
+import '../../helpers/contrast.dart';
 import '../../helpers/test_helpers.dart';
 
 const _team = [
@@ -26,13 +28,15 @@ void main() {
   });
 
   group('geometry', () {
-    for (final (size, avatar, dimension, gap) in const [
-      (FortalAvatarGroupSize.size1, FortalAvatarSize.size1, 24.0, 4.0),
-      (FortalAvatarGroupSize.size2, FortalAvatarSize.size2, 32.0, 4.0),
-      (FortalAvatarGroupSize.size3, FortalAvatarSize.size3, 40.0, 8.0),
-      (FortalAvatarGroupSize.size4, FortalAvatarSize.size4, 48.0, 8.0),
+    // Each avatar slides 6px under the next.
+    const gap = -6.0;
+    for (final (size, avatar, dimension) in const [
+      (FortalAvatarGroupSize.size1, FortalAvatarSize.size2, 28.0),
+      (FortalAvatarGroupSize.size2, FortalAvatarSize.size3, 36.0),
+      (FortalAvatarGroupSize.size3, FortalAvatarSize.size4, 48.0),
+      (FortalAvatarGroupSize.size4, FortalAvatarSize.size5, 64.0),
     ]) {
-      testWidgets('${size.name} spaces ${dimension}px avatars ${gap}px apart', (
+      testWidgets('${size.name} overlaps ${dimension}px avatars by 6px', (
         tester,
       ) async {
         await tester.pumpRemixApp(
@@ -56,7 +60,7 @@ void main() {
       });
     }
 
-    testWidgets('spacing scales with the theme', (tester) async {
+    testWidgets('the overlap scales with the theme', (tester) async {
       await tester.pumpWidget(
         FortalTheme(
           accent: .mar,
@@ -74,14 +78,14 @@ void main() {
       );
 
       final rects = _avatarRects(tester);
-      expect(rects.first.width, closeTo(44, 1e-9));
-      expect(rects.last.left - rects.first.right, closeTo(8.8, 1e-9));
+      expect(rects.first.width, closeTo(52.8, 1e-9));
+      expect(rects.last.left - rects.first.right, closeTo(-6.6, 1e-9));
     });
   });
 
   group('members', () {
     // `max` counts every visible slot, the count included.
-    testWidgets('more members than max show max - 1 and a solid count', (
+    testWidgets('more members than max show max - 1 and a soft count', (
       tester,
     ) async {
       await tester.pumpRemixApp(const FortalAvatarGroup(members: _team));
@@ -89,10 +93,10 @@ void main() {
       final avatars = _avatars(tester);
       expect(avatars, hasLength(4));
       expect(avatars.map((avatar) => avatar.label), ['AL', 'BR', 'CM', '+3']);
-      expect(avatars.map((avatar) => avatar.variant), [
-        ...List.filled(3, FortalAvatarVariant.soft),
-        FortalAvatarVariant.solid,
-      ]);
+      expect(
+        avatars.map((avatar) => avatar.variant),
+        everyElement(FortalAvatarVariant.soft),
+      );
       // Two characters, the count included, take the two-character type.
       expect(avatars.map((avatar) => avatar.fallbackLength), [2, 2, 2, 2]);
     });
@@ -183,7 +187,7 @@ void main() {
         tester,
       ) async {
         // Four members and a count of two: an accent-less member and the
-        // count both keep the ambient accent.
+        // count are neutral under the ambient accent.
         await tester.pumpRemixApp(
           const FortalAvatarGroup(members: _team, max: 5),
           accent: .mar,
@@ -202,9 +206,8 @@ void main() {
         expect(fills[0], await token(FortalTokens.accentA3, .caju));
         expect(fills[1], await token(FortalTokens.accentA3, .ceu));
         expect(fills[2], await token(FortalTokens.accentA3, .serra));
-        // No accent of its own keeps the ambient one, as does the count.
-        expect(fills[3], await token(FortalTokens.accentA3, .mar));
-        expect(fills[4], await token(FortalTokens.accentSolid, .mar));
+        expect(fills[3], await token(FortalTokens.gray3, .mar));
+        expect(fills[4], await token(FortalTokens.gray3, .mar));
       });
     }
 
@@ -225,13 +228,98 @@ void main() {
         const FortalAvatarGroup(members: _team, max: 1, highContrast: true),
         accent: .mar,
       );
-      final fills = _fills(tester);
-      final accent12 = await resolveInFortalTheme(
+      final hairlines = _hairlines(tester);
+      final count = tester.widget<Text>(find.text('+6')).style!.color!;
+      final (gray10, gray12) = await resolveInFortalTheme(
         tester,
-        (context) => MixScope.tokenOf(FortalTokens.accent12, context),
+        (context) => (
+          MixScope.tokenOf(FortalTokens.gray10, context),
+          MixScope.tokenOf(FortalTokens.gray12, context),
+        ),
         accent: .mar,
       );
-      expect(fills.last, accent12);
+      expect(hairlines, everyElement(gray10));
+      expect(count, gray12);
+    });
+
+    for (final mode in const [FortalThemeMode.light, FortalThemeMode.dark]) {
+      testWidgets('${mode.name}: theme high contrast lifts hairlines to 3:1', (
+        tester,
+      ) async {
+        Future<(List<Color>, Color, Color, Color)> read({
+          required bool high,
+        }) async {
+          await tester.pumpWidget(
+            FortalTheme(
+              mode: mode,
+              highContrast: high,
+              child: const Directionality(
+                textDirection: TextDirection.ltr,
+                child: Center(child: FortalAvatarGroup(members: _team, max: 3)),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final hairlines = _hairlines(tester);
+          final count = tester.widget<Text>(find.text('+4')).style!.color!;
+          final fill = _fills(tester).last!;
+          final page = await resolveInFortalTheme(
+            tester,
+            (context) =>
+                MixScope.tokenOf(FortalTokens.colorBackground, context),
+            mode: mode,
+          );
+          return (hairlines, count, fill, page);
+        }
+
+        final (normal, _, _, page) = await read(high: false);
+        final (lifted, count, fill, _) = await read(high: true);
+        expect(contrastRatio(normal.first, page), lessThan(3));
+        for (final hairline in lifted) {
+          expect(contrastRatio(hairline, page), greaterThanOrEqualTo(3));
+        }
+        expect(contrastRatio(count, fill), greaterThanOrEqualTo(4.5));
+      });
+    }
+
+    testWidgets('a hovered face rises above its neighbours with its name', (
+      tester,
+    ) async {
+      await tester.pumpRemixApp(const FortalAvatarGroup(members: _team));
+      final gray8 = await resolveInFortalTheme(
+        tester,
+        (context) => MixScope.tokenOf(FortalTokens.gray8, context),
+      );
+      await tester.pumpRemixApp(const FortalAvatarGroup(members: _team));
+      expect(_avatars(tester).last.label, '+3');
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.text('BR')));
+      await tester.pumpAndSettle();
+
+      // The hovered face paints last and its hairline darkens.
+      expect(_avatars(tester).last.label, 'BR');
+      expect(_hairlines(tester).last, gray8);
+      final tip = find.text('Bruno Reis');
+      expect(tip, findsOneWidget);
+      expect(
+        tester
+            .widget<Opacity>(
+              find.ancestor(of: tip, matching: find.byType(Opacity)).first,
+            )
+            .opacity,
+        1,
+      );
+      expect(
+        tester.getBottomLeft(tip).dy,
+        lessThan(tester.getTopLeft(find.byType(FortalAvatarGroup)).dy),
+      );
+
+      await mouse.moveTo(const Offset(1000, 1000));
+      await tester.pumpAndSettle();
+      expect(_avatars(tester).last.label, '+3');
     });
 
     testWidgets('a caller style merges last into every avatar', (tester) async {
@@ -300,7 +388,7 @@ void main() {
 
       final rects = _avatarRects(tester);
       for (var index = 1; index < rects.length; index++) {
-        expect(rects[index].right, lessThan(rects[index - 1].left));
+        expect(rects[index].right - rects[index - 1].left, 6);
       }
       expect(_avatars(tester).first.label, 'AL');
     });
@@ -316,7 +404,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       for (final rect in _avatarRects(tester)) {
-        expect(rect.size, const Size.square(24));
+        expect(rect.size, const Size.square(28));
       }
     });
   });
@@ -345,6 +433,20 @@ List<Color?> _fills(WidgetTester tester) => [
         .whereType<BoxDecoration>()
         .map((decoration) => decoration.color)
         .firstWhere((color) => color != null),
+];
+
+/// The hairline ring each avatar draws outside its circle, in paint order.
+List<Color> _hairlines(WidgetTester tester) => [
+  for (final avatar in _each(find.byType(FortalAvatar)))
+    tester
+        .widgetList<DecoratedBox>(
+          find.descendant(of: avatar, matching: find.byType(DecoratedBox)),
+        )
+        .map((box) => box.decoration)
+        .whereType<BoxDecoration>()
+        .expand((decoration) => decoration.boxShadow ?? const <BoxShadow>[])
+        .first
+        .color,
 ];
 
 /// A 1×1 transparent PNG.

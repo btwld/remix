@@ -9,13 +9,14 @@ part of 'avatar.dart';
 /// The Fortal Avatar recipe.
 ///
 /// It reads top to bottom: the size and fallback text, then the variant's
-/// colors. The corners turn into a circle when the theme radius is `full`.
+/// colors. Every size is a circle at every theme radius. A photo that loads
+/// after the first frame fades in from a 4px blur over 200ms.
 ///
-/// [highContrast] moves the solid fill, and the text of the soft variant, to
-/// accent step 12.
+/// [highContrast], or the theme's high contrast, moves the soft hairline to
+/// gray step 10 and the solid fill to accent step 12.
 ///
-/// [fallbackLength] selects the pinned one- or two-character fallback
-/// typography. Pass `2` when [RemixAvatar.label] contains two initials.
+/// [fallbackLength] is kept for compatibility: one and two initials share
+/// the size's fallback type.
 class UiAvatar extends StatelessWidget {
   const UiAvatar({
     super.key,
@@ -36,7 +37,8 @@ class UiAvatar extends StatelessWidget {
     this.badge,
   });
 
-  /// A tinted accent fill under accent text.
+  /// A muted gray circle inside a 1px hairline under ink initials. The
+  /// default; it ignores the theme accent.
   const UiAvatar.soft({
     super.key,
     this.size = .size3,
@@ -55,7 +57,7 @@ class UiAvatar extends StatelessWidget {
     this.badge,
   }) : variant = UiAvatarVariant.soft;
 
-  /// The accent's solid fill under its contrast text.
+  /// The accent's solid fill under its contrast text: ink under every accent.
   const UiAvatar.solid({
     super.key,
     this.size = .size3,

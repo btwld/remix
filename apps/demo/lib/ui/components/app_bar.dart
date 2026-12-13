@@ -9,9 +9,10 @@ part 'app_bar.g.dart';
 
 /// Creates the default [AppBarStyler] for the Fortal app bar.
 ///
-/// Configures a solid panel surface, a `space9` toolbar height with an inset
-/// bottom border, `space4` horizontal padding, and bold `size4` title
-/// typography.
+/// Configures a solid panel surface, a `space9` toolbar height over a 1px
+/// gray-7 rule (gray 10 under the theme's high contrast), `space4`
+/// horizontal padding, and a medium `size4` (17px) title, the weight of card
+/// and dialog titles.
 ///
 /// Merges [style] after the default styling to allow caller overrides.
 @MixWidget(target: RemixAppBar.new)
@@ -22,11 +23,9 @@ AppBarStyler fortalAppBarStyle({
   toolbar: BoxStyler()
       .padding(.horizontal(FortalTokens.space4()))
       .border(
-        .bottom(
-          .color(FortalTokens.grayA6()).width(FortalTokens.borderWidth1()),
-        ),
+        .bottom(.color(fortalHairline()).width(FortalTokens.borderWidth1())),
       ),
-  title: fortalTextStyle(size: .size4, weight: .bold),
+  title: fortalTextStyle(size: .size4, weight: .medium),
   actions: FlexBoxStyler().spacing(FortalTokens.space3()),
   toolbarHeight: FortalTokens.space9(),
   spacing: FortalTokens.space3(),
