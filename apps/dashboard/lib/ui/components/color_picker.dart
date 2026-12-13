@@ -116,18 +116,21 @@ ColorPickerStyler uiColorPickerStyle({
 
   return ColorPickerStyler()
       .width(_width)
-      .padding(.only(left: _edge, top: _edge, right: _edge, bottom: _padding))
+      .container(
+        _flexWithInsets(
+          padding: _PickerInsets(_edge, top: _edge, bottom: _padding),
+        ),
+      )
       .border(.all(.color(frame).width(border)))
       .borderRadius(.circular(_panelRadius))
       .color(UiTokens.colorPanelSolid())
       .shadows(_panelShadows())
       .spacing(_barGap)
       .area(
-        BoxStyler()
-            .height(_areaHeight)
-            .margin(
-              .only(left: _inset, top: _inset, right: _inset, bottom: _areaGap),
+        BoxStyler.create(
+              margin: _PickerInsets(_inset, top: _inset, bottom: _areaGap),
             )
+            .height(_areaHeight)
             .borderRadius(.all(UiTokens.radius5()))
             .foregroundDecoration(
               BoxDecorationMix(
@@ -139,9 +142,8 @@ ColorPickerStyler uiColorPickerStyle({
             ),
       )
       .track(
-        BoxStyler()
+        BoxStyler.create(margin: _PickerInsets(_inset))
             .height(_trackHeight)
-            .margin(.only(left: _inset, right: _inset))
             .borderRadius(.circular(_trackHeight / 2))
             .foregroundDecoration(
               BoxDecorationMix(
@@ -154,10 +156,11 @@ ColorPickerStyler uiColorPickerStyle({
       )
       .thumb(thumb(focused: false))
       .input(
-        BoxStyler()
+        BoxStyler.create(
+              margin: _PickerInsets(_inset, top: _inputGap),
+              padding: _PickerInsets(_inputPaddingX),
+            )
             .height(_inputHeight)
-            .margin(.only(left: _inset, top: _inputGap, right: _inset))
-            .padding(.horizontal(_inputPaddingX))
             .alignment(AlignmentDirectional.centerStart)
             .borderRadius(.all(UiTokens.radius4()))
             .border(.all(.color(frame).width(border)))
@@ -170,11 +173,10 @@ ColorPickerStyler uiColorPickerStyle({
             .color(UiTokens.gray12()),
       )
       .swatches(
-        FlexBoxStyler()
+        _flexWithInsets(margin: _PickerInsets(_inset, top: _swatchesGap))
             .spacing(_swatchGap)
             .minHeight(_swatchRowHeight)
             .crossAxisAlignment(.center)
-            .margin(.only(left: _inset, top: _swatchesGap, right: _inset))
             // More swatches than fit scroll. The strip paints out to the
             // frame, so a swatch at either end keeps its whole focus ring.
             .wrap(
@@ -254,6 +256,50 @@ ColorPickerStyler uiColorPickerStyle({
       )
       .merge(style);
 }
+
+// Mix merges only like kinds of insets. The picker uses symmetric horizontal
+// defaults, so express them as start/end when a caller overrides either one.
+class _PickerInsets extends Prop<EdgeInsetsGeometry> {
+  _PickerInsets(this.horizontal, {this.top, this.bottom})
+    : super.fromProp(
+        Prop.mix(
+          EdgeInsetsMix(
+            left: horizontal,
+            right: horizontal,
+            top: top,
+            bottom: bottom,
+          ),
+        ),
+      );
+
+  final double horizontal;
+  final double? top;
+  final double? bottom;
+
+  @override
+  Prop<EdgeInsetsGeometry> mergeProp(Prop<EdgeInsetsGeometry>? other) {
+    if (other?.sources.firstOrNull case MixSource(
+      mix: EdgeInsetsDirectionalMix(),
+    )) {
+      return Prop.mix<EdgeInsetsGeometry>(
+        EdgeInsetsDirectionalMix(
+          start: horizontal,
+          end: horizontal,
+          top: top,
+          bottom: bottom,
+        ),
+      ).mergeProp(other);
+    }
+    return super.mergeProp(other);
+  }
+}
+
+FlexBoxStyler _flexWithInsets({
+  _PickerInsets? margin,
+  _PickerInsets? padding,
+}) => FlexBoxStyler.create(
+  box: Prop.mix(BoxStyler.create(margin: margin, padding: padding)),
+);
 
 /// The swatch strip's bounds, grown by the panel's padding on every side.
 class _StripClip extends CustomClipper<Rect> {
