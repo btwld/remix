@@ -84,6 +84,8 @@ import 'package:demo/components/segmented_control.dart'
     as _demo_components_segmented_control;
 import 'package:demo/components/select.dart' as _demo_components_select;
 import 'package:demo/components/sidebar.dart' as _demo_components_sidebar;
+import 'package:demo/components/sidebar_layout.dart'
+    as _demo_components_sidebar_layout;
 import 'package:demo/components/skeleton.dart' as _demo_components_skeleton;
 import 'package:demo/components/slider.dart' as _demo_components_slider;
 import 'package:demo/components/spinner.dart' as _demo_components_spinner;
@@ -245,6 +247,10 @@ final directories = <_widgetbook.WidgetbookNode>[
             name: 'Catalog',
             builder: _demo_components_link.buildLinkCatalogUseCase,
           ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Shipping policy',
+            builder: _demo_components_link.buildLinkUseCase,
+          ),
         ],
       ),
       _widgetbook.WidgetbookComponent(
@@ -317,6 +323,15 @@ final directories = <_widgetbook.WidgetbookNode>[
         ],
       ),
       _widgetbook.WidgetbookComponent(
+        name: 'FortalSidebarLayout',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Responsive workspace',
+            builder: _demo_components_sidebar_layout.buildSidebarLayoutUseCase,
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookComponent(
         name: 'FortalSplitButton',
         useCases: [
           _widgetbook.WidgetbookUseCase(
@@ -367,6 +382,10 @@ final directories = <_widgetbook.WidgetbookNode>[
           _widgetbook.WidgetbookUseCase(
             name: 'Catalog',
             builder: _demo_components_textarea.buildTextAreaCatalogUseCase,
+          ),
+          _widgetbook.WidgetbookUseCase(
+            name: 'Delivery notes',
+            builder: _demo_components_textarea.buildDeliveryNotesUseCase,
           ),
         ],
       ),
@@ -600,7 +619,7 @@ final directories = <_widgetbook.WidgetbookNode>[
           ),
           _widgetbook.WidgetbookUseCase(
             name: 'Dialog Component',
-            builder: _demo_components_dialog.buildDividerUseCase,
+            builder: _demo_components_dialog.buildDialogUseCase,
           ),
         ],
       ),

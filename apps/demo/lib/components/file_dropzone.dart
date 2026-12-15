@@ -7,30 +7,40 @@ import 'package:widgetbook_annotation/widgetbook_annotation.dart' as widgetbook;
 
 @widgetbook.UseCase(name: 'File Dropzone Component', type: FortalFileDropzone)
 Widget buildFileDropzoneUseCase(BuildContext context) => Center(
-  child: ConstrainedBox(
-    constraints: const BoxConstraints(maxWidth: 480),
-    child: _FileDropzoneStory(
-      dragging: context.knobs.boolean(label: 'Files over the zone'),
-      compact: context.knobs.boolean(label: 'compact'),
-      listPlacement: context.knobs.object.dropdown(
-        label: 'listPlacement',
-        options: FortalDropzoneListPlacement.values,
-        labelBuilder: (placement) => placement.name,
+  child: SingleChildScrollView(
+    padding: const EdgeInsets.all(16),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 480),
+      child: _FileDropzoneStory(
+        dragging: context.knobs.boolean(label: 'Files over the zone'),
+        compact: context.knobs.boolean(label: 'compact'),
+        listPlacement: context.knobs.object.dropdown(
+          label: 'listPlacement',
+          options: FortalDropzoneListPlacement.values,
+          labelBuilder: (placement) => placement.name,
+        ),
       ),
     ),
   ),
 );
 
-/// The files a press adds, in turn. The scan is over the size limit, so its
-/// upload fails partway and offers Retry.
+/// One valid sample loses its connection on the first attempt. The oversized
+/// sample is rejected before upload starts.
 const _samples = [
-  (name: 'invoice-1042.pdf', size: '248 KB', bytes: 0.25),
-  (name: 'site-photo.jpg', size: '3.1 MB', bytes: 3.1),
-  (name: 'contract-scan.tiff', size: '14.8 MB', bytes: 14.8),
-  (name: 'budget-2025.xlsx', size: '96 KB', bytes: 0.1),
+  (name: 'invoice-1042.pdf', size: '248 KB', bytes: 248000, transient: false),
+  (name: 'site-photo.jpg', size: '3.1 MB', bytes: 3100000, transient: true),
+  (
+    name: 'contract-scan.tiff',
+    size: '14.8 MB',
+    bytes: 14800000,
+    transient: false,
+  ),
+  (name: 'budget-2025.xlsx', size: '96 KB', bytes: 96000, transient: false),
 ];
 
-const _limitMb = 10.0;
+const _bytesPerMb = 1000000;
+const _limitMb = 10;
+const _limitBytes = _limitMb * _bytesPerMb;
 const _tick = Duration(milliseconds: 120);
 
 class _FileDropzoneStory extends StatefulWidget {
@@ -53,7 +63,6 @@ class _FileDropzoneStoryState extends State<_FileDropzoneStory> {
   var _added = 0;
   Timer? _timer;
 
-  /// Files whose retry should succeed even though they are over the limit.
   final _retried = <Object>{};
 
   @override
@@ -64,6 +73,7 @@ class _FileDropzoneStoryState extends State<_FileDropzoneStory> {
 
   void _add() {
     final sample = _samples[_added % _samples.length];
+    final tooLarge = sample.bytes > _limitBytes;
     setState(() {
       _files = [
         ..._files,
@@ -71,12 +81,14 @@ class _FileDropzoneStoryState extends State<_FileDropzoneStory> {
           id: _added,
           name: sample.name,
           size: sample.size,
-          status: .uploading,
+          status: tooLarge ? .failed : .uploading,
+          error: tooLarge ? 'Over the $_limitMb MB limit.' : null,
+          retryable: !tooLarge,
         ),
       ];
       _added += 1;
     });
-    _startTimer();
+    if (!tooLarge) _startTimer();
   }
 
   void _startTimer() {
@@ -99,18 +111,17 @@ class _FileDropzoneStoryState extends State<_FileDropzoneStory> {
 
   FortalDropzoneFile _step(FortalDropzoneFile file) {
     final sample = _samples[(file.id as int) % _samples.length];
-    final progress = (file.progress + 0.12 / (1 + sample.bytes / 4)).clamp(
-      0.0,
-      1.0,
-    );
-    if (sample.bytes > _limitMb &&
-        !_retried.contains(file.id) &&
-        progress > .4) {
+    final progress =
+        (file.progress + 0.12 / (1 + sample.bytes / (4 * _bytesPerMb))).clamp(
+          0.0,
+          1.0,
+        );
+    if (sample.transient && !_retried.contains(file.id) && progress > .4) {
       return _copy(
         file,
         status: .failed,
         progress: progress,
-        error: 'Over the ${_limitMb.round()} MB limit. Retry to upload anyway.',
+        error: 'Simulated connection loss. Try again.',
       );
     }
 
@@ -122,17 +133,26 @@ class _FileDropzoneStoryState extends State<_FileDropzoneStory> {
   }
 
   void _retry(FortalDropzoneFile file) {
+    final index = _files.indexWhere(
+      (current) => current.id == file.id && current.status == .failed,
+    );
+    if (index < 0 || !_files[index].retryable) return;
+    final sample = _samples[(file.id as int) % _samples.length];
+    if (sample.bytes > _limitBytes) return;
+
     _retried.add(file.id);
     setState(() {
       _files = [
-        for (final f in _files)
-          f.id == file.id ? _copy(f, status: .uploading, progress: 0) : f,
+        ..._files.take(index),
+        _copy(_files[index], status: .uploading, progress: 0),
+        ..._files.skip(index + 1),
       ];
     });
     _startTimer();
   }
 
   void _remove(FortalDropzoneFile file) => setState(() {
+    _retried.remove(file.id);
     _files = [
       for (final f in _files)
         if (f.id != file.id) f,
@@ -142,7 +162,9 @@ class _FileDropzoneStoryState extends State<_FileDropzoneStory> {
   @override
   Widget build(BuildContext context) => FortalFileDropzone(
     onPressed: _add,
-    note: 'PDF, images or spreadsheets, up to ${_limitMb.round()} MB each',
+    label: 'Add sample file',
+    description: 'Simulated uploads · $_limitMb MB limit per file',
+    dropLabel: 'Drop to add sample files',
     dragging: widget.dragging,
     dragPosition: widget.dragging ? const Offset(.5, .5) : null,
     compact: widget.compact,
@@ -165,4 +187,5 @@ FortalDropzoneFile _copy(
   status: status,
   progress: progress,
   error: error,
+  retryable: file.retryable,
 );

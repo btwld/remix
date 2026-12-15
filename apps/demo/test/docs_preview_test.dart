@@ -39,6 +39,14 @@ void main() {
         .map((file) => file.uri.pathSegments.last.replaceAll('.mdx', ''))
         .toSet();
     expect(manifest.keys.toSet(), pages);
+    const interactivePreviews = {
+      'data_table': 'components/remixdatatable/data-table-component',
+      'segmented_control':
+          'components/remixsegmentedcontrol<object>/segmented-control-component',
+    };
+    for (final entry in interactivePreviews.entries) {
+      expect(manifest[entry.key]['cases'][0]['path'], entry.value);
+    }
     for (final entry in manifest.entries) {
       expect(File('lib/components/${entry.key}.dart').existsSync(), isTrue);
       final cases = entry.value['cases'] as List;

@@ -1,10 +1,8 @@
-import 'package:flutter/material.dart';
-import 'package:remix/remix.dart';
 import 'package:demo/ui/ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:remix/remix.dart';
 import 'package:widgetbook/widgetbook.dart';
 import 'package:widgetbook_annotation/widgetbook_annotation.dart' as widgetbook;
-
-final _key = GlobalKey();
 
 @widgetbook.UseCase(name: 'Menu Component', type: RemixMenu)
 Widget buildMenuUseCase(BuildContext context) {
@@ -22,32 +20,44 @@ Widget buildMenuUseCase(BuildContext context) {
     labelBuilder: (value) => value.name,
   );
 
-  return KeyedSubtree(
-    key: _key,
-    child: Scaffold(
-      body: Center(
-        child: SizedBox(
-          height: 300,
-          width: 300,
-          child: Center(
-            child: FortalMenu(
-              positioning: const OverlayPositionConfig(
-                side: .bottom,
-                alignment: .center,
-              ),
-              trigger: const RemixMenuTrigger(label: 'Menu'),
-              variant: variant,
-              size: size,
-              items: [
-                const RemixMenuItem(label: 'Item 1', value: 'item1'),
-                const RemixMenuItem(label: 'Item 2', value: 'item2'),
-                const RemixMenuItem(label: 'Item 3', value: 'item3'),
-              ],
-              onSelected: (value) {},
-            ),
+  return _MenuExample(variant: variant, size: size);
+}
+
+class _MenuExample extends StatefulWidget {
+  const _MenuExample({required this.variant, required this.size});
+
+  final FortalMenuVariant variant;
+  final FortalMenuSize size;
+
+  @override
+  State<_MenuExample> createState() => _MenuExampleState();
+}
+
+class _MenuExampleState extends State<_MenuExample> {
+  String _selected = 'Newest first';
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Column(
+      mainAxisSize: .min,
+      spacing: 12,
+      children: [
+        FortalMenu<String>(
+          positioning: const OverlayPositionConfig(
+            side: .bottom,
+            alignment: .center,
           ),
+          trigger: const RemixMenuTrigger(label: 'Sort by'),
+          variant: widget.variant,
+          size: widget.size,
+          items: [
+            for (final order in ['Newest first', 'Oldest first', 'Name'])
+              RemixMenuItem(label: order, value: order),
+          ],
+          onSelected: (value) => setState(() => _selected = value),
         ),
-      ),
+        FortalText('Sorted by: $_selected'),
+      ],
     ),
   );
 }

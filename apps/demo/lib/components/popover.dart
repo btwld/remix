@@ -39,13 +39,12 @@ Widget buildPopoverUseCase(BuildContext context) {
                       .color(FortalTokens.gray12()),
                 ),
                 StyledText(
-                  'Share this project with teammates and choose what they can access.',
+                  'Copy a sample invitation for this project.',
                   style: TextStyler().fontSize(14).color(FortalTokens.gray11()),
                 ),
-                FortalButton.soft(
+                const FortalCopyButton(
                   label: 'Copy invite link',
-                  leadingIcon: Icons.link,
-                  onPressed: () {},
+                  value: 'https://example.com/invite/demo-project',
                 ),
               ],
             ),

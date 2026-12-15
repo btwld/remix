@@ -15,21 +15,69 @@ Widget buildBreadcrumbsUseCase(BuildContext context) {
         min: 160,
         max: 640,
       ),
-      child: FortalBreadcrumbs(
+      child: _BreadcrumbsExample(
+        links: links,
         size: context.knobs.object.dropdown(
           label: 'size',
           options: FortalBreadcrumbsSize.values,
           labelBuilder: (size) => size.name,
           initialOption: FortalBreadcrumbsSize.size2,
         ),
-        semanticLabel: 'Breadcrumbs',
-        items: [
-          FortalBreadcrumbItem('Studio', onPressed: links ? () {} : null),
-          FortalBreadcrumbItem('Collection', onPressed: links ? () {} : null),
-          const FortalBreadcrumbItem('Mar Aberto, a print in four colors'),
-        ],
       ),
     ),
+  );
+}
+
+class _BreadcrumbsExample extends StatefulWidget {
+  const _BreadcrumbsExample({required this.links, required this.size});
+
+  final bool links;
+  final FortalBreadcrumbsSize size;
+
+  @override
+  State<_BreadcrumbsExample> createState() => _BreadcrumbsExampleState();
+}
+
+class _BreadcrumbsExampleState extends State<_BreadcrumbsExample> {
+  static const _pages = [
+    'Studio',
+    'Collection',
+    'Mar Aberto, a print in four colors',
+  ];
+  var _page = 2;
+
+  void _open(int page) => setState(() => _page = page);
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: .min,
+    crossAxisAlignment: .start,
+    spacing: 12,
+    children: [
+      FortalBreadcrumbs(
+        size: widget.size,
+        semanticLabel: 'Breadcrumbs',
+        items: [
+          for (var index = 0; index <= _page; index++)
+            FortalBreadcrumbItem(
+              _pages[index],
+              onPressed: widget.links && index < _page
+                  ? () => _open(index)
+                  : null,
+            ),
+        ],
+      ),
+      FortalText(switch (_page) {
+        0 => 'Independent print studio',
+        1 => 'Prints from the coastal series',
+        _ => 'Screen print on cotton paper',
+      }),
+      if (_page < _pages.length - 1)
+        FortalButton.soft(
+          label: _page == 0 ? 'Browse collection' : 'View print',
+          onPressed: () => _open(_page + 1),
+        ),
+    ],
   );
 }
 

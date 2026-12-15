@@ -5,30 +5,51 @@ import 'package:widgetbook/widgetbook.dart';
 import 'package:widgetbook_annotation/widgetbook_annotation.dart' as widgetbook;
 
 @widgetbook.UseCase(name: 'Surface Component', type: FortalSurface)
-Widget buildSurfaceUseCase(BuildContext context) {
-  final pressable = context.knobs.boolean(label: 'pressable');
-  return Center(
-    child: SizedBox(
-      width: 320,
-      child: FortalSurface(
-        variant: context.knobs.object.dropdown(
-          label: 'variant',
-          options: FortalSurfaceVariant.values,
-          labelBuilder: (variant) => variant.name,
+Widget buildSurfaceUseCase(BuildContext context) => const _SurfaceExample();
+
+class _SurfaceExample extends StatefulWidget {
+  const _SurfaceExample();
+
+  @override
+  State<_SurfaceExample> createState() => _SurfaceExampleState();
+}
+
+class _SurfaceExampleState extends State<_SurfaceExample> {
+  var _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final pressable = context.knobs.boolean(
+      label: 'pressable',
+      initialValue: true,
+    );
+    return Center(
+      child: SizedBox(
+        width: 320,
+        child: FortalSurface(
+          variant: context.knobs.object.dropdown(
+            label: 'variant',
+            options: FortalSurfaceVariant.values,
+            labelBuilder: (variant) => variant.name,
+          ),
+          size: context.knobs.object.dropdown(
+            label: 'size',
+            options: FortalCardSize.values,
+            labelBuilder: (size) => size.name,
+            initialOption: FortalCardSize.size2,
+          ),
+          padded: context.knobs.boolean(label: 'padded', initialValue: true),
+          onPressed: pressable
+              ? () => setState(() => _expanded = !_expanded)
+              : null,
+          semanticLabel: pressable
+              ? (_expanded ? 'Close revenue details' : 'Open revenue')
+              : null,
+          child: _Content(showDetails: pressable && _expanded),
         ),
-        size: context.knobs.object.dropdown(
-          label: 'size',
-          options: FortalCardSize.values,
-          labelBuilder: (size) => size.name,
-          initialOption: FortalCardSize.size2,
-        ),
-        padded: context.knobs.boolean(label: 'padded', initialValue: true),
-        onPressed: pressable ? () {} : null,
-        semanticLabel: pressable ? 'Open revenue' : null,
-        child: const _Content(),
       ),
-    ),
-  );
+    );
+  }
 }
 
 @widgetbook.UseCase(name: 'Catalog', type: FortalSurface)
@@ -58,7 +79,9 @@ Widget _unchanged(Widget content) => content;
 /// A small block of supporting text and one control, so each surface shows
 /// its text and an accent element in the appearance it resolves.
 class _Content extends StatelessWidget {
-  const _Content();
+  const _Content({this.showDetails = false});
+
+  final bool showDetails;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -70,6 +93,11 @@ class _Content extends StatelessWidget {
       const FortalText('R\$ 12.400 this week', size: .size1),
       const SizedBox(height: 4),
       FortalBadge(label: '+8%', size: .size1),
+      if (showDetails) ...[
+        const SizedBox(height: 4),
+        const FortalText('Online sales · R\$ 9.300', size: .size1),
+        const FortalText('In-store sales · R\$ 3.100', size: .size1),
+      ],
     ],
   );
 }
