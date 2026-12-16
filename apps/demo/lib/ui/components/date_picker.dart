@@ -224,6 +224,7 @@ ButtonStyler _trigger(BuildContext context) {
       .icon(.size(scaler.scale(16)).color(FortalTokens.gray10()))
       .onHovered(_triggerHover)
       .onPressed(_triggerHover)
+      .onFocusVisible(.containerEffects(fortalFocusOutline()))
       .onDisabled(ButtonStyler().wrap(.opacity(0.5)))
       .animate(
         AnimationConfig.curve(

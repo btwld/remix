@@ -224,6 +224,7 @@ ButtonStyler _trigger(BuildContext context) {
       .icon(.size(scaler.scale(16)).color({{typePrefix}}Tokens.gray10()))
       .onHovered(_triggerHover)
       .onPressed(_triggerHover)
+      .onFocusVisible(.containerEffects({{valuePrefix}}FocusOutline()))
       .onDisabled(ButtonStyler().wrap(.opacity(0.5)))
       .animate(
         AnimationConfig.curve(

@@ -1,5 +1,8 @@
 ## Unreleased
 
+- Keyboard focus now draws the focus outline on the `FortalDatePicker` and
+  `FortalDateRangePicker` triggers and on the `FortalToast` close button.
+  None of the three had a focus variant, so Tab showed no change.
 - Add `FortalActionButton`: a solid 40px button with 18px sides that runs an
   async action and shows it in place. The label crossfades to a pending
   label beside a spinner, then to a success label beside a check that draws
