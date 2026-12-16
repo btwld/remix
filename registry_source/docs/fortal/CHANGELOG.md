@@ -1,5 +1,8 @@
 ## Unreleased
 
+- Let `FortalNumberField` grow with large text. The shell's height is now a
+  minimum, so at 200% text the value stays inside the border instead of
+  crossing it. At 100% text every size keeps its height.
 - Add `FortalActionButton`: a solid 40px button with 18px sides that runs an
   async action and shows it in place. The label crossfades to a pending
   label beside a spinner, then to a success label beside a check that draws
