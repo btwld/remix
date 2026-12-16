@@ -170,15 +170,12 @@ RadioStyler _copy(FortalRadioSize size, bool highContrast) {
       );
 }
 
-/// The 40px touch target and a focus ring around the 40px box inside the
-/// 48px tap target, with the control corner.
+/// The 40px touch target and a focus ring around the circle. A labeled
+/// radio's target is the whole row, and a ring around it runs through the
+/// circle and the label.
 RadioStyler _target() => RadioStyler()
     .wrap(fortalTouchTarget())
-    .onFocusVisible(
-      RadioStyler().wrap(
-        fortalFocusRingModifier(radius: const .circular(14), inset: 4),
-      ),
-    );
+    .onFocusVisible(RadioStyler().containerEffects(fortalFocusOutline()));
 
 /// A 1px framed card row with 12px padding and the control corner; muted on
 /// hover and press, control-ink frame and a 5% tint when selected. The ring

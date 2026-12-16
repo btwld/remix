@@ -47,14 +47,7 @@ CheckboxStyler fortalCheckboxStyle({
   FortalCheckboxSize size = .size2,
   bool highContrast = false,
   CheckboxStyler style = const CheckboxStyler.create(),
-}) => _square(size)
-    .merge(switch (variant) {
-      .surface => _surface(size, highContrast),
-      .soft => _soft(size, highContrast),
-    })
-    .onPressed(CheckboxStyler().scale(0.95))
-    .animate(_motion)
-    .wrap(fortalTouchTarget())
+}) => _control(variant, size, highContrast)
     // The ring circles the 40px box inside the 48px tap target with the
     // control corner, not the small square.
     .onFocusVisible(
@@ -62,7 +55,6 @@ CheckboxStyler fortalCheckboxStyle({
         fortalFocusRingModifier(radius: const .circular(14), inset: 4),
       ),
     )
-    .onDisabled(CheckboxStyler().wrap(.opacity(0.5)))
     .merge(style);
 
 /// The Fortal CheckboxGroupItem recipe: the checkbox recipe plus a label and
@@ -74,17 +66,36 @@ CheckboxStyler fortalCheckboxStyle({
 /// same. Without this,
 /// callers hand-attach a styler to each item and a missed one in a loop renders
 /// unstyled beside its styled siblings.
+///
+/// The focus ring circles the square, not the target: the item's target is
+/// the whole labeled row, and a ring around it runs through the square and
+/// the label.
 @MixWidget(target: RemixCheckboxGroupItem.new)
 CheckboxStyler fortalCheckboxGroupItemStyle({
   FortalCheckboxVariant variant = .surface,
   FortalCheckboxSize size = .size2,
   bool highContrast = false,
   CheckboxStyler style = const CheckboxStyler.create(),
-}) => fortalCheckboxStyle(
-  variant: variant,
-  size: size,
-  highContrast: highContrast,
-).merge(_copy(size, highContrast)).merge(style);
+}) => _control(variant, size, highContrast)
+    .onFocusVisible(CheckboxStyler().containerEffects(fortalFocusOutline()))
+    .merge(_copy(size, highContrast))
+    .merge(style);
+
+/// The square, the variant's frame, fill and mark, press, disabled and the
+/// touch target: everything but the focus ring.
+CheckboxStyler _control(
+  FortalCheckboxVariant variant,
+  FortalCheckboxSize size,
+  bool highContrast,
+) => _square(size)
+    .merge(switch (variant) {
+      .surface => _surface(size, highContrast),
+      .soft => _soft(size, highContrast),
+    })
+    .onPressed(CheckboxStyler().scale(0.95))
+    .animate(_motion)
+    .wrap(fortalTouchTarget())
+    .onDisabled(CheckboxStyler().wrap(.opacity(0.5)));
 
 /// Frame colour and press scale: 150 ms on the standard ease.
 final _motion = AnimationConfig.curve(
