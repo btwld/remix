@@ -46,6 +46,7 @@ Widget buildSwitchCatalogUseCase(BuildContext context) {
     cell: (row, column) => FortalSwitch(
       semanticLabel: 'Toggle',
       selected: true,
+      onChanged: (_) {},
       size: FortalSwitchSize.values[column],
       variant: FortalSwitchVariant.values[row],
     ),
