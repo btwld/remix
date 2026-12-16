@@ -444,6 +444,9 @@ class _CalendarHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = {{valuePrefix}}CalendarNavigationStyle(context).merge(navigationStyle);
+    // The chevrons are not mirrored glyphs, so right-to-left text swaps them
+    // to keep each pointing away from the month.
+    final ltr = Directionality.of(context) == TextDirection.ltr;
 
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 34),
@@ -462,22 +465,19 @@ class _CalendarHeader extends StatelessWidget {
           ),
           // The buttons' empty edge lines up with the last day's circle.
           Transform.translate(
-            offset: Offset(
-              Directionality.of(context) == TextDirection.ltr ? 6 : -6,
-              0,
-            ),
+            offset: Offset(ltr ? 6 : -6, 0),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               spacing: 2,
               children: [
                 RemixIconButton(
-                  icon: {{icon:chevronLeft}},
+                  icon: ltr ? {{icon:chevronLeft}} : {{icon:chevronRight}},
                   semanticLabel: labels.previousMonth,
                   onPressed: onPrevious,
                   style: style,
                 ),
                 RemixIconButton(
-                  icon: {{icon:chevronRight}},
+                  icon: ltr ? {{icon:chevronRight}} : {{icon:chevronLeft}},
                   semanticLabel: labels.nextMonth,
                   onPressed: onNext,
                   style: style,

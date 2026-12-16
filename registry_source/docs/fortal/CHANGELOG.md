@@ -1,5 +1,8 @@
 ## Unreleased
 
+- The `FortalCalendar` and `FortalRangeCalendar` month buttons point away
+  from the month in right-to-left text. The buttons swapped sides but kept
+  their glyphs, so the two chevrons pointed at each other.
 - The `FortalDateRangePicker` popup widens with the text, so at 200% it
   holds the whole calendar. Its 352px cap did not scale, while the calendar
   inside did, so the Friday to Sunday columns and the next-month button were
