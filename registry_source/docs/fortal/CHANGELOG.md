@@ -1,5 +1,13 @@
 ## Unreleased
 
+- `FortalButtonGroup` shrinks its labelled segments in a box too narrow for
+  the group and ellipsizes their labels on one line. The segments sat in a
+  row that could not shrink, so at 200% text a size2 group in a 280px box
+  overflowed. Segments keep their natural widths while the group fits;
+  past that the squares and the chevron keep theirs and the labelled ones
+  share the rest, shortest first, none under its sides, its icon and its
+  height. A group too narrow even for that clips at its frame.
+  `FortalTextSwap` takes `maxLines` and `overflow` for the one-line label.
 - Add `FortalActionButton`: a solid 40px button with 18px sides that runs an
   async action and shows it in place. The label crossfades to a pending
   label beside a spinner, then to a success label beside a check that draws

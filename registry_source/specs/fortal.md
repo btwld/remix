@@ -221,7 +221,8 @@ form state.
   in, 150ms out). `FortalTextSwap` swaps strings with
   `FortalSwapMotion.text` (0.3em rise out of a 4px blur over 200ms, 0.3em
   lift into a 2px blur over 150ms) and can stagger the new words by
-  `staggerWord`.
+  `staggerWord`. It wraps unless `maxLines` caps its lines, with `overflow`
+  for the text past the cap.
 - `FortalSizeMorph` springs its size toward its child's, with separate width
   and height timings, clipping while they differ.
 - `FortalIndicatorTrack` paints an indicator behind the
@@ -866,8 +867,16 @@ is at least 208px wide, opens 6px below the chevron and ends on the
 frame's end edge, 12px from the viewport. A disabled group shows at 52%; a
 disabled segment shows its content at 40%. A segment keeps the width of
 the widest label in its `reserve`, so a change between them swaps in
-place; any other label change springs the width. Keyboard focus draws the
-focus ring on the segment. A segment follows its action across a reorder,
+place; any other label change springs the width. Labels keep to one line.
+Segments keep their natural widths while the group fits its box; in a
+narrower one the squares and the chevron keep theirs, and the labelled
+segments take fair shares of the rest, shortest first, with their labels
+ellipsized. Even shares, as flexible row children take, would cut a long
+label beside a short one in a group that fits. No labelled segment narrows
+under its least width: its sides around its icon and the gap after it, and
+never less than its height. A group too narrow even for those clips its
+segments at the frame. Keyboard focus draws the focus ring on the
+segment. A segment follows its action across a reorder,
 including a move into the first position. The group matches the accessible
 name and occurrence by default. Supply a stable `FortalButtonGroupItem.key`
 when names repeat or change to preserve focus and label transitions.

@@ -212,6 +212,9 @@ class _FortalSwapState extends State<FortalSwap> {
 /// With [staggerWords], each word of the new text enters on its own,
 /// [FortalMotion.staggerWord] after the one before; the old text leaves as
 /// one line. Under reduced motion the text crossfades.
+///
+/// The text wraps to as many lines as it needs unless [maxLines] caps them;
+/// [overflow] then says how the text past the cap shows.
 class FortalTextSwap extends StatefulWidget {
   const FortalTextSwap(
     this.text, {
@@ -220,6 +223,8 @@ class FortalTextSwap extends StatefulWidget {
     this.direction = FortalSwapDirection.up,
     this.staggerWords = false,
     this.alignment = AlignmentDirectional.centerStart,
+    this.maxLines,
+    this.overflow,
   });
 
   final String text;
@@ -227,6 +232,8 @@ class FortalTextSwap extends StatefulWidget {
   final FortalSwapDirection direction;
   final bool staggerWords;
   final AlignmentGeometry alignment;
+  final int? maxLines;
+  final TextOverflow? overflow;
 
   @override
   State<FortalTextSwap> createState() => _FortalTextSwapState();
@@ -268,9 +275,17 @@ class _FortalTextSwapState extends State<FortalTextSwap> {
                   key: ValueKey(widget.text),
                   text: widget.text,
                   style: style,
+                  maxLines: widget.maxLines,
+                  overflow: widget.overflow,
                   enter: _changed ? motion.enter : null,
                 )
-              : Text(widget.text, key: ValueKey(widget.text), style: style),
+              : Text(
+                  widget.text,
+                  key: ValueKey(widget.text),
+                  style: style,
+                  maxLines: widget.maxLines,
+                  overflow: widget.overflow,
+                ),
         );
       },
     );
@@ -282,11 +297,15 @@ class _StaggeredWords extends StatelessWidget {
     super.key,
     required this.text,
     required this.style,
+    required this.maxLines,
+    required this.overflow,
     required this.enter,
   });
 
   final String text;
   final TextStyle style;
+  final int? maxLines;
+  final TextOverflow? overflow;
   final FortalSwapPhase? enter;
 
   @override
@@ -315,6 +334,8 @@ class _StaggeredWords extends StatelessWidget {
         ],
       ),
       style: style,
+      maxLines: maxLines,
+      overflow: overflow,
     );
   }
 }
