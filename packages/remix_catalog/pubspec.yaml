@@ -1,0 +1,27 @@
+name: remix_catalog
+description: >-
+  Component catalog for Remix design systems: a shell with a story tree, a
+  live canvas and knobs, generated from the source a Remix project already has.
+repository: https://github.com/btwld/remix
+issue_tracker: https://github.com/btwld/remix/issues
+license: BSD-3-Clause
+publish_to: none
+resolution: workspace
+
+version: 0.0.1
+
+# Workspace-only until the first release; enforced by tool/check_toolchain.dart.
+environment:
+  sdk: ">=3.12.0 <4.0.0"
+  flutter: ">=3.44.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  go_router: ^18.2.1
+  naked_ui: ^2.0.0-rc.4
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
