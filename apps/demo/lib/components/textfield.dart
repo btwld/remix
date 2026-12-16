@@ -87,6 +87,7 @@ Widget buildTextFieldCatalogUseCase(BuildContext context) {
     cell: (row, column) => SizedBox(
       width: 180,
       child: FortalTextField(
+        semanticLabel: 'Text field',
         hintText: 'Text',
         size: FortalTextFieldSize.values[column],
         variant: FortalTextFieldVariant.values[row],
