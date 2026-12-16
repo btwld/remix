@@ -43,10 +43,6 @@ class _MenuExampleState extends State<_MenuExample> {
       spacing: 12,
       children: [
         FortalMenu<String>(
-          positioning: const OverlayPositionConfig(
-            side: .bottom,
-            alignment: .center,
-          ),
           trigger: const RemixMenuTrigger(label: 'Sort by'),
           variant: widget.variant,
           size: widget.size,
