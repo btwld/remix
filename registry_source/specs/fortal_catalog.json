@@ -620,10 +620,12 @@
         "escape",
         "outsideTap",
         "focusRestored",
+        "targetFocused",
         "highContrast"
       ],
       "tests": [
         "test/fortal/context_menu_test.dart",
+        "test/fortal/context_menu_target_focus_test.dart",
         "test/fortal/spec_conformance_test.dart"
       ]
     },
