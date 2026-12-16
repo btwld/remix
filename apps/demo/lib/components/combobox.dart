@@ -122,18 +122,21 @@ class _ComboboxExampleState extends State<_ComboboxExample> {
 }
 
 @widgetbook.UseCase(name: 'Catalog', type: RemixCombobox)
-Widget buildComboboxCatalogUseCase(BuildContext context) => CatalogMatrix(
-  cellWidth: 220,
-  columns: labelsOf(FortalTextFieldSize.values),
-  rows: labelsOf(FortalTextFieldVariant.values),
-  cell: (row, column) => SizedBox(
-    width: 180,
-    child: FortalCombobox<String>(
-      variant: FortalTextFieldVariant.values[row],
-      size: FortalTextFieldSize.values[column],
-      label: 'Destination',
-      hintText: 'Search cities',
-      optionsBuilder: (_) => const ['Recife', 'Porto', 'Chiang Mai'],
+Widget buildComboboxCatalogUseCase(BuildContext context) {
+  final fieldWidth = MediaQuery.textScalerOf(context).scale(180);
+  return CatalogMatrix(
+    cellWidth: 220,
+    columns: labelsOf(FortalTextFieldSize.values),
+    rows: labelsOf(FortalTextFieldVariant.values),
+    cell: (row, column) => SizedBox(
+      width: fieldWidth,
+      child: FortalCombobox<String>(
+        variant: FortalTextFieldVariant.values[row],
+        size: FortalTextFieldSize.values[column],
+        label: 'Destination',
+        hintText: 'Search cities',
+        optionsBuilder: (_) => const ['Recife', 'Porto', 'Chiang Mai'],
+      ),
     ),
-  ),
-);
+  );
+}
