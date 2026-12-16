@@ -126,11 +126,14 @@ Widget buildComboboxCatalogUseCase(BuildContext context) => CatalogMatrix(
   cellWidth: 220,
   columns: labelsOf(FortalTextFieldSize.values),
   rows: labelsOf(FortalTextFieldVariant.values),
-  cell: (row, column) => FortalCombobox<String>(
-    variant: FortalTextFieldVariant.values[row],
-    size: FortalTextFieldSize.values[column],
-    label: 'Destination',
-    hintText: 'Search cities',
-    optionsBuilder: (_) => const ['Recife', 'Porto', 'Chiang Mai'],
+  cell: (row, column) => SizedBox(
+    width: 180,
+    child: FortalCombobox<String>(
+      variant: FortalTextFieldVariant.values[row],
+      size: FortalTextFieldSize.values[column],
+      label: 'Destination',
+      hintText: 'Search cities',
+      optionsBuilder: (_) => const ['Recife', 'Porto', 'Chiang Mai'],
+    ),
   ),
 );
