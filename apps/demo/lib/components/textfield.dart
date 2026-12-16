@@ -38,39 +38,42 @@ class _TextFieldExampleState extends State<_TextFieldExample> {
     return Center(
       child: SizedBox(
         width: 300,
-        child: FortalTextField(
-          controller: _controller,
-          label: 'Order reference',
-          trailing: showTrailing
-              ? FortalIconButton.ghost(
-                  icon: Icons.close_rounded,
-                  semanticLabel: 'Clear',
-                  onPressed: enabled ? _controller.clear : null,
-                )
-              : null,
-          leading: context.knobs.boolean(label: 'Show Leading')
-              ? const Icon(Icons.search)
-              : null,
-          maxLines: maxLines < 1 ? 1 : maxLines,
-          hintText: context.knobs.string(
-            label: 'Hint Text',
-            initialValue: 'e.g. ORD-1042',
-          ),
-          helperText: context.knobs.string(
-            label: 'Helper Text',
-            initialValue: 'Use the reference from your confirmation email.',
-          ),
-          enabled: enabled,
-          variant: context.knobs.object.dropdown(
-            label: 'variant',
-            options: FortalTextFieldVariant.values,
-            labelBuilder: (variant) => variant.name,
-          ),
-          size: context.knobs.object.dropdown(
-            label: 'size',
-            options: FortalTextFieldSize.values,
-            labelBuilder: (size) => size.name,
-            initialOption: FortalTextFieldSize.size2,
+        child: ListenableBuilder(
+          listenable: _controller,
+          builder: (context, _) => FortalTextField(
+            controller: _controller,
+            label: 'Order reference',
+            trailing: showTrailing && _controller.text.isNotEmpty
+                ? FortalIconButton.ghost(
+                    icon: Icons.close_rounded,
+                    semanticLabel: 'Clear',
+                    onPressed: enabled ? _controller.clear : null,
+                  )
+                : null,
+            leading: context.knobs.boolean(label: 'Show Leading')
+                ? const Icon(Icons.search)
+                : null,
+            maxLines: maxLines < 1 ? 1 : maxLines,
+            hintText: context.knobs.string(
+              label: 'Hint Text',
+              initialValue: 'e.g. ORD-1042',
+            ),
+            helperText: context.knobs.string(
+              label: 'Helper Text',
+              initialValue: 'Use the reference from your confirmation email.',
+            ),
+            enabled: enabled,
+            variant: context.knobs.object.dropdown(
+              label: 'variant',
+              options: FortalTextFieldVariant.values,
+              labelBuilder: (variant) => variant.name,
+            ),
+            size: context.knobs.object.dropdown(
+              label: 'size',
+              options: FortalTextFieldSize.values,
+              labelBuilder: (size) => size.name,
+              initialOption: FortalTextFieldSize.size2,
+            ),
           ),
         ),
       ),
