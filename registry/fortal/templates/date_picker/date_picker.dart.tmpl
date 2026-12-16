@@ -184,7 +184,10 @@ class {{typePrefix}}DatePicker extends StatelessWidget {
       panelRows: 6,
     ).merge(selectorStyle),
     calendarStyle: {{valuePrefix}}CalendarStyle(
-      style: {{valuePrefix}}CalendarGeometry(context, width: 288).merge(calendarStyle),
+      style: {{valuePrefix}}CalendarGeometry(
+        context,
+        width: 288,
+      ).wrap({{valuePrefix}}CalendarScrollCue()).merge(calendarStyle),
     ),
   );
 }

@@ -180,7 +180,10 @@ class FortalDateRangePicker extends StatelessWidget {
     ).merge(navigationStyle),
     selectorStyle: fortalCalendarSelectorStyle(context).merge(selectorStyle),
     calendarStyle: fortalRangeCalendarStyle(
-      style: fortalCalendarGeometry(context, width: 252).merge(calendarStyle),
+      style: fortalCalendarGeometry(
+        context,
+        width: 252,
+      ).wrap(fortalCalendarScrollCue()).merge(calendarStyle),
     ),
   );
 }

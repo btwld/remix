@@ -1,5 +1,10 @@
 ## Unreleased
 
+- At 200% text the `FortalDatePicker` and `FortalDateRangePicker` popups
+  that cannot fit show a persistent gray 9 scrollbar on their calendar. The
+  calendar already scrolled, but with no thumb the cut-off weeks looked
+  missing. The cue is public as `fortalCalendarScrollCue()`; it marks
+  vertical scrolling only.
 - Keyboard focus now draws the focus outline on the `FortalDatePicker` and
   `FortalDateRangePicker` triggers and on the `FortalToast` close button.
   None of the three had a focus variant, so Tab showed no change.

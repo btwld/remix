@@ -180,7 +180,10 @@ class UiDatePicker extends StatelessWidget {
       panelRows: 6,
     ).merge(selectorStyle),
     calendarStyle: uiCalendarStyle(
-      style: uiCalendarGeometry(context, width: 288).merge(calendarStyle),
+      style: uiCalendarGeometry(
+        context,
+        width: 288,
+      ).wrap(uiCalendarScrollCue()).merge(calendarStyle),
     ),
   );
 }

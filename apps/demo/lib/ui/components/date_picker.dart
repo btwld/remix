@@ -184,7 +184,10 @@ class FortalDatePicker extends StatelessWidget {
       panelRows: 6,
     ).merge(selectorStyle),
     calendarStyle: fortalCalendarStyle(
-      style: fortalCalendarGeometry(context, width: 288).merge(calendarStyle),
+      style: fortalCalendarGeometry(
+        context,
+        width: 288,
+      ).wrap(fortalCalendarScrollCue()).merge(calendarStyle),
     ),
   );
 }

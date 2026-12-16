@@ -180,7 +180,10 @@ class {{typePrefix}}DateRangePicker extends StatelessWidget {
     ).merge(navigationStyle),
     selectorStyle: {{valuePrefix}}CalendarSelectorStyle(context).merge(selectorStyle),
     calendarStyle: {{valuePrefix}}RangeCalendarStyle(
-      style: {{valuePrefix}}CalendarGeometry(context, width: 252).merge(calendarStyle),
+      style: {{valuePrefix}}CalendarGeometry(
+        context,
+        width: 252,
+      ).wrap({{valuePrefix}}CalendarScrollCue()).merge(calendarStyle),
     ),
   );
 }

@@ -178,7 +178,10 @@ class UiDateRangePicker extends StatelessWidget {
     navigationStyle: uiCalendarNavigationStyle(context).merge(navigationStyle),
     selectorStyle: uiCalendarSelectorStyle(context).merge(selectorStyle),
     calendarStyle: uiRangeCalendarStyle(
-      style: uiCalendarGeometry(context, width: 252).merge(calendarStyle),
+      style: uiCalendarGeometry(
+        context,
+        width: 252,
+      ).wrap(uiCalendarScrollCue()).merge(calendarStyle),
     ),
   );
 }

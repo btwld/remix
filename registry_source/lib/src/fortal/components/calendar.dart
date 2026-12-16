@@ -521,8 +521,15 @@ SelectStyler fortalCalendarSelectorStyle(
               FortalTokens.touchTargetMin.resolve(context) * panelRows + 2,
             ),
           )
-          .wrap(WidgetModifierConfig.modifier(const _CalendarScrollCueMix())),
+          .wrap(fortalCalendarScrollCue()),
     );
+
+/// Makes every vertical scroll view under the styled widget draw an
+/// always-visible gray 9 thumb, so a calendar or selector panel cut short by
+/// its room shows that more weeks or months lie below. A view with nothing
+/// to scroll draws none.
+WidgetModifierConfig fortalCalendarScrollCue() =>
+    WidgetModifierConfig.modifier(const _CalendarScrollCueMix());
 
 final class _CalendarScrollCueMix extends ModifierMix<_CalendarScrollCue> {
   const _CalendarScrollCueMix();
@@ -564,13 +571,18 @@ class _CalendarScrollBehavior extends ScrollBehavior {
     BuildContext context,
     Widget child,
     ScrollableDetails details,
-  ) => RawScrollbar(
-    controller: details.controller,
-    thumbVisibility: true,
-    thumbColor: FortalTokens.gray9.resolve(context),
-    thickness: FortalTokens.space1.resolve(context),
-    child: child,
-  );
+  ) =>
+      // The date popup's grid is 2px wider than its row at 100% text, so a
+      // sideways cue would draw a bar under every resting popup.
+      axisDirectionToAxis(details.direction) == Axis.horizontal
+      ? super.buildScrollbar(context, child, details)
+      : RawScrollbar(
+          controller: details.controller,
+          thumbVisibility: true,
+          thumbColor: FortalTokens.gray9.resolve(context),
+          thickness: FortalTokens.space1.resolve(context),
+          child: child,
+        );
 }
 
 /// Fortal's Calendar composition.
