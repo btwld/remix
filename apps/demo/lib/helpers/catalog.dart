@@ -89,7 +89,7 @@ class CatalogMatrix extends StatelessWidget {
                           SizedBox(
                             width: cellWidth,
                             child: Align(
-                              alignment: Alignment.centerLeft,
+                              alignment: AlignmentDirectional.centerStart,
                               child: cell(row, column),
                             ),
                           ),
