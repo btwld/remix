@@ -112,4 +112,30 @@ void main() {
       );
     });
   }
+
+  testWidgets('at 2x the range picker popup holds the whole calendar width', (
+    t,
+  ) async {
+    final calendar = await _open(t, 'range-picker', scale: 2, height: 1500);
+    final calendarWidth = 2 * 252.0;
+    expect(_panel(t, calendar).width, greaterThanOrEqualTo(calendarWidth));
+
+    final across = _scroller(t, calendar, Axis.horizontal);
+    expect(across.position.maxScrollExtent, 0);
+    final viewport = t.getRect(find.byWidget(across.widget));
+    final days = find.descendant(
+      of: calendar,
+      matching: find.byType(StyleSpecProvider<CalendarDaySpec>),
+    );
+    expect(days, findsWidgets);
+    for (final day in days.evaluate()) {
+      final rect = t.getRect(find.byElementPredicate((e) => e == day));
+      expect(
+        rect.left >= viewport.left - 0.01 &&
+            rect.right <= viewport.right + 0.01,
+        isTrue,
+        reason: 'day $rect is clipped by $viewport',
+      );
+    }
+  });
 }

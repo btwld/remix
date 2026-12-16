@@ -170,6 +170,12 @@ class FortalDateRangePicker extends StatelessWidget {
     expandedStyle: _triggerHover,
     buttonStyle: _trigger(context).merge(buttonStyle),
     popoverStyle: fortalPopoverStyle()
+        // The calendar scales with text, so its cap does too.
+        .maxWidth(
+          MediaQuery.textScalerOf(
+            context,
+          ).scale(FortalTokens.popoverMaxWidth.resolve(context)),
+        )
         .padding(.all(10))
         .borderRadius(.all(_panelCorner()))
         .color(FortalTokens.colorPanelSolid())

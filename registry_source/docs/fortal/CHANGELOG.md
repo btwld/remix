@@ -1,5 +1,9 @@
 ## Unreleased
 
+- The `FortalDateRangePicker` popup widens with the text, so at 200% it
+  holds the whole calendar. Its 352px cap did not scale, while the calendar
+  inside did, so the Friday to Sunday columns and the next-month button were
+  cut off. The cap is still 352px at 100% text.
 - At 200% text the `FortalDatePicker` and `FortalDateRangePicker` popups
   that cannot fit show a persistent gray 9 scrollbar on their calendar. The
   calendar already scrolled, but with no thumb the cut-off weeks looked

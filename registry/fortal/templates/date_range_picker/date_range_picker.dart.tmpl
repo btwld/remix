@@ -170,6 +170,12 @@ class {{typePrefix}}DateRangePicker extends StatelessWidget {
     expandedStyle: _triggerHover,
     buttonStyle: _trigger(context).merge(buttonStyle),
     popoverStyle: {{valuePrefix}}PopoverStyle()
+        // The calendar scales with text, so its cap does too.
+        .maxWidth(
+          MediaQuery.textScalerOf(
+            context,
+          ).scale({{typePrefix}}Tokens.popoverMaxWidth.resolve(context)),
+        )
         .padding(.all(10))
         .borderRadius(.all(_panelCorner()))
         .color({{typePrefix}}Tokens.colorPanelSolid())

@@ -170,6 +170,12 @@ class UiDateRangePicker extends StatelessWidget {
     expandedStyle: _triggerHover,
     buttonStyle: _trigger(context).merge(buttonStyle),
     popoverStyle: uiPopoverStyle()
+        // The calendar scales with text, so its cap does too.
+        .maxWidth(
+          MediaQuery.textScalerOf(
+            context,
+          ).scale(UiTokens.popoverMaxWidth.resolve(context)),
+        )
         .padding(.all(10))
         .borderRadius(.all(_panelCorner()))
         .color(UiTokens.colorPanelSolid())
