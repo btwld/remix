@@ -173,6 +173,10 @@
 - `RemixButton` and `RemixIconButton` keep their subtree mounted and their
   size under tight constraints when `loading` changes. A loading button in a
   fixed-width parent no longer shrinks to its content.
+- Tag input: the labelled editor is the field's only tappable semantics node.
+  Before, the shell's tap handler added a second node with a tap action and no
+  name, which screen readers announced as an unlabelled control. Tapping the
+  shell's padding still focuses the editor.
 
 ## 1.0.0-rc.7
 

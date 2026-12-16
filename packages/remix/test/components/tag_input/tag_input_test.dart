@@ -301,4 +301,47 @@ void main() {
     expect(buttons, isEmpty);
     handle.dispose();
   });
+
+  testWidgets('semantics: the labelled editor is the only tappable node', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpRemixApp(const _Host(initial: ['alpha']));
+    final tappable = <SemanticsData>[];
+    bool collect(SemanticsNode node) {
+      final data = node.getSemanticsData();
+      if (data.hasAction(SemanticsAction.tap)) tappable.add(data);
+      node.visitChildren(collect);
+      return true;
+    }
+
+    collect(
+      tester.getSemantics(find.byType(RemixTagInput)).owner!.rootSemanticsNode!,
+    );
+    expect(tappable, hasLength(1));
+    expect(tappable.single.flagsCollection.isTextField, isTrue);
+    expect(tappable.single.label, 'Topics');
+    handle.dispose();
+  });
+
+  testWidgets('a tap on the shell padding focuses the editor', (tester) async {
+    await tester.pumpRemixApp(const _Host(initial: ['alpha']));
+    // The editor and each tag have tap regions of their own; the shell's is
+    // the nearest one around both.
+    final shell = find
+        .ancestor(
+          of: _editor,
+          matching: find.ancestor(
+            of: find.text('alpha'),
+            matching: find.byType(TextFieldTapRegion),
+          ),
+        )
+        .first;
+    final focus = tester.widget<EditableText>(_editor).focusNode;
+    expect(focus.hasFocus, isFalse);
+    // 3px in from the corner sits inside the shell's 7px padding.
+    await tester.tapAt(tester.getTopLeft(shell) + const Offset(3, 3));
+    await tester.pump();
+    expect(focus.hasFocus, isTrue);
+  });
 }
