@@ -691,12 +691,24 @@ natural width while the trail fits; past that, the chevrons and gaps keep
 theirs and the steps take fair shares of the rest, so a short step stays
 whole and the longer ones ellipsize. Even shares, as flexible row children
 take, would cut a long step beside a short one when the whole trail fits.
+A step narrower than one glyph and an ellipsis paints nothing, so no step is
+cut below that floor: the text's font size, the ellipsis and the step's
+inset, at the ambient text scale. Where a share would fall under it, the
+leading steps collapse one by one into a single muted "…" mark, with the
+chevron of the last of them after it, until every step still showing
+reaches the floor. A leading step no wider than the mark stays ahead of it,
+because the mark in its place would take as much room. The current page
+never collapses; when nothing else can, it takes what is left. The mark
+takes no pointer. Collapsed steps keep their semantics nodes and their
+keyboard focus, whose ring draws around the mark. A mark that does not show
+and a chevron between collapsed steps are left out of layout, painting and
+semantics.
 Item `semanticLabel`s replace their labels. The trail is a navigation landmark
 whose steps stay their own nodes, named by its `semanticLabel` or
 "Breadcrumb". The layout reports its first step's baseline, dry and laid out,
-and clips its painting when even its chevrons and gaps are wider than the box.
-Tests cover both modes, sizes, keyboard focus and activation, fitting and
-truncation, RTL and 200% text.
+and clips its painting when even the mark and one chevron are wider than the
+box. Tests cover both modes, sizes, keyboard focus and activation, fitting,
+truncation and collapsing, RTL and 200% text.
 
 ## Link
 
