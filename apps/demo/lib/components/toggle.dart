@@ -52,6 +52,7 @@ Widget buildToggleCatalogUseCase(BuildContext context) {
       selected: true,
       onChanged: (_) {},
       icon: RemixIcons.bold,
+      semanticLabel: 'Bold',
       size: FortalToggleSize.values[column],
       variant: FortalToggleVariant.values[row],
     ),
