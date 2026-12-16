@@ -102,7 +102,7 @@ AvatarStyler _base(UiAvatarSize size, {required int fallbackLength}) {
       .label(
         TextStyler(
           style: _fallbackText(size, fallbackLength).mix(),
-        ).fontWeight(UiTokens.fontWeightMedium()),
+        ).fontWeight(UiTokens.fontWeightMedium()).maxLines(1).softWrap(false),
       )
       .icon(.size(icon))
       .size(dimension, dimension)
@@ -113,7 +113,43 @@ AvatarStyler _base(UiAvatarSize size, {required int fallbackLength}) {
           curve: UiMotion.easeEnter,
           blurSigma: UiMotion.blurSoft,
         ),
-      );
+      )
+      .wrap(WidgetModifierConfig.modifier(const _AvatarGlyphScaleMix()));
+}
+
+/// Keeps every glyph inside the avatar at a text scale of 1: the initials, a
+/// caller's `labelBuilder`, and the avatar group's `+N` counter, whose
+/// text swap reads the ambient [MediaQuery] rather than the label spec.
+///
+/// The circle does not grow with text, and each size's type is a fraction of
+/// its circle, so the initials belong to the graphic, as icons do.
+final class _AvatarGlyphScaleMix extends ModifierMix<_AvatarGlyphScale> {
+  const _AvatarGlyphScaleMix();
+
+  @override
+  _AvatarGlyphScale resolve(BuildContext context) => const _AvatarGlyphScale();
+
+  @override
+  _AvatarGlyphScaleMix merge(_AvatarGlyphScaleMix? other) => other ?? this;
+
+  @override
+  List<Object?> get props => const [];
+}
+
+final class _AvatarGlyphScale extends WidgetModifier<_AvatarGlyphScale> {
+  const _AvatarGlyphScale();
+
+  @override
+  Widget build(Widget child) => MediaQuery.withNoTextScaling(child: child);
+
+  @override
+  _AvatarGlyphScale copyWith() => this;
+
+  @override
+  _AvatarGlyphScale lerp(_AvatarGlyphScale? other, double t) => this;
+
+  @override
+  List<Object?> get props => const [];
 }
 
 /// The fallback text style. One and two initials share each size's style.
