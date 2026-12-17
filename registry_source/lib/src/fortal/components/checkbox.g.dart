@@ -162,6 +162,10 @@ class FortalCheckbox extends StatelessWidget {
 /// same. Without this,
 /// callers hand-attach a styler to each item and a missed one in a loop renders
 /// unstyled beside its styled siblings.
+///
+/// The focus ring circles the square, not the target: the item's target is
+/// the whole labeled row, and a ring around it runs through the square and
+/// the label.
 class FortalCheckboxGroupItem<T extends Object> extends StatelessWidget {
   const FortalCheckboxGroupItem({
     super.key,

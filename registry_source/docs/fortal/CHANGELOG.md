@@ -1,5 +1,10 @@
 ## Unreleased
 
+- The keyboard focus ring of `FortalCheckboxGroupItem`, and of `FortalRadio`
+  outside the card variant, now circles the square or circle 2px out instead
+  of the whole 48px target. On a labeled row the old ring ran through the
+  control and the label. An unlabeled `FortalCheckbox` keeps its ring around
+  the 40px box.
 - Add `FortalActionButton`: a solid 40px button with 18px sides that runs an
   async action and shows it in place. The label crossfades to a pending
   label beside a spinner, then to a success label beside a check that draws
