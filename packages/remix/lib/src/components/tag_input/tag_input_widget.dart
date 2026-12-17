@@ -230,10 +230,12 @@ class _RemixTagInputState extends State<RemixTagInput> {
     );
 
     // Taps on tags and the shell's padding stay inside the editor's tap
-    // region, so they do not count as taps outside the field.
+    // region, so they do not count as taps outside the field. The labelled
+    // editor already offers tap to assistive technology.
     shell = TextFieldTapRegion(
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
+        excludeFromSemantics: true,
         onTap: widget.enabled ? field.focusNode.requestFocus : null,
         child: shell,
       ),
