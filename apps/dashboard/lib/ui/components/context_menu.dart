@@ -42,7 +42,11 @@ final _openDuration = UiMotion.staggerItem * _rowStaggerLimit + _rowDuration;
 ///
 /// [highContrast] draws the focus ring on the keyboard-focused row, on top of
 /// the highlight fill.
-@MixWidget(target: RemixContextMenu.new)
+///
+/// A [UiContextMenu] draws the focus ring around its target while the
+/// keyboard has focused it. `targetRadius` sets the ring's corner for a target
+/// that is not a default [UiCard].
+@MixWidget(target: _FocusRingedContextMenu.new)
 MenuStyler uiContextMenuStyle({
   bool highContrast = false,
   MenuStyler style = const MenuStyler.create(),
@@ -147,6 +151,105 @@ MenuItemStyler uiContextMenuItemStyle({
       .animate(
         AnimationConfig.curve(duration: _rowFill, curve: UiMotion.easeStandard),
       );
+}
+
+/// Draws [RemixContextMenu] and the focus ring around its target.
+///
+/// It publishes no widget states to [child]. Under a `WidgetStateProvider`
+/// Mix stops tracking each descendant's own pointer, so every card inside one
+/// target would hover together.
+class _FocusRingedContextMenu<T> extends StatefulWidget {
+  const _FocusRingedContextMenu({
+    super.key,
+    required this.style,
+    required this.child,
+    required this.items,
+    this.controller,
+    this.onSelected,
+    this.onOpen,
+    this.onClose,
+    this.onCanceled,
+    this.onOpenRequested,
+    this.onCloseRequested,
+    this.enabled = true,
+    this.focusNode,
+    this.useRootOverlay = false,
+    this.positioning,
+    this.targetRadius,
+  });
+
+  final MenuStyler style;
+  final Widget child;
+  final List<RemixMenuItemData<T>> items;
+  final MenuController? controller;
+  final ValueChanged<T>? onSelected;
+  final VoidCallback? onOpen;
+  final VoidCallback? onClose;
+  final VoidCallback? onCanceled;
+  final RawMenuAnchorOpenRequestedCallback? onOpenRequested;
+  final RawMenuAnchorCloseRequestedCallback? onCloseRequested;
+  final bool enabled;
+  final FocusNode? focusNode;
+  final bool useRootOverlay;
+  final OverlayPositionConfig? positioning;
+  final Radius? targetRadius;
+
+  @override
+  State<_FocusRingedContextMenu<T>> createState() =>
+      _FocusRingedContextMenuState<T>();
+}
+
+class _FocusRingedContextMenuState<T>
+    extends State<_FocusRingedContextMenu<T>> {
+  FocusNode? _ownNode;
+
+  FocusNode get _node =>
+      widget.focusNode ??
+      (_ownNode ??= FocusNode(debugLabel: 'FortalContextMenu target'));
+
+  @override
+  void dispose() {
+    _ownNode?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final node = _node;
+
+    return RemixContextMenu<T>(
+      style: widget.style,
+      items: widget.items,
+      controller: widget.controller,
+      onSelected: widget.onSelected,
+      onOpen: widget.onOpen,
+      onClose: widget.onClose,
+      onCanceled: widget.onCanceled,
+      onOpenRequested: widget.onOpenRequested,
+      onCloseRequested: widget.onCloseRequested,
+      enabled: widget.enabled,
+      focusNode: node,
+      useRootOverlay: widget.useRootOverlay,
+      positioning: widget.positioning,
+      child: FocusVisibilityScope(
+        child: ListenableBuilder(
+          listenable: node,
+          child: widget.child,
+          builder: (context, child) => Box(
+            style: BoxStyler().wrap(
+              uiFocusRingModifier(
+                radius: widget.targetRadius ?? UiTokens.radius6(),
+                // A focused control inside the target shows its own ring,
+                // so only primary focus counts.
+                visible: node.hasPrimaryFocus && FocusVisibility.of(context),
+              ),
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 double _progress(Duration elapsed, Duration span) =>
