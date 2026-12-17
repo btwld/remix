@@ -221,7 +221,8 @@ form state.
   in, 150ms out). `FortalTextSwap` swaps strings with
   `FortalSwapMotion.text` (0.3em rise out of a 4px blur over 200ms, 0.3em
   lift into a 2px blur over 150ms) and can stagger the new words by
-  `staggerWord`.
+  `staggerWord`. It wraps unless `maxLines` caps its lines, with `overflow`
+  for the text past the cap.
 - `FortalSizeMorph` springs its size toward its child's, with separate width
   and height timings, clipping while they differ.
 - `FortalIndicatorTrack` paints an indicator behind the
@@ -690,12 +691,24 @@ natural width while the trail fits; past that, the chevrons and gaps keep
 theirs and the steps take fair shares of the rest, so a short step stays
 whole and the longer ones ellipsize. Even shares, as flexible row children
 take, would cut a long step beside a short one when the whole trail fits.
+A step narrower than one glyph and an ellipsis paints nothing, so no step is
+cut below that floor: the text's font size, the ellipsis and the step's
+inset, at the ambient text scale. Where a share would fall under it, the
+leading steps collapse one by one into a single muted "…" mark, with the
+chevron of the last of them after it, until every step still showing
+reaches the floor. A leading step no wider than the mark stays ahead of it,
+because the mark in its place would take as much room. The current page
+never collapses; when nothing else can, it takes what is left. The mark
+takes no pointer. Collapsed steps keep their semantics nodes and their
+keyboard focus, whose ring draws around the mark. A mark that does not show
+and a chevron between collapsed steps are left out of layout, painting and
+semantics.
 Item `semanticLabel`s replace their labels. The trail is a navigation landmark
 whose steps stay their own nodes, named by its `semanticLabel` or
 "Breadcrumb". The layout reports its first step's baseline, dry and laid out,
-and clips its painting when even its chevrons and gaps are wider than the box.
-Tests cover both modes, sizes, keyboard focus and activation, fitting and
-truncation, RTL and 200% text.
+and clips its painting when even the mark and one chevron are wider than the
+box. Tests cover both modes, sizes, keyboard focus and activation, fitting,
+truncation and collapsing, RTL and 200% text.
 
 ## Link
 
@@ -866,8 +879,16 @@ is at least 208px wide, opens 6px below the chevron and ends on the
 frame's end edge, 12px from the viewport. A disabled group shows at 52%; a
 disabled segment shows its content at 40%. A segment keeps the width of
 the widest label in its `reserve`, so a change between them swaps in
-place; any other label change springs the width. Keyboard focus draws the
-focus ring on the segment. A segment follows its action across a reorder,
+place; any other label change springs the width. Labels keep to one line.
+Segments keep their natural widths while the group fits its box; in a
+narrower one the squares and the chevron keep theirs, and the labelled
+segments take fair shares of the rest, shortest first, with their labels
+ellipsized. Even shares, as flexible row children take, would cut a long
+label beside a short one in a group that fits. No labelled segment narrows
+under its least width: its sides around its icon and the gap after it, and
+never less than its height. A group too narrow even for those clips its
+segments at the frame. Keyboard focus draws the focus ring on the
+segment. A segment follows its action across a reorder,
 including a move into the first position. The group matches the accessible
 name and occurrence by default. Supply a stable `FortalButtonGroupItem.key`
 when names repeat or change to preserve focus and label transitions.

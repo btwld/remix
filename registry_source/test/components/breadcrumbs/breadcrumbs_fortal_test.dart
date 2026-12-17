@@ -8,6 +8,7 @@ import 'package:remix/remix.dart';
 import 'package:remix_ui_icons/remix_ui_icons.dart';
 
 import '../../helpers/contrast.dart';
+import '../../helpers/pixels.dart';
 import '../../helpers/test_helpers.dart';
 
 void main() {
@@ -379,6 +380,383 @@ void main() {
     });
   });
 
+  group('fitTrail', () {
+    // Three 100px steps between 28px separators, 356px in all, with a 60px
+    // floor and a 20px mark.
+    const natural = [100.0, 28.0, 100.0, 28.0, 100.0];
+    TrailFit fit(double available, [List<double> natural = natural]) =>
+        fitTrail(natural, available, floor: 60, mark: 20);
+    double used(TrailFit fit) =>
+        fit.widths.fold(fit.collapsed > 0 ? 20.0 : 0.0, (sum, w) => sum + w);
+    final everyWidth = [for (var width = 0.0; width <= 360; width++) width];
+
+    test('natural widths that fit stay as they are', () {
+      for (final available in [356.0, 400.0, double.infinity]) {
+        expect(fit(available).widths, natural);
+        expect(fit(available).collapsed, 0);
+      }
+    });
+
+    test('steps take fair shares while every share reaches the floor', () {
+      // 184px for the steps: the short one stays whole, the others halve
+      // the rest.
+      final shared = fit(240, [56, 28, 382, 28, 446]);
+      expect(shared.widths, [56, 28, 64, 28, 64]);
+      expect(shared.collapsed, 0);
+
+      // 180px for the steps is the last width that gives each its floor.
+      expect(fit(236).widths, [60, 28, 60, 28, 60]);
+      expect(fit(236).collapsed, 0);
+    });
+
+    test('a share under the floor collapses the leading step into the '
+        'mark', () {
+      // 235px leaves 59.67px a step. Without the first, the mark takes 20
+      // and the two that show halve 159.
+      final one = fit(235);
+      expect(one.collapsed, 1);
+      expect(one.widths, [0, 28, 79.5, 28, 79.5]);
+
+      // Two steps beside the mark need 196px.
+      expect(fit(196).widths, [0, 28, 60, 28, 60]);
+      final two = fit(195);
+      expect(two.collapsed, 2);
+      expect(two.widths, [0, 0, 0, 28, 100]);
+    });
+
+    test('a leading step no wider than the mark stays, ahead of the mark', () {
+      // The mark in its place would take more room than the step does.
+      final result = fit(170, [10, 28, 300, 28, 300]);
+      expect(result.widths, [10, 28, 0, 28, 84]);
+      expect(result.lead, 1);
+      expect(result.collapsed, 1);
+
+      // A wider one gives way first, as ever.
+      final wider = fit(170, [30, 28, 300, 28, 300]);
+      expect(wider.widths, [0, 0, 0, 28, 122]);
+      expect(wider.lead, 0);
+      expect(wider.collapsed, 2);
+    });
+
+    test('the current page never collapses', () {
+      for (final available in everyWidth) {
+        expect(fit(available).collapsed, lessThan(3), reason: '$available');
+        expect(fit(available, [300]).collapsed, 0, reason: '$available');
+      }
+    });
+
+    test('no step shows narrower than the floor while a step before the '
+        'current page is left to collapse', () {
+      for (final available in everyWidth) {
+        final result = fit(available);
+        if (result.collapsed == 2) continue;
+        for (var step = 2 * result.collapsed; step < 5; step += 2) {
+          expect(
+            result.widths[step],
+            greaterThanOrEqualTo(60),
+            reason: 'step $step at $available',
+          );
+        }
+      }
+    });
+
+    test('a step shorter than the floor stays whole and forces no '
+        'collapse', () {
+      final result = fit(300, [20, 28, 300, 28, 300]);
+
+      expect(result.collapsed, 0);
+      expect(result.widths, [20, 28, 112, 28, 112]);
+    });
+
+    test('alone with the mark, the current page takes what is left', () {
+      // 90px less the mark and one separator.
+      expect(fit(90).collapsed, 2);
+      expect(fit(90).widths, [0, 0, 0, 28, 42]);
+      // A single step has no mark to share with.
+      expect(fit(40, [300]).widths, [40]);
+    });
+
+    test('the widths and the mark fit the width, until the mark and a '
+        'separator alone are wider', () {
+      for (final available in everyWidth) {
+        final result = fit(available);
+        if (available >= 48) {
+          expect(
+            used(result),
+            lessThanOrEqualTo(available + 1e-9),
+            reason: '$available',
+          );
+        } else {
+          expect(result.widths, [0, 0, 0, 28, 0], reason: '$available');
+        }
+      }
+    });
+  });
+
+  group('collapsing', () {
+    for (final size in FortalBreadcrumbsSize.values) {
+      testWidgets('${size.name} at 200% text keeps the current page and cuts '
+          'no step below a glyph and an ellipsis', (tester) async {
+        await tester.pumpRemixApp(_narrowTrail(size: size));
+
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getSize(find.byType(FortalBreadcrumbs)).width,
+          lessThanOrEqualTo(200),
+        );
+        expect(_legible(tester, 'Mar Aberto, a print'), isTrue);
+        final marked = await _markShows(tester);
+        for (final label in ['Studio', 'Collection']) {
+          expect(
+            _legible(tester, label) || (marked && _underMark(tester, label)),
+            isTrue,
+            reason: '$label is cut to nothing, and no mark stands for it.',
+          );
+        }
+      });
+    }
+
+    testWidgets('one mark stands for the leading steps that do not fit', (
+      tester,
+    ) async {
+      // size1 has room for two steps beside the mark, size3 for one.
+      await tester.pumpRemixApp(_narrowTrail(size: .size1));
+      expect(await _markShows(tester), isTrue);
+      expect(_underMark(tester, 'Studio'), isTrue);
+      expect(_legible(tester, 'Collection'), isTrue);
+      expect(
+        tester.getRect(find.text('…')).right,
+        lessThan(tester.getRect(find.text('Collection')).left),
+      );
+
+      await tester.pumpRemixApp(_narrowTrail(size: .size3));
+      expect(await _markShows(tester), isTrue);
+      for (final label in ['Studio', 'Collection']) {
+        expect(_underMark(tester, label), isTrue, reason: label);
+        // Under the mark a step lays out no glyph of its own.
+        expect(
+          tester
+              .renderObject<RenderParagraph>(find.text(label))
+              .getBoxesForSelection(
+                TextSelection(baseOffset: 0, extentOffset: label.length),
+              ),
+          isEmpty,
+          reason: label,
+        );
+      }
+      final chevrons = [
+        for (final element in find.byType(Icon).evaluate())
+          tester.getRect(find.byElementPredicate((e) => e == element)),
+      ];
+      // Both steps, the mark, one chevron and the current page: the chevron
+      // between the collapsed steps is gone.
+      expect(tester.renderObject(_trail), _paintsParagraphs(5));
+      // The chevron after the last collapsed step follows the mark.
+      expect(
+        chevrons.last.left,
+        greaterThan(tester.getRect(find.text('…')).right),
+      );
+      expect(
+        chevrons.last.right,
+        lessThan(tester.getRect(find.text('Mar Aberto, a print')).left),
+      );
+    });
+
+    testWidgets('right to left puts the mark at the right end', (tester) async {
+      await tester.pumpRemixApp(
+        _narrowTrail(size: .size3),
+        textDirection: .rtl,
+      );
+
+      final trail = tester.getRect(find.byType(FortalBreadcrumbs));
+      final mark = tester.getRect(find.text('…'));
+      expect(await _markShows(tester), isTrue);
+      expect(mark.right, closeTo(trail.right - 2, 1e-9));
+      expect(
+        tester.getRect(find.text('Mar Aberto, a print')).right,
+        lessThan(mark.left),
+      );
+    });
+
+    testWidgets('a step no wider than the mark stays ahead of it', (
+      tester,
+    ) async {
+      await tester.pumpRemixApp(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: SizedBox(
+            width: 180,
+            child: RepaintBoundary(
+              key: _narrowTrailKey,
+              child: const FortalBreadcrumbs(
+                items: [
+                  FortalBreadcrumbItem('~'),
+                  FortalBreadcrumbItem('Collection'),
+                  FortalBreadcrumbItem('Mar Aberto, a print'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(await _markShows(tester), isTrue);
+      expect(_legible(tester, '~'), isTrue);
+      expect(_underMark(tester, 'Collection'), isTrue);
+      expect(_legible(tester, 'Mar Aberto, a print'), isTrue);
+      final home = tester.getRect(find.text('~'));
+      final mark = tester.getRect(find.text('…'));
+      expect(
+        home.left,
+        tester.getRect(find.byType(FortalBreadcrumbs)).left + 2,
+      );
+      expect(home.right, lessThan(mark.left));
+      expect(
+        mark.right,
+        lessThan(tester.getRect(find.text('Mar Aberto, a print')).left),
+      );
+    });
+
+    testWidgets('what a trail leaves out is no text on the page', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      // A trail that fits leaves out the mark; a collapsed one the chevron
+      // between the steps under the mark.
+      for (final (width, leftOut) in const [(1200.0, '…'), (200.0, null)]) {
+        // From nothing, so no child keeps a size from another layout.
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpRemixApp(_narrowTrail(size: .size3, width: width));
+
+        // Every text the render tree holds with a size, shown or not.
+        final paragraphs = <RenderParagraph>[];
+        void collect(RenderObject node) {
+          if (node is RenderParagraph && node.hasSize) paragraphs.add(node);
+          node.visitChildren(collect);
+        }
+
+        collect(tester.renderObject(_trail));
+        // Three steps with two chevrons, or with the mark and one chevron.
+        expect(paragraphs, hasLength(5), reason: '$width');
+        for (final paragraph in paragraphs) {
+          final text = paragraph.text.toPlainText();
+          expect(text, isNot(leftOut), reason: '$width');
+          if (paragraph.didExceedMaxLines) continue;
+          expect(
+            paragraph.size.width,
+            greaterThanOrEqualTo(
+              paragraph.getMaxIntrinsicWidth(double.infinity) - 1e-6,
+            ),
+            reason: '"$text" at $width',
+          );
+          expect(
+            paragraph.size.height,
+            greaterThanOrEqualTo(
+              paragraph.getMaxIntrinsicHeight(paragraph.size.width) - 1e-6,
+            ),
+            reason: '"$text" at $width',
+          );
+        }
+        expect(find.semantics.byLabel('…'), findsNothing, reason: '$width');
+      }
+      semantics.dispose();
+    });
+
+    testWidgets('a trail that fits shows no mark', (tester) async {
+      await tester.pumpRemixApp(_narrowTrail(size: .size3, width: 1200));
+      final trail = tester.renderObject(_trail);
+
+      expect(_legible(tester, 'Studio'), isTrue);
+      expect(await _markShows(tester), isFalse);
+      // Three steps and two chevrons, and nothing else.
+      expect(trail, _paintsParagraphs(5));
+    });
+
+    testWidgets('collapsed steps stay in the semantics tree, and the mark '
+        'takes no press', (tester) async {
+      final semantics = tester.ensureSemantics();
+      var presses = 0;
+      // At size1 the link is the only step under the mark, so nothing else
+      // there could take the press for it.
+      await tester.pumpRemixApp(
+        _narrowTrail(size: .size1, onStudio: () => presses++),
+      );
+      expect(_underMark(tester, 'Studio'), isTrue);
+      await tester.tapAt(tester.getCenter(find.text('…')));
+      await tester.pump();
+      expect(presses, 0);
+
+      await tester.pumpRemixApp(
+        _narrowTrail(size: .size3, onStudio: () => presses++),
+      );
+      expect(find.semantics.byLabel('Studio'), findsOne);
+      expect(
+        find.semantics.byLabel('Studio').evaluate().single,
+        isSemantics(isLink: true, hasTapAction: true),
+      );
+      expect(find.semantics.byLabel('Collection'), findsOne);
+      expect(find.semantics.byLabel('…'), findsNothing);
+      semantics.dispose();
+    });
+
+    testWidgets('keyboard focus on a collapsed link rings the mark', (
+      tester,
+    ) async {
+      final boundary = GlobalKey();
+      var presses = 0;
+      await tester.pumpRemixApp(
+        RepaintBoundary(
+          key: boundary,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: _narrowTrail(size: .size3, onStudio: () => presses++),
+          ),
+        ),
+      );
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+      final origin = tester.getTopLeft(find.byKey(boundary));
+      Future<Color> pixel(Offset at) async =>
+          (await capturePixels(tester, boundary)).at(
+            ((at.dx - origin.dx) * pixelScale).round(),
+            ((at.dy - origin.dy) * pixelScale).round(),
+          );
+      final mark = find.text('…');
+      // The ring is 2px wide, 2px out from the mark's inset box.
+      final onRing =
+          tester
+              .getRect(
+                find.ancestor(of: mark, matching: find.byType(Padding)).first,
+              )
+              .centerLeft -
+          const Offset(3, 0);
+
+      expect(
+        (await pixel(tester.getCenter(mark))).a,
+        greaterThan(0),
+        reason: 'The mark paints.',
+      );
+      expect((await pixel(onRing)).a, 0);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      expect(
+        (await pixel(onRing)).a,
+        greaterThan(0),
+        reason: 'The ring paints.',
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(presses, 1);
+    });
+  });
+
   group('direction, scale and semantics', () {
     testWidgets('right to left mirrors the chevron and the order', (
       tester,
@@ -623,6 +1001,33 @@ void main() {
       });
     }
 
+    testWidgets('shares that fill the trail are not clipped', (tester) async {
+      // A clip would cut the focus ring of the first step. Shares can add up
+      // to the last float digit over the trail.
+      for (var width = 200.0; width <= 260; width++) {
+        await tester.pumpRemixApp(
+          SizedBox(
+            width: width,
+            child: const FortalBreadcrumbs(
+              items: [
+                FortalBreadcrumbItem('A workspace with a long name'),
+                FortalBreadcrumbItem('A collection with a long name'),
+                FortalBreadcrumbItem('A current page with a longer title'),
+              ],
+            ),
+          ),
+        );
+        final trail = tester.renderObject<RenderBox>(_trail);
+
+        expect(trail.size.width, width);
+        expect(
+          trail,
+          isNot(paints..clipRect(rect: Offset.zero & trail.size)),
+          reason: '$width',
+        );
+      }
+    });
+
     testWidgets('a trail that fits paints without a clip', (tester) async {
       await tester.pumpRemixApp(
         const SizedBox(
@@ -650,6 +1055,87 @@ void main() {
     });
   });
 }
+
+/// Three steps in a box too narrow for them at 200% text, as the catalog's
+/// truncated row is.
+Widget _narrowTrail({
+  required FortalBreadcrumbsSize size,
+  double width = 200,
+  VoidCallback? onStudio,
+}) => MediaQuery(
+  data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+  child: SizedBox(
+    width: width,
+    child: RepaintBoundary(
+      key: _narrowTrailKey,
+      child: FortalBreadcrumbs(
+        size: size,
+        items: [
+          FortalBreadcrumbItem('Studio', onPressed: onStudio ?? () {}),
+          const FortalBreadcrumbItem('Collection'),
+          const FortalBreadcrumbItem('Mar Aberto, a print'),
+        ],
+      ),
+    ),
+  ),
+);
+
+final _narrowTrailKey = GlobalKey();
+
+/// Whether the trail under [_narrowTrailKey] shows its mark: the mark is on
+/// stage, and it paints.
+Future<bool> _markShows(WidgetTester tester) async {
+  final mark = find.text('…');
+  if (mark.evaluate().isEmpty) return false;
+  final at =
+      tester.getCenter(mark) - tester.getTopLeft(find.byKey(_narrowTrailKey));
+  final pixels = await capturePixels(tester, _narrowTrailKey);
+
+  return pixels
+          .at((at.dx * pixelScale).round(), (at.dy * pixelScale).round())
+          .a >
+      0;
+}
+
+/// Whether the step that reads [label] is whole, or cut with room for its
+/// first glyph and an ellipsis: anything narrower paints nothing.
+bool _legible(WidgetTester tester, String label) {
+  final paragraph = tester.renderObject<RenderParagraph>(find.text(label));
+  final least = TextPainter(
+    text: TextSpan(text: '${label[0]}…', style: paragraph.text.style),
+    textDirection: TextDirection.ltr,
+    textScaler: paragraph.textScaler,
+  )..layout();
+  addTearDown(least.dispose);
+
+  return !paragraph.didExceedMaxLines || paragraph.size.width >= least.width;
+}
+
+Finder get _trail => find.descendant(
+  of: find.byType(FortalBreadcrumbs),
+  matching: find.byWidgetPredicate(
+    (widget) => widget.runtimeType.toString() == '_Trail',
+  ),
+);
+
+/// Matches a render object that paints [count] runs of text, chevron glyphs
+/// included, and no more.
+Matcher _paintsParagraphs(int count) {
+  PaintPattern runs(int count) {
+    final pattern = paints;
+    for (var run = 0; run < count; run++) {
+      pattern.paragraph();
+    }
+
+    return pattern;
+  }
+
+  return allOf(runs(count), isNot(runs(count + 1)));
+}
+
+/// Whether the step that reads [label] sits where the mark does.
+bool _underMark(WidgetTester tester, String label) =>
+    tester.getRect(find.text('…')).contains(tester.getCenter(find.text(label)));
 
 /// The resolved style of the text that reads [label].
 TextStyle _textStyle(WidgetTester tester, String label) =>

@@ -1,3 +1,8 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart'
+    show listEquals, precisionErrorTolerance;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:remix/remix.dart';
 import 'package:remix_ui_icons/remix_ui_icons.dart';
@@ -76,7 +81,9 @@ class UiButtonGroupItem {
 /// The frame is 40px tall with a 1px border and a 14px corner
 /// ([UiButtonGroupSize.size1]: 32px). Segments have no fill of their
 /// own: 13px medium text with 14px sides (12px), at least as wide as they
-/// are tall; a segment without a label is a square. The highlight sits 3px
+/// are tall; a segment without a label is a square. In a box too narrow for
+/// the group the labelled segments share the width the others leave, and
+/// their labels ellipsize on one line. The highlight sits 3px
 /// inside the segment under the pointer, or under a pressed segment, or
 /// under the chevron while the menu is open. It glides between segments on
 /// the snappy spring, appears in place, fades out when the pointer leaves,
@@ -273,7 +280,20 @@ class _UiButtonGroupState<T> extends State<UiButtonGroup<T>> {
             pressed: active != null && active == _pressed,
             variant: widget.variant,
           ),
-          child: Row(mainAxisSize: .min, children: segments),
+          child: _Segments(
+            least: [
+              for (final item in widget.items)
+                item.iconOnly
+                    ? null
+                    : _leastWidth(
+                        context,
+                        widget.size,
+                        icon: item.icon != null,
+                      ),
+              if (hasMenu) null,
+            ],
+            children: segments,
+          ),
         ),
       ),
     );
@@ -358,6 +378,8 @@ class _UiButtonGroupState<T> extends State<UiButtonGroup<T>> {
                       text,
                       style: spec.style,
                       alignment: AlignmentDirectional.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
@@ -582,6 +604,271 @@ class _Divided extends StatelessWidget {
           ),
       ],
     );
+  }
+}
+
+/// The least a labelled segment narrows to: its sides around its icon and
+/// the space after it, and never less than its height. Narrower, the content
+/// would overflow the segment. The numbers are the ones
+/// [uiButtonGroupSegmentStyle] sets.
+double _leastWidth(
+  BuildContext context,
+  UiButtonGroupSize size, {
+  required bool icon,
+}) {
+  final large = size == .size2;
+  final sides = 2 * (large ? _inline2 : UiTokens.space3.resolve(context));
+  final glyph = icon
+      ? UiTokens.space4.resolve(context) +
+            (large ? UiTokens.space2.resolve(context) : _phaseGap1)
+      : 0.0;
+
+  return math.max(_segmentExtent(size).resolve(context), sides + glyph);
+}
+
+/// Lays the segments out in one row, centered on its height.
+///
+/// A [Row] cannot shrink its children, and one of flexible children splits
+/// the width evenly: it would cut a long label beside a short one in a group
+/// that fits. This keeps every segment at its natural width while they fit.
+/// Past that the labelled segments share what the others leave, shortest
+/// first, so a short label stays whole and the longer ones ellipsize. No
+/// segment narrows under its [least] width; a row too narrow even for those
+/// clips what it cannot hold.
+class _Segments extends MultiChildRenderObjectWidget {
+  const _Segments({required this.least, required super.children});
+
+  /// The least each child narrows to, or null for a child that keeps its
+  /// natural width.
+  final List<double?> least;
+
+  @override
+  _RenderSegments createRenderObject(BuildContext context) =>
+      _RenderSegments(least, Directionality.of(context));
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSegments renderObject) =>
+      renderObject
+        ..least = least
+        ..textDirection = Directionality.of(context);
+}
+
+class _SegmentParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderSegments extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _SegmentParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _SegmentParentData> {
+  _RenderSegments(this._least, this._textDirection);
+
+  List<double?> _least;
+  set least(List<double?> value) {
+    if (listEquals(value, _least)) return;
+    _least = value;
+    markNeedsLayout();
+  }
+
+  TextDirection _textDirection;
+  set textDirection(TextDirection value) {
+    if (value == _textDirection) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _SegmentParentData) {
+      child.parentData = _SegmentParentData();
+    }
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => getChildrenAsList().fold(
+    0,
+    (sum, child) => sum + child.getMinIntrinsicWidth(height),
+  );
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => getChildrenAsList().fold(
+    0,
+    (sum, child) => sum + child.getMaxIntrinsicWidth(height),
+  );
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      computeMaxIntrinsicHeight(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => getChildrenAsList().fold(
+    0,
+    (tallest, child) =>
+        math.max(tallest, child.getMaxIntrinsicHeight(double.infinity)),
+  );
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final childConstraints = _childConstraints(constraints);
+    return _sizeAround(constraints, [
+      for (final (index, child) in getChildrenAsList().indexed)
+        child.getDryLayout(childConstraints[index]),
+    ]);
+  }
+
+  /// The highest of the segments' baselines, as a row's is.
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) {
+    final children = getChildrenAsList();
+    final childConstraints = _childConstraints(constraints);
+    final sizes = [
+      for (final (index, child) in children.indexed)
+        child.getDryLayout(childConstraints[index]),
+    ];
+    final height = _sizeAround(constraints, sizes).height;
+    double? highest;
+    for (final (index, child) in children.indexed) {
+      final distance = child.getDryBaseline(childConstraints[index], baseline);
+      if (distance == null) continue;
+      final fromTop = (height - sizes[index].height) / 2 + distance;
+      highest = highest == null ? fromTop : math.min(highest, fromTop);
+    }
+
+    return highest;
+  }
+
+  @override
+  void performLayout() {
+    final children = getChildrenAsList();
+    final childConstraints = _childConstraints(constraints);
+    for (final (index, child) in children.indexed) {
+      child.layout(childConstraints[index], parentUsesSize: true);
+    }
+    size = _sizeAround(constraints, [for (final child in children) child.size]);
+
+    var start = 0.0;
+    for (final child in children) {
+      final width = child.size.width;
+      (child.parentData! as _SegmentParentData).offset = Offset(
+        _textDirection == TextDirection.ltr
+            ? start
+            : size.width - start - width,
+        (size.height - child.size.height) / 2,
+      );
+      start += width;
+    }
+    // Shares that fill the row can add up a float's last digit over it.
+    _overflows = start > size.width + precisionErrorTolerance;
+  }
+
+  /// Each child's share of the width, at most the row's height.
+  List<BoxConstraints> _childConstraints(BoxConstraints constraints) => [
+    for (final width in _fit(
+      [
+        for (final child in getChildrenAsList())
+          child.getMaxIntrinsicWidth(double.infinity),
+      ],
+      _least,
+      constraints.maxWidth,
+    ))
+      BoxConstraints(maxWidth: width, maxHeight: constraints.maxHeight),
+  ];
+
+  /// The row around children of [sizes]: their widths, and the tallest of
+  /// them.
+  Size _sizeAround(BoxConstraints constraints, List<Size> sizes) =>
+      constraints.constrain(
+        Size(
+          sizes.fold(0, (sum, size) => sum + size.width),
+          sizes.fold(0, (tallest, size) => math.max(tallest, size.height)),
+        ),
+      );
+
+  /// The widest each child may be: unbounded while the [natural] widths fit
+  /// [available]. Otherwise a child without a [least] width keeps its
+  /// natural one, and the others take fair shares of the rest, shortest
+  /// first, none under its least width.
+  static List<double> _fit(
+    List<double> natural,
+    List<double?> least,
+    double available,
+  ) {
+    final total = natural.fold(0.0, (sum, width) => sum + width);
+    if (total <= available) return List.filled(natural.length, double.infinity);
+
+    final widths = [...natural];
+    var sharing = [
+      for (final (index, floor) in least.indexed)
+        if (floor != null) index,
+    ]..sort((a, b) => natural[a].compareTo(natural[b]));
+    var remaining = sharing.fold(
+      available - total,
+      (sum, index) => sum + natural[index],
+    );
+    // A child whose share falls under its least width takes that width and
+    // leaves the sharing, which makes every other share smaller: the rest
+    // share again until none falls under.
+    while (true) {
+      var left = remaining;
+      for (final (order, index) in sharing.indexed) {
+        final share = math.max(0.0, left) / (sharing.length - order);
+        widths[index] = math.min(natural[index], share);
+        left -= widths[index];
+      }
+      final under = {
+        for (final index in sharing)
+          if (widths[index] < math.min(natural[index], least[index]!)) index,
+      };
+      if (under.isEmpty) return widths;
+      for (final index in under) {
+        widths[index] = math.min(natural[index], least[index]!);
+        remaining -= widths[index];
+      }
+      sharing = [
+        for (final index in sharing)
+          if (!under.contains(index)) index,
+      ];
+    }
+  }
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      defaultComputeDistanceToHighestActualBaseline(baseline);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  /// Whether the segments are wider than the row, at their least widths.
+  bool _overflows = false;
+
+  final _clip = LayerHandle<ClipRectLayer>();
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (!_overflows) {
+      _clip.layer = null;
+      defaultPaint(context, offset);
+      return;
+    }
+    _clip.layer = context.pushClipRect(
+      needsCompositing,
+      offset,
+      Offset.zero & size,
+      defaultPaint,
+      oldLayer: _clip.layer,
+    );
+  }
+
+  @override
+  Rect? describeApproximatePaintClip(RenderObject child) =>
+      _overflows ? Offset.zero & size : null;
+
+  @override
+  void dispose() {
+    _clip.layer = null;
+    super.dispose();
   }
 }
 

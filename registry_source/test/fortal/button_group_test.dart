@@ -57,6 +57,26 @@ Widget _group({
   ),
 );
 
+Widget _scaled(double scale, Widget child) => MediaQuery(
+  data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+  child: child,
+);
+
+RenderParagraph _label(WidgetTester tester, String text) =>
+    tester.renderObject<RenderParagraph>(
+      find.descendant(of: find.text(text), matching: find.byType(RichText)),
+    );
+
+/// The width of [text]'s segment when nothing bounds it: the label between
+/// its 14px sides.
+double _natural(WidgetTester tester, String text) =>
+    _label(tester, text).getMaxIntrinsicWidth(double.infinity) + 28;
+
+/// The render object that lays the segments out.
+Finder get _row => find.byWidgetPredicate(
+  (widget) => widget.runtimeType.toString() == '_Segments',
+);
+
 Future<TestGesture> _mouse(WidgetTester tester) async {
   final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
   await mouse.addPointer(location: Offset.zero);
@@ -209,6 +229,311 @@ void main() {
       final wide = await width('Link copied');
       expect(await width('Share'), lessThan(wide));
       expect(await width('Share', reserve: ['Link copied']), wide);
+    });
+  });
+
+  group('FortalButtonGroup shared width', () {
+    testWidgets('a 280px box at 200% text shrinks the labelled segments under '
+        'ellipsized labels, and the highlight follows', (tester) async {
+      await tester.pumpRemixApp(
+        _scaled(2, SizedBox(width: 280, child: _group())),
+      );
+
+      expect(tester.takeException(), isNull);
+      final frame = tester.getRect(find.byType(_Group));
+      expect(frame.width, 280);
+      expect(tester.getSize(find.byType(RemixIconButton)).width, 34);
+      for (final text in ['Merge', 'Rebase', 'Squash']) {
+        final label = _label(tester, text);
+        expect(label.maxLines, 1, reason: text);
+        expect(label.overflow, TextOverflow.ellipsis, reason: text);
+        expect(label.didExceedMaxLines, isTrue, reason: text);
+        expect(
+          tester.getRect(_segment(text)).right,
+          lessThanOrEqualTo(frame.right - 1),
+          reason: text,
+        );
+      }
+
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(tester.getCenter(_segment('Rebase')));
+      await tester.pump();
+      await tester.pump();
+      final segment = tester.getRect(_segment('Rebase'));
+      expect(segment.width, lessThan(_natural(tester, 'Rebase')));
+      // A third of the width is not a whole pixel, so the two rects differ
+      // in the last float digits.
+      expect(
+        tester.getRect(_highlight),
+        rectMoreOrLessEquals(segment, epsilon: 1e-3),
+      );
+    });
+
+    for (final scale in const [1.0, 2.0]) {
+      testWidgets('an unbounded group keeps its natural widths at '
+          '${(scale * 100).round()}% text', (tester) async {
+        await tester.pumpRemixApp(
+          _scaled(scale, UnconstrainedBox(child: _group())),
+        );
+
+        expect(tester.takeException(), isNull);
+        var width = 36.0;
+        for (final text in ['Merge', 'Rebase', 'Squash']) {
+          final segment = tester.getSize(_segment(text)).width;
+          expect(_label(tester, text).didExceedMaxLines, isFalse, reason: text);
+          expect(segment, _natural(tester, text), reason: text);
+          width += segment;
+        }
+        expect(tester.getSize(find.byType(_Group)).width, width);
+      });
+    }
+
+    // Even halves of the box, as flexible row children take, would cut the
+    // long label of a group that fits.
+    Widget uneven() => _group(
+      menu: false,
+      items: [
+        FortalButtonGroupItem(label: 'OK', onPressed: () {}),
+        FortalButtonGroupItem(label: 'Download report', onPressed: () {}),
+      ],
+    );
+
+    testWidgets('a bounded group that fits keeps a long label whole beside a '
+        'short one', (tester) async {
+      await tester.pumpRemixApp(SizedBox(width: 300, child: uneven()));
+      final long = _natural(tester, 'Download report');
+
+      expect(long, greaterThan(150));
+      expect(_label(tester, 'Download report').didExceedMaxLines, isFalse);
+      expect(tester.getSize(_segment('Download report')).width, long);
+      expect(
+        tester.getSize(find.byType(_Group)).width,
+        _natural(tester, 'OK') + long + 2,
+      );
+    });
+
+    testWidgets(
+      'a short label stays whole while the long ones share the rest',
+      (tester) async {
+        await tester.pumpRemixApp(
+          SizedBox(
+            width: 240,
+            child: _group(
+              menu: false,
+              items: [
+                for (final label in [
+                  'OK',
+                  'Download report',
+                  'Archive the lot',
+                ])
+                  FortalButtonGroupItem(label: label, onPressed: () {}),
+              ],
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(find.byType(_Group)).width, 240);
+        expect(_label(tester, 'OK').didExceedMaxLines, isFalse);
+        expect(tester.getSize(_segment('OK')).width, _natural(tester, 'OK'));
+        expect(_label(tester, 'Download report').didExceedMaxLines, isTrue);
+        expect(_label(tester, 'Archive the lot').didExceedMaxLines, isTrue);
+        expect(
+          tester.getSize(_segment('Download report')).width,
+          closeTo(tester.getSize(_segment('Archive the lot')).width, 1e-3),
+        );
+      },
+    );
+
+    testWidgets(
+      'icons beside labels in a 150px box at 200% text throw nothing',
+      (tester) async {
+        await tester.pumpRemixApp(
+          _scaled(
+            2,
+            SizedBox(
+              width: 150,
+              child: _group(
+                items: [
+                  for (final label in ['Merge', 'Rebase', 'Squash'])
+                    FortalButtonGroupItem(
+                      label: label,
+                      icon: RemixIcons.copy,
+                      onPressed: () {},
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(find.byType(_Group)).width, 150);
+        for (final label in ['Merge', 'Rebase', 'Squash']) {
+          // The 14px sides around the 16px glyph and the 8px after it.
+          expect(tester.getSize(_segment(label)).width, 52, reason: label);
+        }
+      },
+    );
+
+    testWidgets('shares that fill the row are not clipped', (tester) async {
+      // A clip would cut the focus ring of the first and last segments.
+      // Shares can add up to the last float digit over the row.
+      for (var width = 240.0; width <= 300; width += 0.3) {
+        await tester.pumpRemixApp(
+          _scaled(2, SizedBox(width: width, child: _group())),
+        );
+
+        expect(
+          tester.renderObject(_row),
+          isNot(paints..clipRect(rect: Rect.fromLTWH(0, 0, width - 2, 38))),
+          reason: '$width',
+        );
+      }
+    });
+
+    testWidgets('a segment at its least width leaves the others to share '
+        'again', (tester) async {
+      await tester.pumpRemixApp(
+        SizedBox(
+          width: 137,
+          child: _group(
+            menu: false,
+            items: [
+              FortalButtonGroupItem(
+                label: 'Merge',
+                icon: RemixIcons.copy,
+                onPressed: () {},
+              ),
+              FortalButtonGroupItem(label: 'Download report', onPressed: () {}),
+              FortalButtonGroupItem(label: 'Archive the lot', onPressed: () {}),
+            ],
+          ),
+        ),
+      );
+
+      // Even thirds of the 135px inside the border are 45px, under the 52px
+      // the icon's segment needs. It takes 52, and the labels halve the rest.
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byType(_Group)).width, 137);
+      expect(tester.getSize(_segment('Merge')).width, 52);
+      expect(tester.getSize(_segment('Download report')).width, 41.5);
+      expect(tester.getSize(_segment('Archive the lot')).width, 41.5);
+      // An ellipsized label clips itself; the row, which fits, does not.
+      expect(
+        tester.renderObject(_row),
+        isNot(paints..clipRect(rect: const Rect.fromLTWH(0, 0, 135, 38))),
+      );
+    });
+
+    testWidgets('a labelled segment never narrows under its height, and the '
+        'group clips what its frame cannot hold', (tester) async {
+      Widget group(double width) => SizedBox(
+        width: width,
+        child: _group(
+          items: [
+            FortalButtonGroupItem(label: 'Merge', onPressed: () {}),
+            FortalButtonGroupItem(label: 'Rebase', onPressed: () {}),
+            FortalButtonGroupItem(
+              icon: RemixIcons.copy,
+              semanticLabel: 'Copy link',
+              onPressed: () {},
+            ),
+          ],
+        ),
+      );
+      await tester.pumpRemixApp(group(400));
+      expect(tester.renderObject(_row), isNot(paints..clipRect()));
+
+      await tester.pumpRemixApp(group(120));
+      expect(tester.takeException(), isNull);
+      final frame = tester.getRect(find.byType(_Group));
+      expect(frame.width, 120);
+      expect(tester.getSize(_segment('Merge')), const Size(38, 38));
+      expect(tester.getSize(_segment('Rebase')), const Size(38, 38));
+      // Two labels, the square and the chevron need 148px of the 118px
+      // inside the border.
+      expect(
+        tester.renderObject(_row),
+        paints..clipRect(rect: const Rect.fromLTWH(0, 0, 118, 38)),
+      );
+    });
+
+    testWidgets('a group of squares too narrow for them is clipped at its '
+        'frame', (tester) async {
+      await tester.pumpRemixApp(
+        SizedBox(
+          width: 100,
+          child: _group(
+            items: [
+              for (final name in ['Copy', 'Share', 'Print'])
+                FortalButtonGroupItem(
+                  icon: RemixIcons.copy,
+                  semanticLabel: name,
+                  onPressed: () {},
+                ),
+            ],
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byType(_Group)).width, 100);
+      expect(
+        tester.renderObject(_row),
+        paints..clipRect(rect: const Rect.fromLTWH(0, 0, 98, 38)),
+      );
+    });
+
+    testWidgets('right to left shares a narrow box from the right', (
+      tester,
+    ) async {
+      await tester.pumpRemixApp(
+        _scaled(2, SizedBox(width: 280, child: _group())),
+        textDirection: .rtl,
+      );
+
+      expect(tester.takeException(), isNull);
+      var frame = tester.getRect(find.byType(_Group));
+      expect(frame.width, 280);
+      expect(tester.getRect(_segment('Merge')).right, frame.right - 1);
+      expect(
+        tester.getRect(_segment('Rebase')).right,
+        closeTo(tester.getRect(_segment('Merge')).left, 1e-3),
+      );
+      expect(tester.getRect(find.byType(RemixIconButton)).left, frame.left + 1);
+      expect(_label(tester, 'Merge').didExceedMaxLines, isTrue);
+
+      // Too narrow even for the least widths, the group keeps its first
+      // segment and clips the far end.
+      await tester.pumpRemixApp(
+        _scaled(2, SizedBox(width: 100, child: _group())),
+        textDirection: .rtl,
+      );
+      expect(tester.takeException(), isNull);
+      frame = tester.getRect(find.byType(_Group));
+      expect(frame.width, 100);
+      expect(tester.getRect(_segment('Merge')).right, frame.right - 1);
+      expect(
+        tester.getRect(find.byType(RemixIconButton)).left,
+        lessThan(frame.left),
+      );
+      expect(
+        tester.renderObject(_row),
+        paints..clipRect(rect: const Rect.fromLTWH(0, 0, 98, 38)),
+      );
+    });
+
+    testWidgets('a parent that measures the group gets its natural width', (
+      tester,
+    ) async {
+      await tester.pumpRemixApp(IntrinsicWidth(child: uneven()));
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byType(IntrinsicWidth)).width,
+        _natural(tester, 'OK') + _natural(tester, 'Download report') + 2,
+      );
     });
   });
 
