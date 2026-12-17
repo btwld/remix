@@ -170,6 +170,12 @@ class UiDateRangePicker extends StatelessWidget {
     expandedStyle: _triggerHover,
     buttonStyle: _trigger(context).merge(buttonStyle),
     popoverStyle: uiPopoverStyle()
+        // The calendar scales with text, so its cap does too.
+        .maxWidth(
+          MediaQuery.textScalerOf(
+            context,
+          ).scale(UiTokens.popoverMaxWidth.resolve(context)),
+        )
         .padding(.all(10))
         .borderRadius(.all(_panelCorner()))
         .color(UiTokens.colorPanelSolid())
@@ -178,7 +184,10 @@ class UiDateRangePicker extends StatelessWidget {
     navigationStyle: uiCalendarNavigationStyle(context).merge(navigationStyle),
     selectorStyle: uiCalendarSelectorStyle(context).merge(selectorStyle),
     calendarStyle: uiRangeCalendarStyle(
-      style: uiCalendarGeometry(context, width: 252).merge(calendarStyle),
+      style: uiCalendarGeometry(
+        context,
+        width: 252,
+      ).wrap(uiCalendarScrollCue()).merge(calendarStyle),
     ),
   );
 }
@@ -233,6 +242,7 @@ ButtonStyler _trigger(BuildContext context) {
       .icon(.size(scaler.scale(16)).color(UiTokens.gray11()))
       .onHovered(_triggerHover)
       .onPressed(_triggerHover)
+      .onFocusVisible(.containerEffects(uiFocusOutline()))
       .onDisabled(ButtonStyler().wrap(.opacity(0.5)))
       .animate(
         AnimationConfig.curve(

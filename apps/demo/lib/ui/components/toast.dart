@@ -222,6 +222,7 @@ IconButtonStyler _closeButton(double edge) => IconButtonStyler()
           .icon(.color(FortalTokens.gray12())),
     )
     .onPressed(IconButtonStyler().scale(.96))
+    .onFocusVisible(IconButtonStyler().containerEffects(fortalFocusOutline()))
     .animate(.easeOut(FortalMotion.fast));
 
 final _enterSpring = FortalSpringCurve(FortalMotion.springMorph);

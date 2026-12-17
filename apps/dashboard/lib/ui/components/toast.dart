@@ -219,6 +219,7 @@ IconButtonStyler _closeButton(double edge) => IconButtonStyler()
           .icon(.color(UiTokens.gray12())),
     )
     .onPressed(IconButtonStyler().scale(.96))
+    .onFocusVisible(IconButtonStyler().containerEffects(uiFocusOutline()))
     .animate(.easeOut(UiMotion.fast));
 
 final _enterSpring = UiSpringCurve(UiMotion.springMorph);
