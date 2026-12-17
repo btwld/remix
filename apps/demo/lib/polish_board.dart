@@ -459,7 +459,7 @@ class _MatrixCells extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: matrix.cell(row, column),
                     ),
                   ],

@@ -35,7 +35,8 @@ class CatalogMatrix extends StatelessWidget {
   final Widget Function(int row, int column) cell;
 
   /// Widen this for presets whose cells are wider than the default, so the
-  /// columns stay aligned instead of overflowing into each other.
+  /// columns stay aligned instead of overflowing into each other. This is the
+  /// width at 100% text; cells grow with the ambient text scale.
   final double cellWidth;
 
   static const _rowLabelWidth = 84.0;
@@ -46,6 +47,9 @@ class CatalogMatrix extends StatelessWidget {
       context,
     ).style.copyWith(fontSize: 11, color: FortalTokens.gray11.resolve(context));
     final showRowLabels = rows.any((label) => label.isNotEmpty);
+    final textScaler = MediaQuery.textScalerOf(context);
+    final cellWidth = textScaler.scale(this.cellWidth);
+    final rowLabelWidth = textScaler.scale(_rowLabelWidth);
 
     return Scaffold(
       body: SingleChildScrollView(
@@ -60,7 +64,7 @@ class CatalogMatrix extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (showRowLabels) const SizedBox(width: _rowLabelWidth),
+                    if (showRowLabels) SizedBox(width: rowLabelWidth),
                     for (final column in columns)
                       SizedBox(
                         width: cellWidth,
@@ -78,7 +82,7 @@ class CatalogMatrix extends StatelessWidget {
                       children: [
                         if (showRowLabels)
                           SizedBox(
-                            width: _rowLabelWidth,
+                            width: rowLabelWidth,
                             child: Text(rows[row], style: labelStyle),
                           ),
                         for (
@@ -89,7 +93,7 @@ class CatalogMatrix extends StatelessWidget {
                           SizedBox(
                             width: cellWidth,
                             child: Align(
-                              alignment: Alignment.centerLeft,
+                              alignment: AlignmentDirectional.centerStart,
                               child: cell(row, column),
                             ),
                           ),

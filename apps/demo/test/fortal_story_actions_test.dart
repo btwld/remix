@@ -167,10 +167,14 @@ void main() {
     final input = find.byType(EditableText);
     final controller = tester.widget<EditableText>(input).controller;
 
+    expect(_iconButton('Clear'), findsNothing);
     await tester.enterText(input, 'ORD-1042');
+    await tester.pump();
     expect(controller.text, 'ORD-1042');
+    expect(tester.widget<EditableText>(input).focusNode.hasFocus, isTrue);
     await _tap(tester, _iconButton('Clear'));
     expect(controller.text, isEmpty);
+    expect(_iconButton('Clear'), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
     expect(() => controller.addListener(() {}), throwsFlutterError);

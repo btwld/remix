@@ -48,6 +48,8 @@ Widget buildCheckboxCatalogUseCase(BuildContext context) {
     rows: labelsOf(FortalCheckboxVariant.values),
     cell: (row, column) => FortalCheckbox(
       selected: true,
+      onChanged: (_) {},
+      semanticLabel: 'Checkbox',
       size: FortalCheckboxSize.values[column],
       variant: FortalCheckboxVariant.values[row],
     ),

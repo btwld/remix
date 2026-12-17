@@ -115,7 +115,7 @@ DisclosureStyler _remixDisclosureStyle() {
       .trigger(
         BoxStyler()
             .width(.infinity)
-            .alignment(.centerLeft)
+            .alignment(AlignmentDirectional.centerStart)
             .padding(.all(16))
             .color(FortalTokens.gray2()),
       )

@@ -78,7 +78,7 @@ class _AppBarExampleState extends State<AppBarExample> {
               children: [
                 if (_page == .overview)
                   Align(
-                    alignment: .centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: FortalButton(
                       label: 'View orders',
                       onPressed: () => _open(.orders),
@@ -98,7 +98,7 @@ class _AppBarExampleState extends State<AppBarExample> {
                 ],
                 if (_page == .newOrder)
                   Align(
-                    alignment: .centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: FortalButton(
                       label: 'Create order',
                       onPressed: _input.trim().isEmpty

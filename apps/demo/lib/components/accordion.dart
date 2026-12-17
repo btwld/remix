@@ -40,37 +40,51 @@ Widget buildAvatarUseCase(BuildContext context) {
   );
 }
 
-/// One controller per cell, created once rather than per build.
-///
-/// An accordion reads its open state from the group above it, so a shared
-/// controller would expand every cell in the matrix together, and a controller
-/// built inside `cell` would be replaced on each rebuild.
-final _catalogControllers = <String, RemixAccordionController<String>>{};
-
-RemixAccordionController<String> _catalogController(String cellId) {
-  return _catalogControllers.putIfAbsent(
-    cellId,
-    () => RemixAccordionController<String>(min: 0, max: 1),
-  );
-}
-
 @widgetbook.UseCase(name: 'Catalog', type: RemixAccordion)
 Widget buildAccordionCatalogUseCase(BuildContext context) {
   return CatalogMatrix(
     cellWidth: 280,
     columns: labelsOf(FortalAccordionSize.values),
     rows: labelsOf(FortalAccordionVariant.values),
-    cell: (row, column) => SizedBox(
-      width: 260,
-      child: RemixAccordionGroup(
-        controller: _catalogController('$row.$column'),
-        child: FortalAccordion<String>(
-          value: 'panel',
-          title: 'Section',
-          size: FortalAccordionSize.values[column],
-          variant: FortalAccordionVariant.values[row],
-          child: const FortalText('Panel body'),
-        ),
+    cell: (row, column) => _AccordionCatalogCell(
+      size: FortalAccordionSize.values[column],
+      variant: FortalAccordionVariant.values[row],
+    ),
+  );
+}
+
+/// An accordion reads its open state from the group above it, so each cell
+/// owns its controller: a shared one would expand every cell together.
+class _AccordionCatalogCell extends StatefulWidget {
+  const _AccordionCatalogCell({required this.size, required this.variant});
+
+  final FortalAccordionSize size;
+  final FortalAccordionVariant variant;
+
+  @override
+  State<_AccordionCatalogCell> createState() => _AccordionCatalogCellState();
+}
+
+class _AccordionCatalogCellState extends State<_AccordionCatalogCell> {
+  final _controller = RemixAccordionController<String>(min: 0, max: 1);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 260,
+    child: RemixAccordionGroup(
+      controller: _controller,
+      child: FortalAccordion<String>(
+        value: 'panel',
+        title: 'Section',
+        size: widget.size,
+        variant: widget.variant,
+        child: const FortalText('Panel body'),
       ),
     ),
   );

@@ -24,7 +24,9 @@ Widget buildTabsUseCase(BuildContext context) {
                   selectedTabId: _tabState.value,
                   onChanged: (id) => _tabState.value = id,
                   child: ColumnBox(
-                    style: FlexBoxStyler().spacing(12),
+                    style: FlexBoxStyler()
+                        .spacing(12)
+                        .crossAxisAlignment(.start),
                     children: [
                       FortalTabBar(
                         child: RowBox(
@@ -34,7 +36,7 @@ Widget buildTabsUseCase(BuildContext context) {
                           ],
                         ),
                       ),
-                      const RowBox(
+                      const Stack(
                         children: [
                           FortalTabView(
                             tabId: 'tab1',

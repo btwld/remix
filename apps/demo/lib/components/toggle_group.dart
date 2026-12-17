@@ -91,6 +91,7 @@ Widget buildToggleGroupCatalogUseCase(BuildContext context) {
         ),
       ],
       selectedValue: 'list',
+      onChanged: (_) {},
       size: FortalToggleGroupSize.values[column],
       variant: FortalToggleGroupVariant.values[row],
     ),

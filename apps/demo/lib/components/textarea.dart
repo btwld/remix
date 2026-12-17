@@ -59,6 +59,7 @@ Widget buildTextAreaCatalogUseCase(BuildContext context) {
     cell: (row, column) => SizedBox(
       width: 200,
       child: FortalTextArea(
+        semanticLabel: 'Text area',
         hintText: 'Text area',
         size: FortalTextAreaSize.values[column],
         variant: FortalTextFieldVariant.values[row],

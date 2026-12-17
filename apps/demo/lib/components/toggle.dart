@@ -50,7 +50,9 @@ Widget buildToggleCatalogUseCase(BuildContext context) {
     rows: labelsOf(FortalToggleVariant.values),
     cell: (row, column) => FortalToggle(
       selected: true,
+      onChanged: (_) {},
       icon: RemixIcons.bold,
+      semanticLabel: 'Bold',
       size: FortalToggleSize.values[column],
       variant: FortalToggleVariant.values[row],
     ),
