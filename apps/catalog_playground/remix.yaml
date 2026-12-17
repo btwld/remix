@@ -1,0 +1,12 @@
+schema: 3
+prefix: Vanilla
+preset: vanilla
+paths:
+  ui: lib/ui
+defaultRegistry: "@remix"
+registries:
+  "@remix":
+    repository: "btwld/remix"
+    path: "registry"
+    ref: "registry-stable"
+    revision: "ca0f558fa7c69f90b9f9489699892664c27d51f4"
