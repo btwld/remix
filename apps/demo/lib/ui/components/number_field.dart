@@ -108,7 +108,7 @@ NumberFieldStyler fortalNumberFieldStyle({
       .container(
         BoxStyler()
             .width(metrics.width)
-            .height(metrics.height)
+            .minHeight(metrics.height)
             .padding(.all(metrics.inset))
             .borderRadius(.circular(14))
             .border(.all(.color(border).width(1)))

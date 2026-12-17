@@ -1,5 +1,14 @@
 ## Unreleased
 
+- Keep `FortalAvatar` initials inside the circle at large text sizes. The
+  circle has a fixed size, so its glyphs now ignore the text scale, the
+  `FortalAvatarGroup` `+N` counter included. At 200% text, size1 no longer
+  clips its initials to one letter and sizes 1 to 3 no longer spill past the
+  edge. The label also stays on one line, so three initials never wrap
+  inside the clip.
+- Let `FortalNumberField` grow with large text. The shell's height is now a
+  minimum, so at 200% text the value stays inside the border instead of
+  crossing it. At 100% text every size keeps its height.
 - Add `FortalActionButton`: a solid 40px button with 18px sides that runs an
   async action and shows it in place. The label crossfades to a pending
   label beside a spinner, then to a success label beside a check that draws
