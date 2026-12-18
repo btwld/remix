@@ -19,6 +19,7 @@ dependencies:
   flutter:
     sdk: flutter
   go_router: ^18.2.1
+  mix: ^2.5.0
   naked_ui: ^2.0.0-rc.4
 
 dev_dependencies:

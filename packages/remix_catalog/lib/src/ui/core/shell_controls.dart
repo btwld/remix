@@ -312,20 +312,31 @@ class ShellInlineField extends StatelessWidget {
   }
 }
 
-/// A section of the properties panel with a top rule and an all-caps label.
+/// A section of the properties panel with an all-caps label, and a top
+/// rule when [divided].
 class ShellSection extends StatelessWidget {
-  const ShellSection({super.key, required this.label, required this.children});
+  const ShellSection({
+    super.key,
+    required this.label,
+    required this.children,
+    this.divided = true,
+  });
 
   final String label;
   final List<Widget> children;
 
+  /// Draws a rule above the section; off for the first one in a panel.
+  final bool divided;
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const .only(top: 16, bottom: 20),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: ShellColors.border)),
-      ),
+      padding: .only(top: divided ? 16 : 0, bottom: 20),
+      decoration: divided
+          ? const BoxDecoration(
+              border: Border(top: BorderSide(color: ShellColors.border)),
+            )
+          : null,
       child: Column(
         crossAxisAlignment: .stretch,
         children: [
@@ -420,4 +431,220 @@ class ShellDial extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A tab of [ShellTabBar]: an icon and a label.
+class ShellTab<T> {
+  const ShellTab({
+    required this.value,
+    required this.label,
+    required this.icon,
+  });
+
+  final T value;
+  final String label;
+  final ShellIcon icon;
+}
+
+/// A row of equal-width tabs in a rounded track, such as Preview,
+/// Inspector and Motion.
+class ShellTabBar<T> extends StatelessWidget {
+  const ShellTabBar({
+    super.key,
+    required this.tabs,
+    required this.selected,
+    required this.onSelected,
+    this.semanticLabel,
+  });
+
+  final List<ShellTab<T>> tabs;
+  final T selected;
+  final ValueChanged<T> onSelected;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const .all(4),
+      decoration: BoxDecoration(
+        color: ShellColors.surface,
+        border: .all(color: ShellColors.border),
+        borderRadius: .circular(25),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A0F172A),
+            offset: Offset(0, 4),
+            blurRadius: 10,
+            spreadRadius: -2,
+          ),
+        ],
+      ),
+      child: NakedToggleGroup<T>(
+        selectedValue: selected,
+        semanticLabel: semanticLabel,
+        onChanged: (value) {
+          if (value is T) onSelected(value);
+        },
+        child: Row(
+          spacing: 4,
+          children: [
+            for (final tab in tabs)
+              Expanded(
+                child: NakedToggleOption<T>(
+                  value: tab.value,
+                  builder: (context, state, _) => _TabButton(
+                    tab: tab,
+                    selected: tab.value == selected,
+                    hovered: state.isHovered,
+                    focused: state.isFocused,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TabButton<T> extends StatelessWidget {
+  const _TabButton({
+    required this.tab,
+    required this.selected,
+    required this.hovered,
+    required this.focused,
+  });
+
+  final ShellTab<T> tab;
+  final bool selected;
+  final bool hovered;
+  final bool focused;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? ShellColors.text : ShellColors.secondary;
+
+    return Container(
+      height: 32,
+      padding: const .symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: selected
+            ? ShellColors.pillSelected
+            : hovered
+            ? ShellColors.hover
+            : null,
+        border: focusRing(focused),
+        borderRadius: .circular(16),
+        boxShadow: selected
+            ? const [
+                BoxShadow(
+                  color: Color(0x080F172A),
+                  offset: Offset(0, 1),
+                  blurRadius: 2,
+                ),
+              ]
+            : null,
+      ),
+      child: Row(
+        mainAxisAlignment: .center,
+        spacing: 8,
+        children: [
+          CustomPaint(
+            size: const Size.square(16),
+            painter: _IconPainter(tab.icon, color),
+          ),
+          Flexible(
+            child: Text(
+              tab.label,
+              style: ShellText.tab.copyWith(color: color),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The shell's line icons, drawn in a 16px box with a 1.5px stroke.
+enum ShellIcon {
+  /// Two slider tracks with knobs.
+  sliders,
+
+  /// A pair of curly braces.
+  braces,
+
+  /// An ease-in-out curve.
+  easing,
+}
+
+class _IconPainter extends CustomPainter {
+  const _IconPainter(this.icon, this.color);
+
+  final ShellIcon icon;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // The paths are on the 12px grid of the design, inset 2px in the 16px
+    // box.
+    canvas
+      ..save()
+      ..scale(size.width / 16)
+      ..translate(2, 2);
+    final path = switch (icon) {
+      .sliders =>
+        Path()
+          ..moveTo(0, 2)
+          ..lineTo(12, 2)
+          ..moveTo(8, 0)
+          ..lineTo(8, 4)
+          ..moveTo(0, 10)
+          ..lineTo(12, 10)
+          ..moveTo(4, 8)
+          ..lineTo(4, 12),
+      .braces =>
+        Path()
+          ..addPath(_brace(), Offset.zero)
+          ..addPath(
+            _brace(),
+            Offset.zero,
+            matrix4:
+                (Matrix4.identity()
+                      ..translateByDouble(12, 0, 0, 1)
+                      ..scaleByDouble(-1, 1, 1, 1))
+                    .storage,
+          ),
+      .easing =>
+        Path()
+          ..moveTo(0, 12)
+          ..cubicTo(6, 12, 6, 0, 12, 0),
+    };
+    canvas
+      ..drawPath(
+        path,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      )
+      ..restore();
+  }
+
+  /// The left brace; the right one is its mirror image.
+  static Path _brace() => Path()
+    ..moveTo(3, 0)
+    ..cubicTo(1.5, 0, 1.5, 1, 1.5, 2)
+    ..lineTo(1.5, 4)
+    ..cubicTo(1.5, 5, 0.5, 6, 0, 6)
+    ..cubicTo(0.5, 6, 1.5, 7, 1.5, 8)
+    ..lineTo(1.5, 10)
+    ..cubicTo(1.5, 11, 1.5, 12, 3, 12);
+
+  @override
+  bool shouldRepaint(_IconPainter oldDelegate) =>
+      oldDelegate.icon != icon || oldDelegate.color != color;
 }

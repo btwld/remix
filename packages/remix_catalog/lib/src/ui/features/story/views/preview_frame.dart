@@ -27,7 +27,8 @@ class CatalogThemeScope extends InheritedWidget {
 }
 
 /// Puts a story inside the preview wrappers, outermost first: media query
-/// (text scale, brightness), direction, the design system's theme, and
+/// (viewport width, text scale, brightness), direction, the design system's
+/// theme, and
 /// a navigator so popovers, toasts and dialogs open inside the canvas.
 class PreviewFrame extends StatelessWidget {
   const PreviewFrame({super.key, required this.settings, required this.child});
@@ -40,7 +41,13 @@ class PreviewFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final story = Center(child: child);
+    final story = Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: settings.viewportWidth),
+        child: child,
+      ),
+    );
+    final media = MediaQuery.of(context);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -50,7 +57,8 @@ class PreviewFrame extends StatelessWidget {
       child: ClipRRect(
         borderRadius: .circular(8),
         child: MediaQuery(
-          data: MediaQuery.of(context).copyWith(
+          data: media.copyWith(
+            size: Size(settings.viewportWidth, media.size.height),
             textScaler: TextScaler.linear(settings.textScale),
             platformBrightness: settings.brightness,
           ),

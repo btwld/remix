@@ -35,6 +35,12 @@ abstract final class ShellText {
     color: ShellColors.text,
     fontSize: 12,
     height: 16 / 12,
+    fontWeight: .w700,
+  );
+  static const tab = TextStyle(
+    color: ShellColors.text,
+    fontSize: 12,
+    height: 16 / 12,
     fontWeight: .w600,
   );
   static const sectionHeader = TextStyle(
@@ -46,8 +52,19 @@ abstract final class ShellText {
     color: ShellColors.muted,
     fontSize: 11,
     height: 16 / 11,
-    letterSpacing: 0.4,
+    letterSpacing: 0.11,
+    fontWeight: .w700,
   );
+
+  /// Section labels of the inspector, such as `LAYOUT`.
+  static const specSection = TextStyle(
+    color: ShellColors.muted,
+    fontSize: 11,
+    height: 16 / 11,
+  );
+
+  /// Property names and values of the inspector.
+  static const spec = TextStyle(fontSize: 12, height: 18 / 12);
   static const title = TextStyle(
     color: ShellColors.text,
     fontSize: 18,
