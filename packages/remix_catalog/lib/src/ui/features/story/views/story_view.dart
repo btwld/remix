@@ -1,15 +1,18 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../../domain/models/catalog_story.dart';
+import '../../../core/shell_controls.dart';
 import '../../../core/shell_style.dart';
 import '../../../../domain/models/preview_settings.dart';
+import 'inspector_panel.dart';
 import 'knobs_panel.dart';
 import 'preview_frame.dart';
 import 'preview_panel.dart';
 import 'story_canvas.dart';
 
-/// One story's page: the preview card and the properties panel.
-class StoryView extends StatelessWidget {
+/// One story's page: the preview card, and beside it the trailing panel
+/// with its Preview, Inspector and Motion tabs.
+class StoryView extends StatefulWidget {
   const StoryView({
     super.key,
     required this.story,
@@ -28,14 +31,43 @@ class StoryView extends StatelessWidget {
   /// Called when a knob changes; the catalog navigates to the new values.
   final KnobChanged onKnobChanged;
 
-  /// Preview settings from the URL.
+  /// Preview settings from the URL, the open tab among them.
   final PreviewSettings preview;
 
   /// Called with new preview settings; the catalog navigates to them.
   final ValueChanged<PreviewSettings> onPreviewChanged;
 
   @override
+  State<StoryView> createState() => _StoryViewState();
+}
+
+class _StoryViewState extends State<StoryView> {
+  /// Lets the inspector find the canvas, and keeps the canvas's state
+  /// across knob changes.
+  final _canvasKey = GlobalKey(debugLabel: 'StoryCanvas');
+
+  static const _tabs = [
+    ShellTab(
+      value: CatalogPanel.preview,
+      label: 'Preview',
+      icon: ShellIcon.sliders,
+    ),
+    ShellTab(
+      value: CatalogPanel.inspector,
+      label: 'Inspector',
+      icon: ShellIcon.braces,
+    ),
+    ShellTab(
+      value: CatalogPanel.motion,
+      label: 'Motion',
+      icon: ShellIcon.easing,
+    ),
+  ];
+
+  @override
   Widget build(BuildContext context) {
+    final preview = widget.preview;
+
     return Padding(
       padding: const .fromSTEB(0, 16, 16, 16),
       child: Row(
@@ -45,26 +77,55 @@ class StoryView extends StatelessWidget {
             child: _PreviewCard(
               child: PreviewFrame(
                 settings: preview,
-                child: StoryCanvas(story: story, values: knobs),
+                child: StoryCanvas(
+                  key: _canvasKey,
+                  story: widget.story,
+                  values: widget.knobs,
+                ),
               ),
             ),
           ),
           const SizedBox(width: 16),
-          Container(
+          SizedBox(
             width: 320,
-            padding: const .all(16),
-            decoration: BoxDecoration(
-              color: ShellColors.surface,
-              borderRadius: .circular(16),
-            ),
-            child: KnobsPanel(
-              story: story,
-              values: knobs,
-              onChanged: onKnobChanged,
-              trailing: PreviewSection(
-                settings: preview,
-                onChanged: onPreviewChanged,
-              ),
+            child: Column(
+              crossAxisAlignment: .stretch,
+              spacing: 10,
+              children: [
+                ShellTabBar<CatalogPanel>(
+                  tabs: _tabs,
+                  selected: preview.panel,
+                  semanticLabel: 'Panel',
+                  onSelected: (panel) =>
+                      widget.onPreviewChanged(preview.copyWith(panel: panel)),
+                ),
+                Expanded(
+                  child: Container(
+                    padding: const .all(16),
+                    decoration: BoxDecoration(
+                      color: ShellColors.surface,
+                      borderRadius: .circular(16),
+                    ),
+                    child: switch (preview.panel) {
+                      .preview => KnobsPanel(
+                        story: widget.story,
+                        values: widget.knobs,
+                        onChanged: widget.onKnobChanged,
+                        trailing: PreviewSection(
+                          settings: preview,
+                          onChanged: widget.onPreviewChanged,
+                        ),
+                      ),
+                      .inspector => InspectorPanel(canvasKey: _canvasKey),
+                      .motion => InspectorPanel(
+                        key: const ValueKey('motion'),
+                        canvasKey: _canvasKey,
+                        motion: true,
+                      ),
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
         ],

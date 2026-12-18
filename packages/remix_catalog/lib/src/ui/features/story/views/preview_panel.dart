@@ -3,8 +3,8 @@ import 'package:flutter/widgets.dart';
 import '../../../../domain/models/preview_settings.dart';
 import '../../../core/shell_controls.dart';
 
-/// The Preview section of the properties panel: text scale, theme and
-/// direction.
+/// The Preview section of the properties panel: text scale, viewport
+/// width, theme and direction.
 class PreviewSection extends StatelessWidget {
   const PreviewSection({
     super.key,
@@ -35,6 +35,19 @@ class PreviewSection extends StatelessWidget {
             onChanged: (v) => onChanged(
               settings.copyWith(textScale: double.parse(v.toStringAsFixed(1))),
             ),
+          ),
+        ),
+        ShellField(
+          title: 'Viewport width',
+          child: ShellDial(
+            value: settings.viewportWidth,
+            min: PreviewSettings.minViewportWidth,
+            max: PreviewSettings.maxViewportWidth,
+            step: 10,
+            semanticLabel: 'Viewport width',
+            format: (v) => '${v.round()}px',
+            onChanged: (v) =>
+                onChanged(settings.copyWith(viewportWidth: v.roundToDouble())),
           ),
         ),
         ShellField(

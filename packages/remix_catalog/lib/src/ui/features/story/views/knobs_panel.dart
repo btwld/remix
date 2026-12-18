@@ -9,8 +9,8 @@ import '../../../core/shell_style.dart';
 /// value.
 typedef KnobChanged = void Function(String name, String? value);
 
-/// The properties panel of one story: a header, then a Parameters section
-/// with one control per declared knob.
+/// The Preview tab of one story: a Parameters section with one control per
+/// declared knob, then [trailing].
 ///
 /// It learns the knobs by calling the story's build function itself and
 /// throwing the widget away. That only creates widget configuration, so it
@@ -49,13 +49,9 @@ class KnobsPanel extends StatelessWidget {
     return ListView(
       padding: .zero,
       children: [
-        const SizedBox(
-          height: 24,
-          child: Text('Properties', style: ShellText.title),
-        ),
-        const SizedBox(height: 12),
         ShellSection(
           label: 'Parameters',
+          divided: false,
           children: [
             if (failure != null)
               Text(

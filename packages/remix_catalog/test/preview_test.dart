@@ -70,20 +70,29 @@ void main() {
   test('settings round-trip through the URL', () {
     const settings = PreviewSettings(
       textScale: 1.3,
+      viewportWidth: 390,
       brightness: Brightness.light,
       direction: TextDirection.rtl,
+      panel: CatalogPanel.inspector,
     );
 
     expect(settings.toQuery(), {
       'scale': '1.3',
+      'viewport': '390',
       'theme': 'light',
       'dir': 'rtl',
+      'panel': 'inspector',
     });
     expect(PreviewSettings.fromQuery(settings.toQuery()), settings);
     expect(const PreviewSettings().toQuery(), isEmpty);
     expect(
-      PreviewSettings.fromQuery({'scale': '9', 'theme': 'sepia'}),
-      const PreviewSettings(textScale: 2),
+      PreviewSettings.fromQuery({
+        'scale': '9',
+        'viewport': '10',
+        'theme': 'sepia',
+        'panel': 'nope',
+      }),
+      const PreviewSettings(textScale: 2, viewportWidth: 320),
     );
   });
 
