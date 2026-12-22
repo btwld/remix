@@ -797,9 +797,15 @@ Map<String, Object>? _contrastProblem(
   final background = _background(shot, _globalRect(paragraph), ratio, color);
   if (background == null) return null;
   final ink = Color.alphaBlend(color.withValues(alpha: alpha), background);
-  // A glyph painted in its own background color is hidden on purpose, such
-  // as a check mark held in place while unchecked.
-  if (ink.toARGB32() == background.toARGB32()) return null;
+  // Icon fonts draw glyphs from the private use area. WCAG 1.4.11 asks 3:1
+  // of meaningful graphics, as 1.4.3 does of large text.
+  final icon = text.runes.every(
+    (rune) => (rune >= 0xE000 && rune <= 0xF8FF) || rune >= 0xF0000,
+  );
+  // An icon painted in its own background color is hidden on purpose, such
+  // as a check mark held in place while unchecked. Words are meant to be
+  // read, so the same match on text is a 1:1 failure.
+  if (icon && ink.toARGB32() == background.toARGB32()) return null;
   final lighter = math.max(
     ink.computeLuminance(),
     background.computeLuminance(),
@@ -811,11 +817,6 @@ Map<String, Object>? _contrastProblem(
   final contrast = (lighter + 0.05) / (darker + 0.05);
   final size = paragraph.textScaler.scale(style.fontSize ?? 14);
   final bold = (style.fontWeight ?? FontWeight.normal).value >= 700;
-  // Icon fonts draw glyphs from the private use area. WCAG 1.4.11 asks 3:1
-  // of meaningful graphics, as 1.4.3 does of large text.
-  final icon = text.runes.every(
-    (rune) => (rune >= 0xE000 && rune <= 0xF8FF) || rune >= 0xF0000,
-  );
   final required = icon || size >= 24 || (bold && size >= 18.66) ? 3.0 : 4.5;
   if (contrast >= required) return null;
   String hex(Color c) =>
@@ -836,6 +837,8 @@ Map<String, Object>? _contrastProblem(
 
 /// The most common pixel in [area] that is not the text's own color. Glyphs
 /// cover a minority of a paragraph's box, so this is the surface behind it.
+/// An area of nothing but the text's color is that surface too: the glyphs
+/// cannot be told from it.
 Color? _background(_Pixels shot, Rect area, double ratio, Color text) {
   final left = (area.left * ratio).floor().clamp(0, shot.width);
   final right = (area.right * ratio).ceil().clamp(0, shot.width);
@@ -858,7 +861,7 @@ Color? _background(_Pixels shot, Rect area, double ratio, Color text) {
     if (entry.key != textArgb) return Color(entry.key);
   }
 
-  return null;
+  return ranked.isEmpty ? null : Color(textArgb);
 }
 
 final class _Node {
