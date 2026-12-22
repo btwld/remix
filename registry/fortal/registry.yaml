@@ -49,6 +49,8 @@ items:
         target: "@ui/motion/swap.dart"
       - source: templates/motion/timing.dart.tmpl
         target: "@ui/motion/timing.dart"
+      - source: templates/motion/trail_fit.dart.tmpl
+        target: "@ui/motion/trail_fit.dart"
       - source: templates/motion/underline.dart.tmpl
         target: "@ui/motion/underline.dart"
       - source: templates/motion/visual.dart.tmpl
@@ -195,6 +197,7 @@ items:
   breadcrumbs:
     registryDependencies:
       - theme
+      - motion
       - link
       - text
       - typography

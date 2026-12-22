@@ -214,7 +214,8 @@ class _FortalSwapState extends State<FortalSwap> {
 /// one line. Under reduced motion the text crossfades.
 ///
 /// The text wraps to as many lines as it needs unless [maxLines] caps them;
-/// [overflow] then says how the text past the cap shows.
+/// [overflow] then says how the text past the cap shows. Under a cap with
+/// [staggerWords], each word keeps to one line and overflows the same way.
 class FortalTextSwap extends StatefulWidget {
   const FortalTextSwap(
     this.text, {
@@ -327,7 +328,14 @@ class _StaggeredWords extends StatelessWidget {
                     ? const FortalVisualTiming.all(FortalTiming.enter)
                     : enter.timing.delayed(FortalMotion.staggerWord * index),
                 initial: enter?.visual,
-                child: Text(words[index], style: style),
+                // The outer paragraph lays each word out as one box, which
+                // wraps on its own unless it is capped too.
+                child: Text(
+                  words[index],
+                  style: style,
+                  maxLines: maxLines == null ? null : 1,
+                  overflow: overflow,
+                ),
               ),
             ),
           ],
