@@ -242,14 +242,21 @@ class _FocusRingedContextMenuState<T>
           listenable: node,
           child: widget.child,
           builder: (context, child) => Box(
-            style: BoxStyler().wrap(
-              fortalFocusRingModifier(
-                radius: widget.targetRadius ?? FortalTokens.radius6(),
-                // A focused control inside the target shows its own ring,
-                // so only primary focus counts.
-                visible: node.hasPrimaryFocus && FocusVisibility.of(context),
-              ),
-            ),
+            // A built spec, because `style:` would merge in whatever
+            // `StyleProvider<BoxSpec>` an ancestor set: its padding would
+            // grow the target and its hover rule would track the pointer
+            // for every card inside.
+            styleSpec: BoxStyler()
+                .wrap(
+                  fortalFocusRingModifier(
+                    radius: widget.targetRadius ?? FortalTokens.radius6(),
+                    // A focused control inside the target shows its own
+                    // ring, so only primary focus counts.
+                    visible:
+                        node.hasPrimaryFocus && FocusVisibility.of(context),
+                  ),
+                )
+                .build(context),
             child: child,
           ),
         ),

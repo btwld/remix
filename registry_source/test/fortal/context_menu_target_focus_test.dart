@@ -306,4 +306,118 @@ void main() {
     expect(await _edges(tester, boundary, _inRing), bareRing);
     expect(await _edges(tester, boundary, _inGap), bareGap);
   });
+
+  group('a BoxSpec style inherited from an ancestor', () {
+    const child = SizedBox(key: _target, width: 120, height: 80);
+
+    Future<void> pumpTarget(
+      WidgetTester tester, {
+      BoxStyler? inherited,
+      FocusNode? focusNode,
+    }) {
+      final menu = FortalContextMenu<String>(
+        focusNode: focusNode,
+        items: _items,
+        child: child,
+      );
+      return _pump(
+        tester,
+        GlobalKey(),
+        inherited == null
+            ? menu
+            : StyleProvider<BoxSpec>(style: inherited, child: menu),
+      );
+    }
+
+    testWidgets('leaves the right click area the size of the target', (
+      tester,
+    ) async {
+      await pumpTarget(tester, inherited: BoxStyler().padding(.all(8)));
+      final target = tester.getRect(find.byKey(_target));
+      expect(target.size, const Size(120, 80));
+
+      Future<void> rightClick(Offset at) async {
+        final mouse = await tester.startGesture(
+          at,
+          kind: PointerDeviceKind.mouse,
+          buttons: kSecondaryButton,
+        );
+        await mouse.up();
+        await mouse.removePointer();
+        await tester.pumpAndSettle();
+      }
+
+      await rightClick(target.centerLeft - const Offset(4, 0));
+      expect(find.text('Copy'), findsNothing);
+
+      await rightClick(target.centerLeft + const Offset(4, 0));
+      expect(find.text('Copy'), findsOneWidget);
+    });
+
+    testWidgets('leaves the Shift+F10 menu where it opens without one', (
+      tester,
+    ) async {
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+
+      Future<Offset> openFromKeyboard(BoxStyler? inherited) async {
+        await pumpTarget(tester, inherited: inherited, focusNode: focus);
+        focus.requestFocus();
+        await tester.pumpAndSettle();
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+        await tester.sendKeyEvent(LogicalKeyboardKey.f10);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+        await tester.pumpAndSettle();
+        final fromTarget =
+            tester.getTopLeft(find.text('Copy')) -
+            tester.getRect(find.byKey(_target)).bottomLeft;
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.text('Copy'), findsNothing);
+        return fromTarget;
+      }
+
+      final plain = await openFromKeyboard(null);
+      expect(await openFromKeyboard(BoxStyler().padding(.all(8))), plain);
+    });
+
+    testWidgets('with a hover rule leaves cards hovering one at a time', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        GlobalKey(),
+        StyleProvider<BoxSpec>(
+          style: BoxStyler().onHovered(
+            BoxStyler().color(const Color(0xFFEEEEEE)),
+          ),
+          child: FortalContextMenu<String>(
+            items: _items,
+            child: const Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 16,
+              children: [
+                FortalCard(child: Text('First')),
+                FortalCard(child: Text('Second')),
+              ],
+            ),
+          ),
+        ),
+      );
+      final first = tester.getTopLeft(find.text('First'));
+      final second = tester.getTopLeft(find.text('Second'));
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(tester.getCenter(find.text('First')));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getTopLeft(find.text('First')).dy,
+        closeTo(first.dy - 2, .1),
+      );
+      expect(tester.getTopLeft(find.text('Second')), second);
+    });
+  });
 }
