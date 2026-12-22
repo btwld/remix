@@ -20,7 +20,8 @@
   highlight at its frame and scrolls: keyboard focus and assistive
   technology bring a clipped segment into view, and every segment keeps its
   semantics node.
-  `FortalTextSwap` takes `maxLines` and `overflow` for the one-line label.
+  `FortalTextSwap` takes `maxLines` and `overflow` for the one-line label,
+  and holds the cap with `staggerWords` too.
 - Add `FortalActionButton`: a solid 40px button with 18px sides that runs an
   async action and shows it in place. The label crossfades to a pending
   label beside a spinner, then to a success label beside a check that draws

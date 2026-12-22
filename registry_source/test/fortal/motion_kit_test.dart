@@ -208,6 +208,38 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('a line cap holds whether or not the words stagger, and an '
+        'uncapped swap wraps', (tester) async {
+      Widget boxed({required bool stagger, int? maxLines}) => _host(
+        SizedBox(
+          width: 50,
+          child: FortalTextSwap(
+            'abcdefghij',
+            style: const TextStyle(height: 1),
+            staggerWords: stagger,
+            maxLines: maxLines,
+            overflow: maxLines == null ? null : TextOverflow.ellipsis,
+          ),
+        ),
+      );
+
+      for (final stagger in [false, true]) {
+        await tester.pumpWidget(boxed(stagger: stagger, maxLines: 1));
+        expect(
+          tester.getSize(find.byType(FortalTextSwap)).height,
+          10,
+          reason: 'one line with staggerWords: $stagger',
+        );
+
+        await tester.pumpWidget(boxed(stagger: stagger));
+        expect(
+          tester.getSize(find.byType(FortalTextSwap)).height,
+          20,
+          reason: 'uncapped text wraps with staggerWords: $stagger',
+        );
+      }
+    });
+
     testWidgets('the new text rises out of a blur over 200 ms', (tester) async {
       await tester.pumpWidget(swap('Draft'));
       expect(_visual(tester).opacity, 1, reason: 'no motion on first build');
