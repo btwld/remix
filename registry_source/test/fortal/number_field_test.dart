@@ -293,31 +293,38 @@ void main() {
     });
   });
 
-  for (final (scale, size, height) in const [
-    (1.0, FortalNumberFieldSize.size1, 32.0),
-    (1.0, FortalNumberFieldSize.size2, 40.0),
-    (1.0, FortalNumberFieldSize.size3, 44.0),
-    (2.0, FortalNumberFieldSize.size1, null),
-    (2.0, FortalNumberFieldSize.size2, null),
-    (2.0, FortalNumberFieldSize.size3, null),
+  for (final (size, height) in const [
+    (FortalNumberFieldSize.size1, 32.0),
+    (FortalNumberFieldSize.size2, 40.0),
+    (FortalNumberFieldSize.size3, 44.0),
   ]) {
-    testWidgets('${size.name} at ${(scale * 100).toInt()}% text keeps the '
-        'value inside the shell', (tester) async {
-      tester.platformDispatcher.textScaleFactorTestValue = scale;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await tester.pumpRemixApp(_Host(initial: 10, size: size), accent: .orla);
-      await tester.pumpAndSettle();
+    for (final scale in const [1.0, 2.0]) {
+      testWidgets('${size.name} at ${(scale * 100).toInt()}% text keeps the '
+          'value inside the shell', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpRemixApp(
+          _Host(initial: 10, size: size),
+          accent: .orla,
+        );
+        await tester.pumpAndSettle();
 
-      expect(tester.takeException(), isNull);
-      if (height != null) expect(tester.getSize(_shell).height, height);
-      // Inside the 1px border.
-      final paddingBox = tester.getRect(_shell).deflate(1);
-      final value = _valueRect(tester);
-      expect(
-        paddingBox.intersect(value),
-        value,
-        reason: 'value $value must sit inside $paddingBox',
-      );
-    });
+        expect(tester.takeException(), isNull);
+        final editable = tester.state<EditableTextState>(_editor);
+        expect(editable.renderEditable.textScaler.scale(10), 10 * scale);
+        expect(
+          tester.getSize(_shell).height,
+          scale == 1 ? height : greaterThan(height),
+        );
+        // Inside the 1px border.
+        final paddingBox = tester.getRect(_shell).deflate(1);
+        final value = _valueRect(tester);
+        expect(
+          paddingBox.intersect(value),
+          value,
+          reason: 'value $value must sit inside $paddingBox',
+        );
+      });
+    }
   }
 }
