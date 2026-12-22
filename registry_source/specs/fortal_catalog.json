@@ -604,7 +604,8 @@
       "defaults": {
         "highContrast": false,
         "enabled": true,
-        "useRootOverlay": false
+        "useRootOverlay": false,
+        "targetRadius": "radius6"
       },
       "supportedStyleProps": [
         "highContrast"
