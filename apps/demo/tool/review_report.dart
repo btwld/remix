@@ -90,7 +90,8 @@ final class Finding {
   final String family;
   final String check;
 
-  final Severity severity;
+  /// The worst severity among the problems grouped here.
+  Severity severity;
   final String summary;
   final routes = <String>{};
   final configs = <String>{};
@@ -227,6 +228,9 @@ int runReport(List<String> args, StringSink stdout, StringSink stderr) {
         summary: summary,
       ),
     );
+    if (problem.severity.index < finding.severity.index) {
+      finding.severity = problem.severity;
+    }
     finding.routes.add(o.route);
     if (problem.example case final example?) finding.examples.add(example);
     finding.configs.add(o.config);
