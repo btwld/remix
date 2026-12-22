@@ -1,7 +1,8 @@
 /// Renders every Widgetbook route in light and dark, at 1x and 2x text, left
 /// to right and right to left, and writes one JSON line per observation.
 ///
-/// Run from `apps/demo`:
+/// `apps/demo/tool/review.sh <out dir>` runs it with the planted stories and
+/// writes the report. To run the two steps by hand, from `apps/demo`:
 ///
 /// ```sh
 /// flutter test test/review/review_matrix_test.dart \
@@ -35,7 +36,7 @@ const _out = String.fromEnvironment('FORTAL_REVIEW_OUT');
 const _only = String.fromEnvironment('FORTAL_REVIEW_ONLY');
 
 /// Adds stories with one known defect each, so a run can prove every check
-/// fires. `dart run tool/review_report.dart --planted` verifies them.
+/// fires. `tool/review.sh <out dir>` sets this and has the report verify them.
 const _planted = bool.fromEnvironment('FORTAL_REVIEW_PLANTED');
 
 final _directories = [...directories, if (_planted) plantedStories];
