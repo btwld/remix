@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -155,42 +157,71 @@ Future<void> _pump(
   ),
 );
 
-/// The global rect of the pixels at least half covered by [_ringInk], or
-/// null when none are.
-Future<Rect?> _ringBounds(WidgetTester tester) async {
+/// The pixels of [_boundary] at least half covered by [_ringInk].
+class _Ink {
+  const _Ink(this._bytes, this._width, this._origin);
+
+  final ByteData _bytes;
+  final int _width;
+  final Offset _origin;
+
+  bool _inked(int pixel) {
+    final (r, g, b) = (
+      _bytes.getUint8(pixel * 4),
+      _bytes.getUint8(pixel * 4 + 1),
+      _bytes.getUint8(pixel * 4 + 2),
+    );
+    return r >= 200 && b >= 200 && g <= 127;
+  }
+
+  /// Whether the pixel under the global [point] is ring.
+  bool at(Offset point) {
+    final local = point - _origin;
+    return _inked(local.dy.floor() * _width + local.dx.floor());
+  }
+
+  /// The global rect of the ring pixels, or null when there are none.
+  Rect? get bounds {
+    int? left, top, right, bottom;
+    for (var pixel = 0; pixel < _bytes.lengthInBytes ~/ 4; pixel++) {
+      if (!_inked(pixel)) continue;
+      final x = pixel % _width;
+      final y = pixel ~/ _width;
+      left = left == null || x < left ? x : left;
+      right = right == null || x > right ? x : right;
+      top ??= y;
+      bottom = y;
+    }
+    if (left == null) return null;
+
+    return Rect.fromLTRB(
+      left.toDouble(),
+      top!.toDouble(),
+      right! + 1.0,
+      bottom! + 1.0,
+    ).shift(_origin);
+  }
+}
+
+Future<_Ink> _ink(WidgetTester tester) async {
   final boundary = tester.renderObject<RenderRepaintBoundary>(
     find.byKey(_boundary),
   );
   final (bytes, width) = (await tester.runAsync(() async {
     final image = await boundary.toImage();
-    final data = await image.toByteData();
-    return (data!, image.width);
+    try {
+      final data = await image.toByteData();
+      return (data!, image.width);
+    } finally {
+      image.dispose();
+    }
   }))!;
 
-  int? left, top, right, bottom;
-  for (var i = 0; i < bytes.lengthInBytes; i += 4) {
-    final (r, g, b) = (
-      bytes.getUint8(i),
-      bytes.getUint8(i + 1),
-      bytes.getUint8(i + 2),
-    );
-    if (r < 200 || b < 200 || g > 127) continue;
-    final x = (i ~/ 4) % width;
-    final y = (i ~/ 4) ~/ width;
-    left = left == null || x < left ? x : left;
-    right = right == null || x > right ? x : right;
-    top ??= y;
-    bottom = y;
-  }
-  if (left == null) return null;
-
-  return Rect.fromLTRB(
-    left.toDouble(),
-    top!.toDouble(),
-    right! + 1.0,
-    bottom! + 1.0,
-  ).shift(tester.getTopLeft(find.byKey(_boundary)));
+  return _Ink(bytes, width, tester.getTopLeft(find.byKey(_boundary)));
 }
+
+Future<Rect?> _ringBounds(WidgetTester tester) async =>
+    (await _ink(tester)).bounds;
 
 /// The ring sits `offset + width` outside the control's square or circle and
 /// never reaches the label.
