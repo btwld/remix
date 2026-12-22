@@ -218,10 +218,7 @@ Future<void> reviewRoute(
     await tester.pump(const Duration(milliseconds: 100));
 
     final mismatch = _configMismatch(tester, route, config);
-    if (mismatch != null) {
-      record('harness', 'fail', mismatch);
-      return;
-    }
+    if (mismatch != null) throw _HarnessFailure(mismatch);
     record('render', errors.isEmpty ? 'pass' : 'fail', _describe(errors));
     var reported = errors.length;
 
@@ -234,7 +231,13 @@ Future<void> reviewRoute(
     Future<List<_Node>> inspect(String state) async {
       final suffix = state == 'rest' ? '' : '-$state';
       final shot = 'shots/$slug/${config.id}$suffix.png';
-      final pixels = (await _writePng(tester, boundary, '$out/$shot', ratio))!;
+      final pixels = await _writePng(tester, boundary, '$out/$shot', ratio);
+      // runAsync reports what its callback throws and returns null. Left in
+      // `errors`, the cause would be blamed on the story's next interaction.
+      if (pixels == null) {
+        final cause = _describe(errors.skip(reported)).join('; ');
+        throw _HarnessFailure('screenshot $shot was not written: $cause');
+      }
       record('screenshot', 'info', null, state: state, path: shot);
 
       final text = _textProblems(boundary);
@@ -335,6 +338,8 @@ Future<void> reviewRoute(
       );
     }
     await tester.pumpWidget(const SizedBox.shrink());
+  } on _HarnessFailure catch (failure) {
+    record('harness', 'fail', failure.message);
   } finally {
     debugDisableShadows = true;
     semantics.dispose();
@@ -393,6 +398,14 @@ Future<String?> _open(
   }
 
   return null;
+}
+
+/// The run cannot be trusted for this route. The report refuses to grade a
+/// run that recorded one.
+final class _HarnessFailure implements Exception {
+  _HarnessFailure(this.message);
+
+  final String message;
 }
 
 String? _configMismatch(
