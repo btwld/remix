@@ -37,7 +37,7 @@ const _only = String.fromEnvironment('FORTAL_REVIEW_ONLY');
 /// fires. `dart run tool/review_report.dart --planted` verifies them.
 const _planted = bool.fromEnvironment('FORTAL_REVIEW_PLANTED');
 
-final _directories = [...directories, if (_planted) _plantedStories];
+final _directories = [...directories, if (_planted) plantedStories];
 
 /// Long enough for Fortal's focus, hover and press transitions to settle.
 const _settle = Duration(milliseconds: 400);
@@ -112,18 +112,28 @@ void main() {
     for (final config in _configs) {
       testWidgets(
         'review $route ${config.id}',
-        (tester) => _review(tester, route, config, log),
+        (tester) => reviewRoute(
+          tester,
+          route,
+          config,
+          log: log,
+          directories: _directories,
+        ),
       );
     }
   }
 }
 
-Future<void> _review(
+/// Reviews [route] from [directories] in one [config] and appends what it
+/// sees to [log]. Screenshots and semantics dumps land beside [log].
+Future<void> reviewRoute(
   WidgetTester tester,
   String route,
-  ReviewConfig config,
-  File log,
-) async {
+  ReviewConfig config, {
+  required File log,
+  required List<WidgetbookNode> directories,
+}) async {
+  final out = log.parent.path;
   final catalog = route.contains('catalog');
   final ratio = catalog ? 0.5 : 1.0;
   tester.view.devicePixelRatio = 1;
@@ -179,7 +189,7 @@ Future<void> _review(
             ),
           ),
         ),
-        directories: _directories,
+        directories: directories,
       ),
     );
     // Spinner and Skeleton never settle, so pump a fixed time instead.
@@ -203,7 +213,7 @@ Future<void> _review(
     Future<List<_Node>> inspect(String state) async {
       final suffix = state == 'rest' ? '' : '-$state';
       final shot = 'shots/$slug/${config.id}$suffix.png';
-      await _writePng(tester, boundary, '$_out/$shot', ratio);
+      await _writePng(tester, boundary, '$out/$shot', ratio);
       record('screenshot', 'info', null, state: state, path: shot);
 
       final text = _textProblems(boundary);
@@ -259,7 +269,7 @@ Future<void> _review(
       );
       if (!config.dark && config.textScale == 1) {
         final dump = 'semantics/$slug/${config.id}$suffix.txt';
-        File('$_out/$dump')
+        File('$out/$dump')
           ..createSync(recursive: true)
           ..writeAsStringSync(nodes.map((node) => node.describe()).join('\n'));
         record('semantics', 'info', null, state: state, path: dump);
@@ -898,7 +908,7 @@ List<_Node> _semanticNodes(WidgetTester tester) {
 }
 
 /// One defect per story. Each name is the check the report expects to fail.
-final _plantedStories = WidgetbookComponent(
+final plantedStories = WidgetbookComponent(
   name: 'planted',
   useCases: [
     WidgetbookUseCase(

@@ -101,7 +101,10 @@ final class Finding {
   String get key => '$family|$check|$summary';
 }
 
-void main(List<String> args) {
+void main(List<String> args) => exitCode = runReport(args, stdout, stderr);
+
+/// Writes the report for `args` and returns the process exit code.
+int runReport(List<String> args, StringSink stdout, StringSink stderr) {
   final positional = [...args];
   final against = positional.indexOf('--against');
   final before = against == -1 ? null : Directory(positional[against + 1]);
@@ -119,11 +122,10 @@ void main(List<String> args) {
     for (final o in harness) {
       stderr.writeln('harness: ${o.route} ${o.config}: ${o.detail}');
     }
-    exitCode = 1;
-    return;
+    return 1;
   }
 
-  final plantedOk = _verifyPlanted(observations);
+  final plantedOk = _verifyPlanted(observations, stdout);
   final catalog =
       jsonDecode(File(_catalogPath).readAsStringSync()) as Map<String, Object?>;
   final families = [
@@ -188,7 +190,7 @@ void main(List<String> args) {
     final rest = finding.summary.substring(prefix.length);
     return findings.containsKey('${finding.family}|${finding.check}|$rest');
   });
-  final reviewed = _mergeVisual(dir, families, findings);
+  final reviewed = _mergeVisual(dir, families, findings, stderr);
   for (final family in families) {
     if (!routesByFamily.containsKey(family)) {
       findings['$family|story'] = Finding(
@@ -243,8 +245,9 @@ void main(List<String> args) {
       '${reviewed.length < families.length ? ', missing ${families.where((f) => !reviewed.contains(f)).join(' ')}' : ''}',
     )
     ..writeln('wrote matrix.md, issues.md and findings.json in ${dir.path}');
-  if (before != null) _compare(dir, before);
-  if (!plantedOk) exitCode = 1;
+  if (before != null) _compare(dir, before, stdout);
+
+  return plantedOk ? 0 : 1;
 }
 
 /// Compares this run with an earlier one.
@@ -253,7 +256,7 @@ void main(List<String> args) {
 /// rows were written by a person from screenshots, so a changed shot only marks
 /// them stale. Shots compare by bytes: Flutter's PNG encoder is deterministic,
 /// and a byte-only difference errs toward a second look.
-void _compare(Directory now, Directory before) {
+void _compare(Directory now, Directory before, StringSink stdout) {
   Map<String, Map<String, Object?>> automated(Directory run) => {
     for (final finding
         in (jsonDecode(File('${run.path}/findings.json').readAsStringSync())
@@ -576,6 +579,7 @@ Set<String> _mergeVisual(
   Directory dir,
   List<String> families,
   Map<String, Finding> findings,
+  StringSink stderr,
 ) {
   final reviewed = <String>{};
   for (final file in dir.listSync().whereType<File>()) {
@@ -608,7 +612,7 @@ Set<String> _mergeVisual(
   return reviewed;
 }
 
-bool _verifyPlanted(List<Observation> observations) {
+bool _verifyPlanted(List<Observation> observations, StringSink stdout) {
   final failed = <String, Set<String>>{};
   for (final o in observations) {
     if (o.status == 'fail') failed.putIfAbsent(o.route, () => {}).add(o.check);
