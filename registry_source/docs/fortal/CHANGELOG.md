@@ -7,8 +7,9 @@
   current page never does. A leading step no wider than the mark stays
   ahead of it. The mark takes no press. The steps behind it
   still read to assistive technology and take keyboard focus, which rings
-  the mark. A trail that fits, and one whose shares all hold a glyph and an
-  ellipsis, lay out as before.
+  the mark. A collapsed step paints only that ring, so a label short enough
+  to fit the mark's width does not show over it. A trail that fits, and one
+  whose shares all hold a glyph and an ellipsis, lay out as before.
 - `FortalButtonGroup` shrinks its labelled segments in a box too narrow for
   the group and ellipsizes their labels on one line. The segments sat in a
   row that could not shrink, so at 200% text a size2 group in a 280px box

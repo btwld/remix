@@ -700,7 +700,9 @@ reaches the floor. A leading step no wider than the mark stays ahead of it,
 because the mark in its place would take as much room. The current page
 never collapses; when nothing else can, it takes what is left. The mark
 takes no pointer. Collapsed steps keep their semantics nodes and their
-keyboard focus, whose ring draws around the mark. A mark that does not show
+keyboard focus, whose ring draws around the mark. A collapsed step paints
+nothing inside its own box, so a label short enough to fit the mark's width
+never shows over it. A mark that does not show
 and a chevron between collapsed steps are left out of layout, painting and
 semantics.
 Item `semanticLabel`s replace their labels. The trail is a navigation landmark

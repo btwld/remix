@@ -562,9 +562,8 @@ class _RenderTrail extends RenderBox
           else if (index.isOdd)
             null
           else
-            // As wide as the mark, a collapsed step has no room for a glyph
-            // beside its ellipsis and paints no text, but it keeps a place
-            // for its focus ring and its semantics node: on the mark.
+            // As wide as the mark, a collapsed step keeps a place for its
+            // focus ring and its semantics node: on the mark.
             BoxConstraints(minWidth: mark, maxWidth: mark, maxHeight: height),
         fit.collapsed > 0 ? BoxConstraints(maxHeight: height) : null,
       ],
@@ -656,14 +655,28 @@ class _RenderTrail extends RenderBox
     );
   }
 
-  /// Paints what shows. A collapsed step paints too, for the focus ring it
-  /// draws around the mark.
+  /// Paints what shows. A collapsed step paints only outside its own box,
+  /// where its focus ring draws around the mark: a label short enough to fit
+  /// the mark's width would otherwise show over it.
   void _paintChildren(PaintingContext context, Offset offset) {
     for (final (index, child) in getChildrenAsList().indexed) {
       if (_leftOut(index)) continue;
-      context.paintChild(
-        child,
-        offset + (child.parentData! as _TrailParentData).offset,
+      final at = offset + (child.parentData! as _TrailParentData).offset;
+      if (index.isOdd || _shows(index, _lead, _collapsed)) {
+        context.paintChild(child, at);
+        continue;
+      }
+      final box = Offset.zero & child.size;
+      final around = box.inflate(box.height);
+      context.pushClipPath(
+        needsCompositing,
+        at,
+        around,
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(around)
+          ..addRect(box),
+        (context, offset) => context.paintChild(child, offset),
       );
     }
   }
