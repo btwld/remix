@@ -143,11 +143,16 @@ void main() {
             isFalse,
             reason: 'panel bottom ${rect.bottom}; rows $rows',
           );
+          // The popup's calendar has a scrollbar too; only the panel's own
+          // counts here.
           expect(
-            find.byWidgetPredicate(
-              (w) => w is RawScrollbar && w.thumbVisibility == true,
+            find.descendant(
+              of: panel,
+              matching: find.byWidgetPredicate(
+                (w) => w is RawScrollbar && w.thumbVisibility == true,
+              ),
             ),
-            findsWidgets,
+            findsOneWidget,
           );
           expect(t.takeException(), isNull);
         },
