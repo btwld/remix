@@ -963,6 +963,20 @@ final plantedStories = WidgetbookComponent(
         ),
       ),
     ),
+    // The second line is dropped with no ellipsis to mark it.
+    WidgetbookUseCase(
+      name: 'text lines',
+      builder: (_) => const Center(
+        child: SizedBox(
+          width: 200,
+          child: Text(
+            'First line\nSecond line',
+            maxLines: 1,
+            overflow: TextOverflow.clip,
+          ),
+        ),
+      ),
+    ),
     WidgetbookUseCase(
       name: 'targetSize',
       builder: (_) => Center(
@@ -1003,6 +1017,45 @@ final plantedStories = WidgetbookComponent(
             color: Color(0xFFFFFFFF),
             child: Text('Faint', style: TextStyle(color: Color(0xFFEEEEEE))),
           ),
+        ),
+      ),
+    ),
+    WidgetbookUseCase(
+      name: 'contrast same',
+      builder: (_) => const Center(
+        child: ColoredBox(
+          color: Color(0xFFFFFFFF),
+          child: Text('Blank', style: TextStyle(color: Color(0xFFFFFFFF))),
+        ),
+      ),
+    ),
+    // A dialog shows in the root navigator, beside the story's route.
+    WidgetbookUseCase(
+      name: 'contrast dialog',
+      builder: (context) => Center(
+        child: TextButton(
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (_) => const Center(
+              child: ColoredBox(
+                color: Color(0xFFFFFFFF),
+                child: Text(
+                  'Faint',
+                  style: TextStyle(color: Color(0xFFEEEEEE)),
+                ),
+              ),
+            ),
+          ),
+          child: const Text('Open'),
+        ),
+      ),
+    ),
+    WidgetbookUseCase(
+      name: 'interaction',
+      builder: (_) => Center(
+        child: TextButton(
+          onPressed: () => throw StateError('pressed'),
+          child: const Text('Throws'),
         ),
       ),
     ),

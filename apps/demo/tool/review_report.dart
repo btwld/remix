@@ -19,18 +19,22 @@ const _catalogPath = '../../registry_source/specs/fortal_catalog.json';
 /// The default config: what a user sees with no setting changed.
 const _defaultConfig = 'light-1x-ltr';
 
-/// Planted stories and the check each must fail. See `_plantedStories` in the
-/// matrix test.
+/// Planted stories, and the check each must fail in which state. See
+/// `plantedStories` in the matrix test.
 const _plantedExpectations = {
-  'planted/render': 'render',
-  'planted/text': 'text',
-  'planted/text-clipped': 'text',
-  'planted/targetsize': 'targetSize',
-  'planted/labels': 'labels',
-  'planted/contrast': 'contrast',
-  'planted/contrast-ignored': 'contrast',
-  'planted/focusvisible': 'focusVisible',
-  'planted/keyboard': 'keyboard',
+  'planted/render': ('render', 'rest'),
+  'planted/text': ('text', 'rest'),
+  'planted/text-clipped': ('text', 'rest'),
+  'planted/text-lines': ('text', 'rest'),
+  'planted/targetsize': ('targetSize', 'rest'),
+  'planted/labels': ('labels', 'rest'),
+  'planted/contrast': ('contrast', 'rest'),
+  'planted/contrast-ignored': ('contrast', 'rest'),
+  'planted/contrast-same': ('contrast', 'rest'),
+  'planted/contrast-dialog': ('contrast', 'open'),
+  'planted/interaction': ('interaction', 'open'),
+  'planted/focusvisible': ('focusVisible', 'rest'),
+  'planted/keyboard': ('keyboard', 'rest'),
 };
 
 /// A focus indicator whose strongest pixel moves less than this, out of 255,
@@ -723,21 +727,22 @@ Set<String> _mergeVisual(
 }
 
 bool _verifyPlanted(List<Observation> observations, StringSink stdout) {
-  final failed = <String, Set<String>>{};
-  for (final o in observations) {
-    if (o.status == 'fail') failed.putIfAbsent(o.route, () => {}).add(o.check);
-  }
+  final failed = {
+    for (final o in observations)
+      if (o.status == 'fail') (o.route, o.check, o.state),
+  };
   if (!observations.any((o) => o.route.startsWith('planted/'))) {
     stdout.writeln('planted: not run');
     return true;
   }
   var ok = true;
-  for (final MapEntry(key: route, value: check)
+  for (final MapEntry(key: route, value: (check, state))
       in _plantedExpectations.entries) {
-    final caught = failed[route]?.contains(check) ?? false;
+    final caught = failed.contains((route, check, state));
     ok &= caught;
     stdout.writeln(
-      'planted $route expects $check: ${caught ? 'VERIFIED' : 'NOT VERIFIED'}',
+      'planted $route expects $check${state == 'rest' ? '' : ' when $state'}: '
+      '${caught ? 'VERIFIED' : 'NOT VERIFIED'}',
     );
   }
 
