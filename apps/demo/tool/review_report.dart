@@ -348,7 +348,8 @@ int runReport(List<String> args, StringSink stdout, StringSink stderr) {
 /// Automated findings match on family, check, severity and summary. Visual
 /// rows were written by a person from screenshots, so a changed shot only marks
 /// them stale. Shots compare by bytes: Flutter's PNG encoder is deterministic,
-/// and a byte-only difference errs toward a second look.
+/// and a byte-only difference errs toward a second look. So does a shot only
+/// one run recorded.
 void _compare(_Run now, _Run before, List<String> families, StringSink stdout) {
   // A family either run filtered out, even in part, was not measured twice.
   final notCompared = {
@@ -374,27 +375,25 @@ void _compare(_Run now, _Run before, List<String> families, StringSink stdout) {
   final added = found.keys.where((key) => !was.containsKey(key)).toList()
     ..sort();
 
-  String routeOf(String shot) => shot.split('/').first;
-  Map<String, File> shots(_Run run) {
-    final root = Directory('${run.dir.path}/shots');
-    if (!root.existsSync()) return {};
-    return {
-      for (final file in root.listSync(recursive: true).whereType<File>())
-        if (file.path.endsWith('.png'))
-          if (file.path.substring(root.path.length + 1) case final shot
-              when !skippedShots.contains(routeOf(shot)))
-            shot: file,
-    };
-  }
-
+  // A run's screenshot records are its inventory. The directory may also
+  // hold PNG files of an earlier run that this one never wrote.
+  String routeOf(String shot) => shot.split('/')[1];
+  Map<String, File> shots(_Run run) => {
+    for (final o in run.observations)
+      if (o.check == 'screenshot' &&
+          !skippedShots.contains(routeOf(o.artifact!)))
+        o.artifact!: File('${run.dir.path}/${o.artifact}'),
+  };
   final oldShots = shots(before);
   final newShots = shots(now);
   final oldRoutes = {for (final shot in oldShots.keys) routeOf(shot)};
   final newRoutes = {for (final shot in newShots.keys) routeOf(shot)};
+  // A shot either run lacks changes its route as much as one that differs.
   final changed = <String>{
-    for (final MapEntry(key: shot, value: file) in newShots.entries)
+    for (final shot in {...oldShots.keys, ...newShots.keys})
       if (oldRoutes.contains(routeOf(shot)) &&
-          !_sameBytes(oldShots[shot], file))
+          newRoutes.contains(routeOf(shot)) &&
+          !_sameBytes(oldShots[shot], newShots[shot]))
         routeOf(shot),
   };
   final appeared = newRoutes.difference(oldRoutes);
@@ -467,8 +466,10 @@ String _evidenceRoute(Map<String, Object?> row) {
   return parts[parts.length - 2];
 }
 
-bool _sameBytes(File? a, File b) {
-  if (a == null) return false;
+bool _sameBytes(File? a, File? b) {
+  if (a == null || b == null || !a.existsSync() || !b.existsSync()) {
+    return false;
+  }
   final x = a.readAsBytesSync();
   final y = b.readAsBytesSync();
   if (x.length != y.length) return false;
