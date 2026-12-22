@@ -6,17 +6,21 @@ import 'package:remix/remix.dart';
 import 'calendar_polish_test.dart' show fixture, host;
 
 /// Opens the [family] picker (`picker` or `range-picker`) centred in a
-/// 1000 x [height] view at [scale] text, and returns its calendar.
+/// 1000 x [height] view at [scale] text, and returns its calendar. [picker]
+/// replaces the family's fixture.
 Future<Finder> _open(
   WidgetTester t,
   String family, {
   required double scale,
   double height = 1200,
+  Widget? picker,
 }) async {
   t.view.devicePixelRatio = 1;
   t.view.physicalSize = Size(1000, height);
   addTearDown(t.view.reset);
-  await t.pumpWidget(host(Center(child: fixture(family)), scale: scale));
+  await t.pumpWidget(
+    host(Center(child: picker ?? fixture(family)), scale: scale),
+  );
   await t.tap(find.byType(RemixButton));
   await t.pumpAndSettle();
   expect(t.takeException(), isNull);
@@ -138,4 +142,31 @@ void main() {
       );
     }
   });
+
+  // The popup's own 192px minimum and a caller's minimum both outrank a cap
+  // that shrinks with the text.
+  for (final (name, scale, style, width) in [
+    ('at 0.5x', 0.5, null, 192.0),
+    ('with a 320px caller minimum at 0.85x', 0.85, 320.0, 320.0),
+  ]) {
+    testWidgets('$name the range picker popup opens at its ${width}px '
+        'minimum', (t) async {
+      final calendar = await _open(
+        t,
+        'range-picker',
+        scale: scale,
+        picker: FortalDateRangePicker(
+          value: null,
+          firstDate: DateTime(2025),
+          lastDate: DateTime(2028, 12, 31),
+          currentDate: DateTime(2026, 11, 6),
+          onChanged: (_) {},
+          popoverStyle: style == null
+              ? const PopoverStyler.create()
+              : PopoverStyler().minWidth(style),
+        ),
+      );
+      expect(_panel(t, calendar).width, moreOrLessEquals(width, epsilon: 0.01));
+    });
+  }
 }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:remix/remix.dart';
 import 'package:remix_ui_icons/remix_ui_icons.dart';
@@ -170,12 +172,7 @@ class UiDateRangePicker extends StatelessWidget {
     expandedStyle: _triggerHover,
     buttonStyle: _trigger(context).merge(buttonStyle),
     popoverStyle: uiPopoverStyle()
-        // The calendar scales with text, so its cap does too.
-        .maxWidth(
-          MediaQuery.textScalerOf(
-            context,
-          ).scale(UiTokens.popoverMaxWidth.resolve(context)),
-        )
+        .maxWidth(_popupMaxWidth(context))
         .padding(.all(10))
         .borderRadius(.all(_panelCorner()))
         .color(UiTokens.colorPanelSolid())
@@ -190,6 +187,15 @@ class UiDateRangePicker extends StatelessWidget {
       ).wrap(uiCalendarScrollCue()).merge(calendarStyle),
     ),
   );
+}
+
+/// The calendar scales with text, so the popup's cap grows with it. Reduced
+/// text keeps the cap, which would otherwise fall under the popup's minimum
+/// width.
+double _popupMaxWidth(BuildContext context) {
+  final cap = UiTokens.popoverMaxWidth.resolve(context);
+
+  return math.max(cap, MediaQuery.textScalerOf(context).scale(cap));
 }
 
 String Function(CivilDateRange) _range(RemixCalendarLabels labels) =>
