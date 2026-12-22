@@ -123,7 +123,7 @@ class _ComboboxExampleState extends State<_ComboboxExample> {
 
 @widgetbook.UseCase(name: 'Catalog', type: RemixCombobox)
 Widget buildComboboxCatalogUseCase(BuildContext context) {
-  final fieldWidth = MediaQuery.textScalerOf(context).scale(180);
+  final fieldWidth = 180 * catalogTextScale(context);
   return CatalogMatrix(
     cellWidth: 220,
     columns: labelsOf(FortalTextFieldSize.values),

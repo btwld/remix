@@ -38,8 +38,7 @@ class CatalogMatrix extends StatelessWidget {
 
   /// Widen this for presets whose cells are wider than the default, so the
   /// columns stay aligned instead of overflowing into each other. This is the
-  /// width at 100% text; cells grow with the ambient text scale and never
-  /// shrink, because the fixed parts of a control keep their size.
+  /// width at 100% text; cells grow by [catalogTextScale].
   final double cellWidth;
 
   static const _rowLabelWidth = 84.0;
@@ -50,15 +49,9 @@ class CatalogMatrix extends StatelessWidget {
       context,
     ).style.copyWith(fontSize: 11, color: FortalTokens.gray11.resolve(context));
     final showRowLabels = rows.any((label) => label.isNotEmpty);
-    final textScaler = MediaQuery.textScalerOf(context);
-    final cellWidth = math.max(
-      this.cellWidth,
-      textScaler.scale(this.cellWidth),
-    );
-    final rowLabelWidth = math.max(
-      _rowLabelWidth,
-      textScaler.scale(_rowLabelWidth),
-    );
+    final textScale = catalogTextScale(context);
+    final cellWidth = this.cellWidth * textScale;
+    final rowLabelWidth = _rowLabelWidth * textScale;
 
     return Scaffold(
       body: SingleChildScrollView(
@@ -117,6 +110,15 @@ class CatalogMatrix extends StatelessWidget {
     );
   }
 }
+
+/// How much wider a catalog specimen gets for the ambient text scale.
+///
+/// Read at the 14px body size rather than by scaling the width itself: a
+/// nonlinear scaler enlarges small text and leaves large values alone, so a
+/// scaled width would stay put while the text inside it grew. Never below 1,
+/// because the fixed parts of a control do not shrink with smaller text.
+double catalogTextScale(BuildContext context) =>
+    math.max(1, MediaQuery.textScalerOf(context).scale(14) / 14);
 
 /// The enum's `name` values, ready to label a [CatalogMatrix] axis.
 List<String> labelsOf(List<Enum> values) => [

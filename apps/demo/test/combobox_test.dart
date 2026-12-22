@@ -7,7 +7,65 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:widgetbook/widgetbook.dart';
 
+import 'support/review_fonts.dart';
+
+/// Android 14 scales small text more than large text: at the 200% setting a
+/// 14px size grows to 26px while sizes of 100px and up stay as they are.
+class _Android14LargestText extends TextScaler {
+  const _Android14LargestText();
+
+  @override
+  double scale(double fontSize) => switch (fontSize) {
+    <= 14 => fontSize * 26 / 14,
+    < 100 => 26 + (fontSize - 14) * 74 / 86,
+    _ => fontSize,
+  };
+
+  @override
+  double get textScaleFactor => 2;
+}
+
 void main() {
+  testWidgets('the catalog shows the whole hint when small text scales more '
+      'than large text', (tester) async {
+    // Ahem paints every glyph a full em wide, which no field width fits.
+    await tester.runAsync(loadReviewFonts);
+    tester.view.physicalSize = const Size(4000, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(textScaler: _Android14LargestText()),
+          child: FortalTheme(
+            child: Builder(builder: buildComboboxCatalogUseCase),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final hints = find.text('Search cities');
+    expect(
+      hints,
+      findsNWidgets(
+        FortalTextFieldSize.values.length *
+            FortalTextFieldVariant.values.length,
+      ),
+    );
+    for (final hint in tester.renderObjectList<RenderParagraph>(
+      find.descendant(of: hints, matching: find.byType(RichText)),
+    )) {
+      expect(
+        hint.size.width,
+        greaterThanOrEqualTo(hint.getMaxIntrinsicWidth(double.infinity)),
+        reason: 'the hint must fit on one line',
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('typing into the story keeps the editor where it is in the '
       'semantics tree while the suggestions open', (tester) async {
     await tester.pumpWidget(
