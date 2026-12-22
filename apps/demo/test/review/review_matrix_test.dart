@@ -188,17 +188,16 @@ Future<void> reviewRoute(
   try {
     final shotKey = GlobalKey();
     await tester.pumpWidget(
-      Widgetbook(
-        initialRoute: Uri(
-          path: '/',
-          queryParameters: {
-            'path': route,
-            'preview': '',
-            if (config.dark) 'theme': '{name:dark}',
-          },
-        ).toString(),
-        addons: [FortalThemeAddon()],
-        appBuilder: (context, child) => RepaintBoundary(
+      // A dialog, sheet or drawer pushes its route onto the root navigator,
+      // beside the story's page. This shell owns that navigator, so the
+      // screenshot and the configuration cover every route, not the story's
+      // alone.
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          brightness: config.dark ? Brightness.dark : Brightness.light,
+        ),
+        builder: (context, child) => RepaintBoundary(
           key: shotKey,
           child: Directionality(
             textDirection: config.direction,
@@ -206,11 +205,27 @@ Future<void> reviewRoute(
               data: MediaQuery.of(
                 context,
               ).copyWith(textScaler: TextScaler.linear(config.textScale)),
-              child: storyHost(context, child),
+              child: child!,
             ),
           ),
         ),
-        directories: directories,
+        home: Widgetbook(
+          initialRoute: Uri(
+            path: '/',
+            queryParameters: {
+              'path': route,
+              'preview': '',
+              if (config.dark) 'theme': '{name:dark}',
+            },
+          ).toString(),
+          addons: [FortalThemeAddon()],
+          // Widgetbook's own app resets the direction to its locale's.
+          appBuilder: (context, child) => Directionality(
+            textDirection: config.direction,
+            child: storyHost(context, child),
+          ),
+          directories: directories,
+        ),
       ),
     );
     // Spinner and Skeleton never settle, so pump a fixed time instead.
@@ -413,7 +428,10 @@ String? _configMismatch(
   String route,
   ReviewConfig config,
 ) {
-  final state = WidgetbookState.of(tester.element(find.byType(MaterialApp)));
+  // The last app is Widgetbook's own, inside the harness shell.
+  final state = WidgetbookState.of(
+    tester.element(find.byType(MaterialApp).last),
+  );
   if (state.useCase?.path != route) return 'opened ${state.useCase?.path}';
   final story = find.descendant(
     of: find.byType(FortalTheme),
