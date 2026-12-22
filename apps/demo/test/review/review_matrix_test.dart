@@ -21,6 +21,7 @@ import 'dart:ui' as ui;
 import 'package:demo/main.dart';
 import 'package:demo/main.directories.g.dart';
 import 'package:demo/ui/ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -187,59 +188,65 @@ Future<void> reviewRoute(
   debugDisableShadows = false;
   try {
     final shotKey = GlobalKey();
-    await tester.pumpWidget(
-      // A dialog, sheet or drawer pushes its route onto the root navigator,
-      // beside the story's page. This shell owns that navigator, so the
-      // screenshot and the configuration cover every route, not the story's
-      // alone.
-      MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          brightness: config.dark ? Brightness.dark : Brightness.light,
-        ),
-        builder: (context, child) => RepaintBoundary(
-          key: shotKey,
-          child: Directionality(
-            textDirection: config.direction,
-            child: MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: TextScaler.linear(config.textScale)),
-              child: child!,
+
+    /// Shows the story from nothing, as the first frame of a new session.
+    Future<void> mount() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(
+        // A dialog, sheet or drawer pushes its route onto the root navigator,
+        // beside the story's page. This shell owns that navigator, so the
+        // screenshot and the configuration cover every route, not the story's
+        // alone.
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(
+            brightness: config.dark ? Brightness.dark : Brightness.light,
+          ),
+          builder: (context, child) => RepaintBoundary(
+            key: shotKey,
+            child: Directionality(
+              textDirection: config.direction,
+              child: MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: TextScaler.linear(config.textScale)),
+                child: child!,
+              ),
             ),
           ),
-        ),
-        home: Widgetbook(
-          initialRoute: Uri(
-            path: '/',
-            queryParameters: {
-              'path': route,
-              'preview': '',
-              if (config.dark) 'theme': '{name:dark}',
-            },
-          ).toString(),
-          addons: [FortalThemeAddon()],
-          // Widgetbook's own app resets the direction to its locale's.
-          appBuilder: (context, child) => Directionality(
-            textDirection: config.direction,
-            child: storyHost(context, child),
+          home: Widgetbook(
+            initialRoute: Uri(
+              path: '/',
+              queryParameters: {
+                'path': route,
+                'preview': '',
+                if (config.dark) 'theme': '{name:dark}',
+              },
+            ).toString(),
+            addons: [FortalThemeAddon()],
+            // Widgetbook's own app resets the direction to its locale's.
+            appBuilder: (context, child) => Directionality(
+              textDirection: config.direction,
+              child: storyHost(context, child),
+            ),
+            directories: directories,
           ),
-          directories: directories,
         ),
-      ),
-    );
-    // Spinner and Skeleton never settle, so pump a fixed time instead.
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(milliseconds: 100));
+      );
+      // Spinner and Skeleton never settle, so pump a fixed time instead.
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    await mount();
 
     final mismatch = _configMismatch(tester, route, config);
     if (mismatch != null) throw _HarnessFailure(mismatch);
     record('render', errors.isEmpty ? 'pass' : 'fail', _describe(errors));
     var reported = errors.length;
 
-    final boundary = tester.renderObject<RenderRepaintBoundary>(
-      find.byKey(shotKey),
-    );
+    RenderRepaintBoundary shell() => tester.renderObject(find.byKey(shotKey));
+    final boundary = shell();
 
     /// Runs the checks that read one still frame, for the resting story and
     /// again for whatever its first control opens.
@@ -351,6 +358,29 @@ Future<void> reviewRoute(
         _describe(errors.skip(reported)),
         state: 'open',
       );
+    }
+
+    // A story can keep state outside its widgets, as a catalog that holds its
+    // controllers in a top-level map does. What the keys above changed there
+    // would be the next configuration's resting state.
+    final fresh = [for (final node in nodes) node.describe()];
+    Future<bool> leaked() async {
+      await mount();
+      final resting = [
+        for (final node in _semanticNodes(tester)) node.describe(),
+      ];
+      return !listEquals(fresh, resting);
+    }
+
+    if (await leaked()) {
+      // The same keys put a toggle back.
+      await _open(tester, shell(), ratio);
+      if (await leaked()) {
+        throw _HarnessFailure(
+          'state outlives the story: a fresh mount no longer rests as it '
+          'did before the first control was activated',
+        );
+      }
     }
     await tester.pumpWidget(const SizedBox.shrink());
   } on _HarnessFailure catch (failure) {
