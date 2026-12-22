@@ -160,9 +160,12 @@ RadioStyler _copy(UiRadioSize size, bool highContrast) {
 
 /// The 40px touch target and a focus ring around the circle. A labeled
 /// radio's target is the whole row, and a ring around it runs through the
-/// circle and the label.
+/// circle and the label. The row keeps the ring's room around the circle at
+/// rest and focused, so a clipping parent such as an unpadded list never cuts
+/// the ring and focus never moves the layout.
 RadioStyler _target() => RadioStyler()
     .wrap(uiTouchTarget())
+    .row(BoxStyler().padding(.all(uiFocusOutlineExtent())))
     .onFocusVisible(RadioStyler().containerEffects(uiFocusOutline()));
 
 /// A 1px framed card row with 12px padding and the control corner; muted on

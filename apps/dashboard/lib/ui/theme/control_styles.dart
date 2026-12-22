@@ -14,6 +14,14 @@ RemixBoxEffectsMix uiFocusOutline() => RemixBoxEffectsMix(
   outlineOffset: UiTokens.focusRingOffset(),
 );
 
+/// How far [uiFocusOutline] reaches outside its box: the gap plus the
+/// ring. A row pads by it so the ring of a control at its edge stays inside
+/// the row, where no clipping ancestor can cut it.
+final uiFocusOutlineExtent = ContextToken<double>(
+  (c) =>
+      UiTokens.focusRingOffset.resolve(c) + UiTokens.focusRingWidth.resolve(c),
+);
+
 /// Contiguous slider ring: no rail-coloured notch between neighbouring thumbs.
 /// Its ink and width follow the polished slider's token roles in both modes.
 RemixBoxEffectsMix uiSliderFocusOutline() => RemixBoxEffectsMix(

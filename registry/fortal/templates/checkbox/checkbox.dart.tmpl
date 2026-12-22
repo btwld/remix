@@ -69,7 +69,9 @@ CheckboxStyler {{valuePrefix}}CheckboxStyle({
 ///
 /// The focus ring circles the square, not the target: the item's target is
 /// the whole labeled row, and a ring around it runs through the square and
-/// the label.
+/// the label. The row keeps the ring's room around the square at rest and
+/// focused, so a clipping parent such as an unpadded list never cuts the ring
+/// and focus never moves the layout.
 @MixWidget(target: RemixCheckboxGroupItem.new)
 CheckboxStyler {{valuePrefix}}CheckboxGroupItemStyle({
   {{typePrefix}}CheckboxVariant variant = .surface,
@@ -77,6 +79,7 @@ CheckboxStyler {{valuePrefix}}CheckboxGroupItemStyle({
   bool highContrast = false,
   CheckboxStyler style = const CheckboxStyler.create(),
 }) => _control(variant, size, highContrast)
+    .row(BoxStyler().padding(.all({{valuePrefix}}FocusOutlineExtent())))
     .onFocusVisible(CheckboxStyler().containerEffects({{valuePrefix}}FocusOutline()))
     .merge(_copy(size, highContrast))
     .merge(style);

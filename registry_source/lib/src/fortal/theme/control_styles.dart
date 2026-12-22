@@ -14,6 +14,15 @@ RemixBoxEffectsMix fortalFocusOutline() => RemixBoxEffectsMix(
   outlineOffset: FortalTokens.focusRingOffset(),
 );
 
+/// How far [fortalFocusOutline] reaches outside its box: the gap plus the
+/// ring. A row pads by it so the ring of a control at its edge stays inside
+/// the row, where no clipping ancestor can cut it.
+final fortalFocusOutlineExtent = ContextToken<double>(
+  (c) =>
+      FortalTokens.focusRingOffset.resolve(c) +
+      FortalTokens.focusRingWidth.resolve(c),
+);
+
 /// Contiguous slider ring: no rail-coloured notch between neighbouring thumbs.
 /// Its ink and width follow the polished slider's token roles in both modes.
 RemixBoxEffectsMix fortalSliderFocusOutline() => RemixBoxEffectsMix(

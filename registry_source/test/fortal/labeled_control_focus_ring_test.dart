@@ -104,6 +104,89 @@ void main() {
       }
     });
 
+    group('first in an overflowing, unpadded list at $at', () {
+      for (final (name, alignment) in [
+        ('centered', Alignment.center),
+        ('start-aligned', AlignmentDirectional.centerStart),
+      ]) {
+        testWidgets('a $name checkbox group item keeps its whole ring', (
+          tester,
+        ) async {
+          final focus = FocusNode();
+          addTearDown(focus.dispose);
+          await _pump(
+            tester,
+            textScale: textScale,
+            _OverflowingList(
+              first: Align(
+                alignment: alignment,
+                child: RemixCheckboxGroup<String>(
+                  values: const {},
+                  onChanged: (_) {},
+                  semanticLabel: 'Interests',
+                  child: FortalCheckboxGroupItem(
+                    value: 'Design',
+                    label: 'Design',
+                    focusNode: focus,
+                  ),
+                ),
+              ),
+            ),
+          );
+          final control = find.byType(FortalCheckboxGroupItem<String>);
+          final atRest = _controlRect(tester, control);
+
+          focus.requestFocus();
+          await tester.pumpAndSettle();
+
+          expect(_controlRect(tester, control), atRest);
+          _expectRingAroundControl(
+            tester,
+            await _ringBounds(tester),
+            control: control,
+            label: find.text('Design'),
+          );
+        });
+      }
+
+      testWidgets('a start-aligned radio keeps its whole ring', (tester) async {
+        final focus = FocusNode();
+        addTearDown(focus.dispose);
+        await _pump(
+          tester,
+          textScale: textScale,
+          _OverflowingList(
+            first: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: RemixRadioGroup<String>(
+                groupValue: 'email',
+                onChanged: (_) {},
+                child: FortalRadio<String>(
+                  value: 'sms',
+                  label: 'Text message',
+                  description: 'Standard rates apply',
+                  focusNode: focus,
+                ),
+              ),
+            ),
+          ),
+        );
+        final control = find.byType(FortalRadio<String>);
+        final atRest = _controlRect(tester, control);
+
+        focus.requestFocus();
+        await tester.pumpAndSettle();
+
+        expect(_controlRect(tester, control), atRest);
+        _expectRingAroundControl(
+          tester,
+          await _ringBounds(tester),
+          control: control,
+          label: find.text('Text message'),
+        );
+      });
+    });
+
     testWidgets('an unlabeled checkbox keeps the ring on its 48px target '
         'at $at', (tester) async {
       final focus = FocusNode();
@@ -123,6 +206,24 @@ void main() {
       _expectRectNear(await _ringBounds(tester), target);
     });
   }
+}
+
+/// A list with no padding whose [first] child touches the top and both sides
+/// of the viewport, and whose content overflows it.
+class _OverflowingList extends StatelessWidget {
+  const _OverflowingList({required this.first});
+
+  final Widget first;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 320,
+    height: 160,
+    child: ListView(
+      padding: EdgeInsets.zero,
+      children: [first, const SizedBox(height: 400)],
+    ),
+  );
 }
 
 /// A focus colour no Fortal control paints otherwise, so its pixels are the
@@ -223,6 +324,18 @@ Future<_Ink> _ink(WidgetTester tester) async {
 Future<Rect?> _ringBounds(WidgetTester tester) async =>
     (await _ink(tester)).bounds;
 
+/// The square or circle of [control]. The row is a box too; the control is
+/// the one inside it.
+Rect _controlRect(WidgetTester tester, Finder control) => tester.getRect(
+  find
+      .descendant(
+        of: control,
+        // ignore: invalid_use_of_internal_member
+        matching: find.byType(RemixBoxAdapter),
+      )
+      .last,
+);
+
 /// The ring sits `offset + width` outside the control's square or circle and
 /// never reaches the label.
 void _expectRingAroundControl(
@@ -232,13 +345,7 @@ void _expectRingAroundControl(
   required Finder label,
 }) {
   final outline = fortalFocusOutline().resolve(tester.element(control));
-  final square = tester.getRect(
-    find.descendant(
-      of: control,
-      // ignore: invalid_use_of_internal_member
-      matching: find.byType(RemixBoxAdapter),
-    ),
-  );
+  final square = _controlRect(tester, control);
   final labelRect = tester.getRect(label);
 
   expect(ring, isNotNull, reason: 'focused');
