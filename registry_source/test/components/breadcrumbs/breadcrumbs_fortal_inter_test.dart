@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,5 +71,38 @@ void main() {
         for (var x = 0; x < size.width; x++)
           if (short.at(x, y) != long.at(x, y)) (x, y),
     ], isEmpty);
+  });
+
+  testWidgets('a trail of steps narrower than the mark reports a minimum '
+      'width within its maximum', (tester) async {
+    debugCheckIntrinsicSizes = true;
+    try {
+      await tester.pumpRemixApp(
+        const MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: IntrinsicWidth(
+            child: FortalBreadcrumbs(
+              size: .size3,
+              items: [FortalBreadcrumbItem('i'), FortalBreadcrumbItem('j')],
+            ),
+          ),
+        ),
+      );
+    } finally {
+      debugCheckIntrinsicSizes = false;
+    }
+
+    expect(tester.takeException(), isNull);
+    final trail = tester.renderObject<RenderBox>(
+      find.descendant(
+        of: find.byType(FortalBreadcrumbs),
+        matching: find.byWidgetPredicate(
+          (widget) => widget.runtimeType.toString() == '_Trail',
+        ),
+      ),
+    );
+    final widest = trail.getMaxIntrinsicWidth(double.infinity);
+    expect(trail.getMinIntrinsicWidth(double.infinity), widest);
+    expect(tester.getSize(find.byType(FortalBreadcrumbs)).width, widest);
   });
 }

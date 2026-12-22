@@ -405,14 +405,19 @@ class _RenderTrail extends RenderBox
 
   /// A trail of several steps narrows to the mark, one chevron and a current
   /// page ellipsized to nothing. A single step ellipsizes to nothing alone.
+  /// Steps narrower than the mark never collapse into it, so their whole
+  /// trail can be narrower than that: its full width is then the least.
   @override
   double computeMinIntrinsicWidth(double height) {
     final links = _links;
     if (links.length < 2) return 0;
 
-    return _mark.getMinIntrinsicWidth(height) +
-        links[1].getMinIntrinsicWidth(height) +
-        2 * _gap;
+    return math.min(
+      _mark.getMinIntrinsicWidth(height) +
+          links[1].getMinIntrinsicWidth(height) +
+          2 * _gap,
+      computeMaxIntrinsicWidth(height),
+    );
   }
 
   @override
