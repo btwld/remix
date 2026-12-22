@@ -160,6 +160,22 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('rating story starts from four stars every time it opens', (
+    tester,
+  ) async {
+    FortalRating rating() => tester.widget(find.byType(FortalRating));
+
+    await _openStory(tester, 'remixrating/rating-component');
+    expect(rating().value, 4);
+    rating().onChanged!(1);
+    await tester.pump();
+    expect(rating().value, 1);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _openStory(tester, 'remixrating/rating-component');
+    expect(rating().value, 4);
+  });
+
   testWidgets('popover reopens when Invite is clicked while it is closing', (
     tester,
   ) async {
