@@ -222,7 +222,9 @@ form state.
   `FortalSwapMotion.text` (0.3em rise out of a 4px blur over 200ms, 0.3em
   lift into a 2px blur over 150ms) and can stagger the new words by
   `staggerWord`. It wraps unless `maxLines` caps its lines, with `overflow`
-  for the text past the cap.
+  for the text past the cap. Staggered words are boxes of their own in the
+  line, so under a cap each word keeps to one line and overflows the same
+  way.
 - `FortalSizeMorph` springs its size toward its child's, with separate width
   and height timings, clipping while they differ.
 - `FortalIndicatorTrack` paints an indicator behind the
