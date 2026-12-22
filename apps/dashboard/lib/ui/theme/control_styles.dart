@@ -82,6 +82,24 @@ WidgetModifierConfig uiFocusRingModifier({
   double inset = 0,
 }) => WidgetModifierConfig.modifier(_UiFocusRingMix(radius, visible, inset));
 
+/// The ring around the box marked with [uiFocusRingTarget] inside the
+/// wrapped widget, where a ring around the widget itself would cross its
+/// content: the square of a labeled checkbox, not its row.
+///
+/// It is the same modifier as [uiFocusRingModifier], so a style merged
+/// over it that wraps with either one replaces it: a caller's own ring never
+/// paints beside this one. Wrap the resting style with `visible: false`, so
+/// focus changes the ring and not the widget tree.
+WidgetModifierConfig uiFocusRingOnTarget({bool visible = true}) =>
+    WidgetModifierConfig.modifier(
+      _UiFocusRingMix(null, visible, 0, onTarget: true),
+    );
+
+/// Marks a box as the one [uiFocusRingOnTarget] circles, with [radius]
+/// as the box's corner. It paints nothing under any other ring.
+WidgetModifierConfig uiFocusRingTarget({Radius? radius}) =>
+    WidgetModifierConfig.modifier(_UiFocusRingTargetMix(radius));
+
 extension UiFocusRingFlexBox on FlexBoxStyler {
   FlexBoxStyler uiFocusRing({Radius? radius}) =>
       wrap(uiFocusRingModifier(radius: radius));
@@ -93,10 +111,16 @@ extension UiFocusRingBox on BoxStyler {
 }
 
 final class _UiFocusRingMix extends ModifierMix<_UiFocusRingModifier> {
-  const _UiFocusRingMix(this.radius, this.visible, this.inset);
+  const _UiFocusRingMix(
+    this.radius,
+    this.visible,
+    this.inset, {
+    this.onTarget = false,
+  });
   final Radius? radius;
   final bool visible;
   final double inset;
+  final bool onTarget;
 
   @override
   _UiFocusRingModifier resolve(BuildContext context) {
@@ -109,13 +133,14 @@ final class _UiFocusRingMix extends ModifierMix<_UiFocusRingModifier> {
       radius:
           MixOps.resolve(context, Prop.maybe(radius)) ??
           UiTokens.radius2.resolve(context),
+      onTarget: onTarget,
     );
   }
 
   @override
   _UiFocusRingMix merge(_UiFocusRingMix? other) => other ?? this;
   @override
-  List<Object?> get props => [radius, visible, inset];
+  List<Object?> get props => [radius, visible, inset, onTarget];
 }
 
 final class _UiFocusRingModifier extends WidgetModifier<_UiFocusRingModifier> {
@@ -125,12 +150,16 @@ final class _UiFocusRingModifier extends WidgetModifier<_UiFocusRingModifier> {
     required this.offset,
     required this.radius,
     required this.inset,
+    this.onTarget = false,
   });
   final Color color;
   final double width;
   final double offset;
   final Radius radius;
   final double inset;
+
+  /// Whether the marked box inside paints the ring, with its own corner.
+  final bool onTarget;
 
   @override
   _UiFocusRingModifier copyWith({
@@ -139,12 +168,14 @@ final class _UiFocusRingModifier extends WidgetModifier<_UiFocusRingModifier> {
     double? offset,
     Radius? radius,
     double? inset,
+    bool? onTarget,
   }) => _UiFocusRingModifier(
     color: color ?? this.color,
     width: width ?? this.width,
     offset: offset ?? this.offset,
     radius: radius ?? this.radius,
     inset: inset ?? this.inset,
+    onTarget: onTarget ?? this.onTarget,
   );
   @override
   _UiFocusRingModifier lerp(_UiFocusRingModifier? other, double t) =>
@@ -156,14 +187,80 @@ final class _UiFocusRingModifier extends WidgetModifier<_UiFocusRingModifier> {
           offset: offset + (other.offset - offset) * t,
           radius: Radius.lerp(radius, other.radius, t)!,
           inset: inset + (other.inset - inset) * t,
+          onTarget: t < 0.5 ? onTarget : other.onTarget,
         );
   @override
-  Widget build(Widget child) => CustomPaint(
-    foregroundPainter: _UiFocusPainter(color, width, offset, radius, inset),
-    child: child,
+  Widget build(Widget child) => onTarget
+      ? _UiFocusRingScope(ring: this, child: child)
+      : CustomPaint(
+          foregroundPainter: _UiFocusPainter(
+            color,
+            width,
+            offset,
+            radius,
+            inset,
+          ),
+          child: child,
+        );
+  @override
+  List<Object?> get props => [color, width, offset, radius, inset, onTarget];
+}
+
+/// Hands the ring of [uiFocusRingOnTarget] down to the marked box.
+class _UiFocusRingScope extends InheritedWidget {
+  const _UiFocusRingScope({required this.ring, required super.child});
+  final _UiFocusRingModifier ring;
+
+  @override
+  bool updateShouldNotify(_UiFocusRingScope old) => ring != old.ring;
+}
+
+final class _UiFocusRingTargetMix extends ModifierMix<_UiFocusRingTarget> {
+  const _UiFocusRingTargetMix(this.radius);
+  final Radius? radius;
+
+  @override
+  _UiFocusRingTarget resolve(BuildContext context) => _UiFocusRingTarget(
+    MixOps.resolve(context, Prop.maybe(radius)) ??
+        UiTokens.radius2.resolve(context),
+  );
+
+  @override
+  _UiFocusRingTargetMix merge(_UiFocusRingTargetMix? other) => other ?? this;
+  @override
+  List<Object?> get props => [radius];
+}
+
+final class _UiFocusRingTarget extends WidgetModifier<_UiFocusRingTarget> {
+  const _UiFocusRingTarget(this.radius);
+  final Radius radius;
+
+  @override
+  _UiFocusRingTarget copyWith({Radius? radius}) =>
+      _UiFocusRingTarget(radius ?? this.radius);
+  @override
+  _UiFocusRingTarget lerp(_UiFocusRingTarget? other, double t) => other == null
+      ? this
+      : _UiFocusRingTarget(Radius.lerp(radius, other.radius, t)!);
+  @override
+  Widget build(Widget child) => Builder(
+    builder: (context) {
+      final ring = context
+          .dependOnInheritedWidgetOfExactType<_UiFocusRingScope>()
+          ?.ring;
+
+      // Always a CustomPaint, so a ring arriving with focus does not rebuild
+      // the box under a new parent and restart its animations.
+      return CustomPaint(
+        foregroundPainter: ring == null
+            ? null
+            : _UiFocusPainter(ring.color, ring.width, ring.offset, radius, 0),
+        child: child,
+      );
+    },
   );
   @override
-  List<Object?> get props => [color, width, offset, radius, inset];
+  List<Object?> get props => [radius];
 }
 
 class _UiFocusPainter extends CustomPainter {

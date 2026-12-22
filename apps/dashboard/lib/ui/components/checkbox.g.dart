@@ -167,7 +167,8 @@ class UiCheckbox extends StatelessWidget {
 /// the whole labeled row, and a ring around it runs through the square and
 /// the label. The row keeps the ring's room around the square at rest and
 /// focused, so a clipping parent such as an unpadded list never cuts the ring
-/// and focus never moves the layout.
+/// and focus never moves the layout. A [style] that wraps the item with
+/// `uiFocusRingModifier` on focus replaces this ring, visible or hidden.
 class UiCheckboxGroupItem<T extends Object> extends StatelessWidget {
   const UiCheckboxGroupItem({
     super.key,

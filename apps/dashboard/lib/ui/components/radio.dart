@@ -76,10 +76,10 @@ RadioStyler _circle(UiRadioSize size) {
   };
 
   return RadioStyler(
-        container: .size(
-          circle,
-          circle,
-        ).alignment(.center).borderRadius(.all(UiTokens.radiusCircle())),
+        container: .size(circle, circle)
+            .alignment(.center)
+            .borderRadius(.all(UiTokens.radiusCircle()))
+            .wrap(uiFocusRingTarget(radius: UiTokens.radiusCircle())),
         indicator: .size(dot, dot).borderRadius(.all(UiTokens.radiusCircle())),
         containerEffects: RemixBoxEffectsMix(
           behindContent: RemixBoxEffectLayerMix(),
@@ -162,11 +162,14 @@ RadioStyler _copy(UiRadioSize size, bool highContrast) {
 /// radio's target is the whole row, and a ring around it runs through the
 /// circle and the label. The row keeps the ring's room around the circle at
 /// rest and focused, so a clipping parent such as an unpadded list never cuts
-/// the ring and focus never moves the layout.
+/// the ring and focus never moves the layout. A caller's style that wraps
+/// the radio with `uiFocusRingModifier` on focus replaces this ring,
+/// visible or hidden.
 RadioStyler _target() => RadioStyler()
     .wrap(uiTouchTarget())
     .row(BoxStyler().padding(.all(uiFocusOutlineExtent())))
-    .onFocusVisible(RadioStyler().containerEffects(uiFocusOutline()));
+    .wrap(uiFocusRingOnTarget(visible: false))
+    .onFocusVisible(RadioStyler().wrap(uiFocusRingOnTarget()));
 
 /// A 1px framed card row with 12px padding and the control corner; muted on
 /// hover and press, control-ink frame and a 5% tint when selected. The ring

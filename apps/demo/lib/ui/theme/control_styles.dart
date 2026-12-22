@@ -84,6 +84,24 @@ WidgetModifierConfig fortalFocusRingModifier({
 }) =>
     WidgetModifierConfig.modifier(_FortalFocusRingMix(radius, visible, inset));
 
+/// The ring around the box marked with [fortalFocusRingTarget] inside the
+/// wrapped widget, where a ring around the widget itself would cross its
+/// content: the square of a labeled checkbox, not its row.
+///
+/// It is the same modifier as [fortalFocusRingModifier], so a style merged
+/// over it that wraps with either one replaces it: a caller's own ring never
+/// paints beside this one. Wrap the resting style with `visible: false`, so
+/// focus changes the ring and not the widget tree.
+WidgetModifierConfig fortalFocusRingOnTarget({bool visible = true}) =>
+    WidgetModifierConfig.modifier(
+      _FortalFocusRingMix(null, visible, 0, onTarget: true),
+    );
+
+/// Marks a box as the one [fortalFocusRingOnTarget] circles, with [radius]
+/// as the box's corner. It paints nothing under any other ring.
+WidgetModifierConfig fortalFocusRingTarget({Radius? radius}) =>
+    WidgetModifierConfig.modifier(_FortalFocusRingTargetMix(radius));
+
 extension FortalFocusRingFlexBox on FlexBoxStyler {
   FlexBoxStyler fortalFocusRing({Radius? radius}) =>
       wrap(fortalFocusRingModifier(radius: radius));
@@ -95,10 +113,16 @@ extension FortalFocusRingBox on BoxStyler {
 }
 
 final class _FortalFocusRingMix extends ModifierMix<_FortalFocusRingModifier> {
-  const _FortalFocusRingMix(this.radius, this.visible, this.inset);
+  const _FortalFocusRingMix(
+    this.radius,
+    this.visible,
+    this.inset, {
+    this.onTarget = false,
+  });
   final Radius? radius;
   final bool visible;
   final double inset;
+  final bool onTarget;
 
   @override
   _FortalFocusRingModifier resolve(BuildContext context) {
@@ -111,13 +135,14 @@ final class _FortalFocusRingMix extends ModifierMix<_FortalFocusRingModifier> {
       radius:
           MixOps.resolve(context, Prop.maybe(radius)) ??
           FortalTokens.radius2.resolve(context),
+      onTarget: onTarget,
     );
   }
 
   @override
   _FortalFocusRingMix merge(_FortalFocusRingMix? other) => other ?? this;
   @override
-  List<Object?> get props => [radius, visible, inset];
+  List<Object?> get props => [radius, visible, inset, onTarget];
 }
 
 final class _FortalFocusRingModifier
@@ -128,12 +153,16 @@ final class _FortalFocusRingModifier
     required this.offset,
     required this.radius,
     required this.inset,
+    this.onTarget = false,
   });
   final Color color;
   final double width;
   final double offset;
   final Radius radius;
   final double inset;
+
+  /// Whether the marked box inside paints the ring, with its own corner.
+  final bool onTarget;
 
   @override
   _FortalFocusRingModifier copyWith({
@@ -142,12 +171,14 @@ final class _FortalFocusRingModifier
     double? offset,
     Radius? radius,
     double? inset,
+    bool? onTarget,
   }) => _FortalFocusRingModifier(
     color: color ?? this.color,
     width: width ?? this.width,
     offset: offset ?? this.offset,
     radius: radius ?? this.radius,
     inset: inset ?? this.inset,
+    onTarget: onTarget ?? this.onTarget,
   );
   @override
   _FortalFocusRingModifier lerp(_FortalFocusRingModifier? other, double t) =>
@@ -159,14 +190,91 @@ final class _FortalFocusRingModifier
           offset: offset + (other.offset - offset) * t,
           radius: Radius.lerp(radius, other.radius, t)!,
           inset: inset + (other.inset - inset) * t,
+          onTarget: t < 0.5 ? onTarget : other.onTarget,
         );
   @override
-  Widget build(Widget child) => CustomPaint(
-    foregroundPainter: _FortalFocusPainter(color, width, offset, radius, inset),
-    child: child,
+  Widget build(Widget child) => onTarget
+      ? _FortalFocusRingScope(ring: this, child: child)
+      : CustomPaint(
+          foregroundPainter: _FortalFocusPainter(
+            color,
+            width,
+            offset,
+            radius,
+            inset,
+          ),
+          child: child,
+        );
+  @override
+  List<Object?> get props => [color, width, offset, radius, inset, onTarget];
+}
+
+/// Hands the ring of [fortalFocusRingOnTarget] down to the marked box.
+class _FortalFocusRingScope extends InheritedWidget {
+  const _FortalFocusRingScope({required this.ring, required super.child});
+  final _FortalFocusRingModifier ring;
+
+  @override
+  bool updateShouldNotify(_FortalFocusRingScope old) => ring != old.ring;
+}
+
+final class _FortalFocusRingTargetMix
+    extends ModifierMix<_FortalFocusRingTarget> {
+  const _FortalFocusRingTargetMix(this.radius);
+  final Radius? radius;
+
+  @override
+  _FortalFocusRingTarget resolve(BuildContext context) =>
+      _FortalFocusRingTarget(
+        MixOps.resolve(context, Prop.maybe(radius)) ??
+            FortalTokens.radius2.resolve(context),
+      );
+
+  @override
+  _FortalFocusRingTargetMix merge(_FortalFocusRingTargetMix? other) =>
+      other ?? this;
+  @override
+  List<Object?> get props => [radius];
+}
+
+final class _FortalFocusRingTarget
+    extends WidgetModifier<_FortalFocusRingTarget> {
+  const _FortalFocusRingTarget(this.radius);
+  final Radius radius;
+
+  @override
+  _FortalFocusRingTarget copyWith({Radius? radius}) =>
+      _FortalFocusRingTarget(radius ?? this.radius);
+  @override
+  _FortalFocusRingTarget lerp(_FortalFocusRingTarget? other, double t) =>
+      other == null
+      ? this
+      : _FortalFocusRingTarget(Radius.lerp(radius, other.radius, t)!);
+  @override
+  Widget build(Widget child) => Builder(
+    builder: (context) {
+      final ring = context
+          .dependOnInheritedWidgetOfExactType<_FortalFocusRingScope>()
+          ?.ring;
+
+      // Always a CustomPaint, so a ring arriving with focus does not rebuild
+      // the box under a new parent and restart its animations.
+      return CustomPaint(
+        foregroundPainter: ring == null
+            ? null
+            : _FortalFocusPainter(
+                ring.color,
+                ring.width,
+                ring.offset,
+                radius,
+                0,
+              ),
+        child: child,
+      );
+    },
   );
   @override
-  List<Object?> get props => [color, width, offset, radius, inset];
+  List<Object?> get props => [radius];
 }
 
 class _FortalFocusPainter extends CustomPainter {

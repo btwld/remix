@@ -135,11 +135,17 @@ void main() {
           );
           final control = find.byType(FortalCheckboxGroupItem<String>);
           final atRest = _controlRect(tester, control);
+          final mounted = _controlState(tester, control);
 
           focus.requestFocus();
           await tester.pumpAndSettle();
 
           expect(_controlRect(tester, control), atRest);
+          expect(
+            _controlState(tester, control),
+            same(mounted),
+            reason: 'focus rebuilt the control under a new parent',
+          );
           _expectRingAroundControl(
             tester,
             await _ringBounds(tester),
@@ -173,11 +179,17 @@ void main() {
         );
         final control = find.byType(FortalRadio<String>);
         final atRest = _controlRect(tester, control);
+        final mounted = _controlState(tester, control);
 
         focus.requestFocus();
         await tester.pumpAndSettle();
 
         expect(_controlRect(tester, control), atRest);
+        expect(
+          _controlState(tester, control),
+          same(mounted),
+          reason: 'focus rebuilt the control under a new parent',
+        );
         _expectRingAroundControl(
           tester,
           await _ringBounds(tester),
@@ -185,6 +197,82 @@ void main() {
           label: find.text('Text message'),
         );
       });
+    });
+
+    group("a caller's focus ring modifier at $at", () {
+      for (final visible in [true, false]) {
+        final ring = fortalFocusRingModifier(
+          radius: const Radius.circular(6),
+          visible: visible,
+        );
+        final outcome = visible
+            ? 'paints alone, around the row'
+            : 'hides every ring';
+
+        testWidgets('${visible ? 'visible' : 'hidden'} on a checkbox group '
+            'item $outcome', (tester) async {
+          final focus = FocusNode();
+          addTearDown(focus.dispose);
+          await _pump(
+            tester,
+            textScale: textScale,
+            RemixCheckboxGroup<String>(
+              values: const {},
+              onChanged: (_) {},
+              semanticLabel: 'Interests',
+              child: FortalCheckboxGroupItem(
+                value: 'Design',
+                label: 'Design',
+                focusNode: focus,
+                style: CheckboxStyler().onFocusVisible(
+                  CheckboxStyler().wrap(ring),
+                ),
+              ),
+            ),
+          );
+
+          focus.requestFocus();
+          await tester.pumpAndSettle();
+
+          await _expectCallerRingAlone(
+            tester,
+            control: find.byType(FortalCheckboxGroupItem<String>),
+            label: find.text('Design'),
+            visible: visible,
+          );
+        });
+
+        testWidgets('${visible ? 'visible' : 'hidden'} on a radio $outcome', (
+          tester,
+        ) async {
+          final focus = FocusNode();
+          addTearDown(focus.dispose);
+          await _pump(
+            tester,
+            textScale: textScale,
+            RemixRadioGroup<String>(
+              groupValue: 'email',
+              onChanged: (_) {},
+              child: FortalRadio<String>(
+                value: 'sms',
+                label: 'Text message',
+                focusNode: focus,
+                style: RadioStyler().onFocusVisible(RadioStyler().wrap(ring)),
+              ),
+            ),
+          );
+
+          focus.requestFocus();
+          await tester.pumpAndSettle();
+
+          await _expectCallerRingAlone(
+            tester,
+            control: find.byType(FortalRadio<String>),
+            label: find.text('Text message'),
+            visible: visible,
+          );
+        });
+      }
     });
 
     testWidgets('an unlabeled checkbox keeps the ring on its 48px target '
@@ -326,15 +414,31 @@ Future<Rect?> _ringBounds(WidgetTester tester) async =>
 
 /// The square or circle of [control]. The row is a box too; the control is
 /// the one inside it.
-Rect _controlRect(WidgetTester tester, Finder control) => tester.getRect(
-  find
-      .descendant(
-        of: control,
-        // ignore: invalid_use_of_internal_member
-        matching: find.byType(RemixBoxAdapter),
-      )
-      .last,
-);
+Finder _controlBox(Finder control) => find
+    .descendant(
+      of: control,
+      // ignore: invalid_use_of_internal_member
+      matching: find.byType(RemixBoxAdapter),
+    )
+    .last;
+
+Rect _controlRect(WidgetTester tester, Finder control) =>
+    tester.getRect(_controlBox(control));
+
+State _controlState(WidgetTester tester, Finder control) =>
+    tester.state(_controlBox(control));
+
+/// Whether the default ring is painted between the square or circle of
+/// [control] and its label, where no ring around the row passes.
+bool _ringsControl(WidgetTester tester, _Ink ink, Finder control) {
+  final outline = fortalFocusOutline().resolve(tester.element(control));
+  final square = _controlRect(tester, control);
+
+  return ink.at(
+    square.centerRight +
+        Offset(outline.outlineOffset + outline.outline.width / 2, 0),
+  );
+}
 
 /// The ring sits `offset + width` outside the control's square or circle and
 /// never reaches the label.
@@ -357,6 +461,38 @@ void _expectRingAroundControl(
   _expectRectNear(
     ring,
     square.inflate(outline.outlineOffset + outline.outline.width),
+  );
+}
+
+/// A [visible] caller ring encloses the row and the default ring around the
+/// square or circle is not painted; a hidden one leaves no ring at all.
+Future<void> _expectCallerRingAlone(
+  WidgetTester tester, {
+  required Finder control,
+  required Finder label,
+  required bool visible,
+}) async {
+  final ink = await _ink(tester);
+
+  expect(
+    _ringsControl(tester, ink, control),
+    isFalse,
+    reason: 'the default ring is painted beside the caller\'s',
+  );
+  if (!visible) {
+    expect(ink.bounds, isNull);
+    return;
+  }
+  final row = _controlRect(
+    tester,
+    control,
+  ).expandToInclude(tester.getRect(label));
+  final ring = ink.bounds;
+  expect(ring, isNotNull, reason: 'focused');
+  expect(
+    ring!.expandToInclude(row),
+    ring,
+    reason: 'ring $ring leaves row $row',
   );
 }
 

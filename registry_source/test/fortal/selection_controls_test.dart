@@ -130,13 +130,11 @@ void main() {
       for (final dark in [false, true]) {
         testWidgets('$name ${dark ? 'dark' : 'light'} draws the focus ring '
             'only while keyboard focused', (tester) async {
-          // The target ring is a DRRect; the ring on a control square is a
-          // path from its effects slot.
           PaintPattern ring(Color color) => paints
             ..something(
               (method, args) =>
-                  (method == #drawDRRect || method == #drawPath) &&
-                  (args.last as Paint).color.toARGB32() == color.toARGB32(),
+                  method == #drawDRRect &&
+                  (args[2] as Paint).color.toARGB32() == color.toARGB32(),
             );
 
           await tester.pumpRemixApp(build(), mode: dark ? .dark : .light);

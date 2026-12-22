@@ -71,7 +71,8 @@ CheckboxStyler uiCheckboxStyle({
 /// the whole labeled row, and a ring around it runs through the square and
 /// the label. The row keeps the ring's room around the square at rest and
 /// focused, so a clipping parent such as an unpadded list never cuts the ring
-/// and focus never moves the layout.
+/// and focus never moves the layout. A [style] that wraps the item with
+/// `uiFocusRingModifier` on focus replaces this ring, visible or hidden.
 @MixWidget(target: RemixCheckboxGroupItem.new)
 CheckboxStyler uiCheckboxGroupItemStyle({
   UiCheckboxVariant variant = .surface,
@@ -80,7 +81,8 @@ CheckboxStyler uiCheckboxGroupItemStyle({
   CheckboxStyler style = const CheckboxStyler.create(),
 }) => _control(variant, size, highContrast)
     .row(BoxStyler().padding(.all(uiFocusOutlineExtent())))
-    .onFocusVisible(CheckboxStyler().containerEffects(uiFocusOutline()))
+    .wrap(uiFocusRingOnTarget(visible: false))
+    .onFocusVisible(CheckboxStyler().wrap(uiFocusRingOnTarget()))
     .merge(_copy(size, highContrast))
     .merge(style);
 
@@ -134,7 +136,10 @@ CheckboxStyler _square(UiCheckboxSize size) {
   };
 
   return CheckboxStyler(
-    container: .size(side, side).alignment(.center).borderRadius(.all(corner)),
+    container: .size(side, side)
+        .alignment(.center)
+        .borderRadius(.all(corner))
+        .wrap(uiFocusRingTarget(radius: corner)),
     indicator: .size(mark),
     containerEffects: RemixBoxEffectsMix(
       behindContent: RemixBoxEffectLayerMix(),
