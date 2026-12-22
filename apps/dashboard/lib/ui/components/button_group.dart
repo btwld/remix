@@ -861,6 +861,10 @@ class _RenderSegments extends RenderBox
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
       defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
 }
 
 /// Shows the segments whole while they fit, least widths included. A group
@@ -952,7 +956,7 @@ class _RenderSegmentViewport extends RenderBox
   /// and exactly those widths once they do not.
   BoxConstraints _childConstraints(BoxConstraints constraints) {
     final least = child!.getMinIntrinsicWidth(double.infinity);
-    // Shares that fill the row can add up a float's last digit over it.
+    // Least widths that fill the box can add up a float's last digit over it.
     return least > constraints.maxWidth + precisionErrorTolerance
         ? constraints.copyWith(minWidth: least, maxWidth: least)
         : constraints;
