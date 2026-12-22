@@ -683,7 +683,10 @@ List<Map<String, Object>> _textProblems(RenderObject root) {
 
 /// Names how [paragraph] fails to show all of its text, or null when it does.
 String? _textProblem(RenderParagraph paragraph) {
-  if (paragraph.didExceedMaxLines) return 'ellipsis';
+  if (paragraph.didExceedMaxLines) {
+    // Without an ellipsis nothing marks the lines that were dropped.
+    return paragraph.overflow == TextOverflow.ellipsis ? 'ellipsis' : 'cut';
+  }
   final width = paragraph.size.width;
   if (!paragraph.softWrap &&
       paragraph.getMaxIntrinsicWidth(double.infinity) > width + 1) {
