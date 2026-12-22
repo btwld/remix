@@ -50,6 +50,7 @@ const _columns = [
   'keyboard',
   'focusVisible',
   'hover',
+  'interaction',
   'visual',
 ];
 
