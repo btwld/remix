@@ -89,6 +89,7 @@ final class Finding {
 
   final String family;
   final String check;
+
   final Severity severity;
   final String summary;
   final routes = <String>{};
@@ -100,6 +101,30 @@ final class Finding {
   final examples = <String>{};
 
   String get key => '$family|$check|$summary';
+}
+
+/// One graded problem from one observation, before grouping.
+final class _Problem {
+  _Problem({
+    required this.observation,
+    required this.family,
+    required this.severity,
+    required this.summary,
+    required this.example,
+  });
+
+  final Observation observation;
+  final String family;
+  final Severity severity;
+  final String summary;
+  final String? example;
+
+  String get check =>
+      observation.check == 'names' ? 'labels' : observation.check;
+
+  /// What makes two problems the same occurrence, whatever state showed it.
+  String get occurrence =>
+      '${observation.route}|${observation.config}|$check|$summary|$example';
 }
 
 void main(List<String> args) => exitCode = runReport(args, stdout, stderr);
@@ -151,6 +176,7 @@ int runReport(List<String> args, StringSink stdout, StringSink stderr) {
   final findings = <String, Finding>{};
   final routesByFamily = <String, Set<String>>{};
   final unmapped = <String>{};
+  final problems = <_Problem>[];
   for (final o in observations) {
     if (o.route.startsWith('planted/')) continue;
     final family = _familyOf(o.route, families);
@@ -159,38 +185,56 @@ int runReport(List<String> args, StringSink stdout, StringSink stderr) {
       continue;
     }
     routesByFamily.putIfAbsent(family, () => {}).add(o.route);
-    for (final (severity, graded, example) in _grade(
+    for (final (severity, summary, example) in _grade(
       o,
       chromeLabels,
       ellipsizedAt1x,
     )) {
-      final summary = o.state == 'open' ? 'when open, $graded' : graded;
-      final check = o.check == 'names' ? 'labels' : o.check;
-      final finding = findings.putIfAbsent(
-        '$family|$check|$summary',
-        () => Finding(
+      problems.add(
+        _Problem(
+          observation: o,
           family: family,
-          check: check,
           severity: severity,
           summary: summary,
+          example: example,
         ),
       );
-      finding.routes.add(o.route);
-      if (example != null) finding.examples.add(example);
-      finding.configs.add(o.config);
-      final shot = shots['${o.route}|${o.config}|${o.state}'];
-      if (shot != null && finding.evidence.length < 2) {
-        finding.evidence.add(shot);
-      }
     }
   }
-  // An open state that only moved focus repeats the resting findings.
-  findings.removeWhere((key, finding) {
-    const prefix = 'when open, ';
-    if (!finding.summary.startsWith(prefix)) return false;
-    final rest = finding.summary.substring(prefix.length);
-    return findings.containsKey('${finding.family}|${finding.check}|$rest');
-  });
+  // An open state that only moved focus repeats what the same route showed
+  // at rest in the same configuration. Each resting problem cancels one such
+  // repeat; whatever else the open state shows is its own evidence.
+  final atRest = <String, int>{};
+  for (final problem in problems) {
+    if (problem.observation.state == 'rest') {
+      atRest.update(problem.occurrence, (n) => n + 1, ifAbsent: () => 1);
+    }
+  }
+  for (final problem in problems) {
+    final o = problem.observation;
+    final open = o.state == 'open';
+    if (open && (atRest[problem.occurrence] ?? 0) > 0) {
+      atRest.update(problem.occurrence, (n) => n - 1);
+      continue;
+    }
+    final summary = open ? 'when open, ${problem.summary}' : problem.summary;
+    final finding = findings.putIfAbsent(
+      '${problem.family}|${problem.check}|$summary',
+      () => Finding(
+        family: problem.family,
+        check: problem.check,
+        severity: problem.severity,
+        summary: summary,
+      ),
+    );
+    finding.routes.add(o.route);
+    if (problem.example case final example?) finding.examples.add(example);
+    finding.configs.add(o.config);
+    final shot = shots['${o.route}|${o.config}|${o.state}'];
+    if (shot != null && finding.evidence.length < 2) {
+      finding.evidence.add(shot);
+    }
+  }
   final reviewed = _mergeVisual(dir, families, findings, stderr);
   for (final family in families) {
     if (!routesByFamily.containsKey(family)) {
