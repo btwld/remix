@@ -3,6 +3,7 @@
 library;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:registry_source/fortal.dart';
@@ -66,6 +67,29 @@ void main() {
       });
     }
   }
+
+  testWidgets('200% text scales a badge and a custom child, not the initials', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpRemixApp(
+      const Column(
+        children: [
+          FortalAvatar(
+            size: .size8,
+            label: 'RF',
+            badge: FortalBadge(label: '3'),
+          ),
+          FortalAvatar(size: .size8, child: Text('me')),
+        ],
+      ),
+    );
+
+    expect(paintedFontSize(tester, 'RF', at: 10), 10);
+    expect(paintedFontSize(tester, '3', at: 10), 20);
+    expect(paintedFontSize(tester, 'me', at: 10), 20);
+  });
 
   testWidgets('three initials stay on one line when a caller enlarges them', (
     tester,

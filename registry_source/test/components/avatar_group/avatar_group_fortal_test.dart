@@ -436,6 +436,7 @@ void main() {
           reason: '${large.count} must sit inside ${large.circle}',
         );
         expect(large.count, regular.count);
+        expect(paintedFontSize(tester, '+3', at: 10), 10);
       });
     }
   });

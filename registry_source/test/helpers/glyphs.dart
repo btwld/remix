@@ -34,3 +34,12 @@ bool insideCircle(Rect rect, Rect square) {
     rect.bottomRight,
   ].every((corner) => (corner - square.center).distance <= radius + 1e-6);
 }
+
+/// The size [text] paints a font of [at] logical pixels at, after its text
+/// scaler.
+double paintedFontSize(WidgetTester tester, String text, {required double at}) {
+  return tester
+      .renderObject<RenderParagraph>(find.text(text))
+      .textScaler
+      .scale(at);
+}

@@ -1,8 +1,9 @@
 ## Unreleased
 
 - Keep `FortalAvatar` initials inside the circle at large text sizes. The
-  circle has a fixed size, so its glyphs now ignore the text scale, the
-  `FortalAvatarGroup` `+N` counter included. At 200% text, size1 no longer
+  circle has a fixed size, so its label now ignores the text scale, the
+  `FortalAvatarGroup` `+N` counter included; a badge and a custom child
+  still follow it. At 200% text, size1 no longer
   clips its initials to one letter and sizes 1 to 3 no longer spill past the
   edge. The label also stays on one line, so three initials never wrap
   inside the clip.

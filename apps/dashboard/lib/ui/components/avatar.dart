@@ -100,9 +100,11 @@ AvatarStyler _base(UiAvatarSize size, {required int fallbackLength}) {
   return AvatarStyler()
       .clipBehavior(.antiAlias)
       .label(
-        TextStyler(
-          style: _fallbackText(size, fallbackLength).mix(),
-        ).fontWeight(UiTokens.fontWeightMedium()).maxLines(1).softWrap(false),
+        TextStyler(style: _fallbackText(size, fallbackLength).mix())
+            .fontWeight(UiTokens.fontWeightMedium())
+            .maxLines(1)
+            .softWrap(false)
+            .wrap(WidgetModifierConfig.modifier(const _AvatarGlyphScaleMix())),
       )
       .icon(.size(icon))
       .size(dimension, dimension)
@@ -113,16 +115,16 @@ AvatarStyler _base(UiAvatarSize size, {required int fallbackLength}) {
           curve: UiMotion.easeEnter,
           blurSigma: UiMotion.blurSoft,
         ),
-      )
-      .wrap(WidgetModifierConfig.modifier(const _AvatarGlyphScaleMix()));
+      );
 }
 
-/// Keeps every glyph inside the avatar at a text scale of 1: the initials, a
-/// caller's `labelBuilder`, and the avatar group's `+N` counter, whose
-/// text swap reads the ambient [MediaQuery] rather than the label spec.
+/// Keeps the label at a text scale of 1: the initials, and whatever a
+/// `labelBuilder` returns, such as the avatar group's `+N` counter.
 ///
 /// The circle does not grow with text, and each size's type is a fraction of
-/// its circle, so the initials belong to the graphic, as icons do.
+/// its circle, so the label belongs to the graphic, as icons do. It wraps the
+/// label rather than the avatar so a badge and a custom child keep the
+/// system text scale.
 final class _AvatarGlyphScaleMix extends ModifierMix<_AvatarGlyphScale> {
   const _AvatarGlyphScaleMix();
 
