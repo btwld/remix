@@ -234,7 +234,7 @@ Future<void> reviewRoute(
     Future<List<_Node>> inspect(String state) async {
       final suffix = state == 'rest' ? '' : '-$state';
       final shot = 'shots/$slug/${config.id}$suffix.png';
-      await _writePng(tester, boundary, '$out/$shot', ratio);
+      final pixels = (await _writePng(tester, boundary, '$out/$shot', ratio))!;
       record('screenshot', 'info', null, state: state, path: shot);
 
       final text = _textProblems(boundary);
@@ -249,11 +249,7 @@ Future<void> reviewRoute(
         state: state,
       );
 
-      final contrast = _contrastProblems(
-        boundary,
-        await _pixels(tester, boundary, ratio),
-        ratio,
-      );
+      final contrast = _contrastProblems(boundary, pixels, ratio);
       record(
         'contrast',
         contrast.isEmpty ? 'pass' : 'fail',
@@ -428,14 +424,15 @@ List<String> _describe(Iterable<FlutterErrorDetails> errors) => [
 ];
 
 /// Writes the render cropped to its content, so the file shows the component
-/// rather than an empty stage around it.
-Future<void> _writePng(
+/// rather than an empty stage around it. Returns the uncropped pixels, which
+/// the contrast check reads rather than rasterizing the frame a second time.
+Future<_Pixels?> _writePng(
   WidgetTester tester,
   RenderRepaintBoundary boundary,
   String path,
   double ratio,
-) async {
-  await tester.runAsync(() async {
+) {
+  return tester.runAsync(() async {
     final image = await boundary.toImage(pixelRatio: ratio);
     try {
       final raw = (await image.toByteData())!.buffer.asUint8List();
@@ -456,6 +453,8 @@ Future<void> _writePng(
       } finally {
         cropped.dispose();
       }
+
+      return (rgba: raw, width: image.width, height: image.height);
     } finally {
       image.dispose();
     }
