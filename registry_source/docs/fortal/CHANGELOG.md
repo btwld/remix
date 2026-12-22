@@ -15,7 +15,10 @@
   overflowed. Segments keep their natural widths while the group fits;
   past that the squares and the chevron keep theirs and the labelled ones
   share the rest, shortest first, none under its sides, its icon and its
-  height. A group too narrow even for that clips at its frame.
+  height. A group too narrow even for that clips its segments and their
+  highlight at its frame and scrolls: keyboard focus and assistive
+  technology bring a clipped segment into view, and every segment keeps its
+  semantics node.
   `FortalTextSwap` takes `maxLines` and `overflow` for the one-line label.
 - Add `FortalActionButton`: a solid 40px button with 18px sides that runs an
   async action and shows it in place. The label crossfades to a pending

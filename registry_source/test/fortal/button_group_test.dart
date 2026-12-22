@@ -72,9 +72,10 @@ RenderParagraph _label(WidgetTester tester, String text) =>
 double _natural(WidgetTester tester, String text) =>
     _label(tester, text).getMaxIntrinsicWidth(double.infinity) + 28;
 
-/// The render object that lays the segments out.
-Finder get _row => find.byWidgetPredicate(
-  (widget) => widget.runtimeType.toString() == '_Segments',
+/// The render object that clips and scrolls a group too narrow for its
+/// segments.
+Finder get _viewport => find.byWidgetPredicate(
+  (widget) => widget.runtimeType.toString() == '_SegmentViewport',
 );
 
 Future<TestGesture> _mouse(WidgetTester tester) async {
@@ -385,7 +386,7 @@ void main() {
         );
 
         expect(
-          tester.renderObject(_row),
+          tester.renderObject(_viewport),
           isNot(paints..clipRect(rect: Rect.fromLTWH(0, 0, width - 2, 38))),
           reason: '$width',
         );
@@ -421,7 +422,7 @@ void main() {
       expect(tester.getSize(_segment('Archive the lot')).width, 41.5);
       // An ellipsized label clips itself; the row, which fits, does not.
       expect(
-        tester.renderObject(_row),
+        tester.renderObject(_viewport),
         isNot(paints..clipRect(rect: const Rect.fromLTWH(0, 0, 135, 38))),
       );
     });
@@ -443,7 +444,7 @@ void main() {
         ),
       );
       await tester.pumpRemixApp(group(400));
-      expect(tester.renderObject(_row), isNot(paints..clipRect()));
+      expect(tester.renderObject(_viewport), isNot(paints..clipRect()));
 
       await tester.pumpRemixApp(group(120));
       expect(tester.takeException(), isNull);
@@ -454,7 +455,7 @@ void main() {
       // Two labels, the square and the chevron need 148px of the 118px
       // inside the border.
       expect(
-        tester.renderObject(_row),
+        tester.renderObject(_viewport),
         paints..clipRect(rect: const Rect.fromLTWH(0, 0, 118, 38)),
       );
     });
@@ -480,8 +481,151 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(tester.getSize(find.byType(_Group)).width, 100);
       expect(
-        tester.renderObject(_row),
+        tester.renderObject(_viewport),
         paints..clipRect(rect: const Rect.fromLTWH(0, 0, 98, 38)),
+      );
+    });
+
+    for (final direction in TextDirection.values) {
+      testWidgets('a group narrower than its squares keeps every action in '
+          'the semantics tree, and focus scrolls one into view in '
+          '${direction.name}', (tester) async {
+        final semantics = tester.ensureSemantics();
+        final pressed = <String>[];
+        Future<void> pump(double width) => tester.pumpRemixApp(
+          SizedBox(
+            width: width,
+            child: _group(
+              menu: false,
+              items: [
+                for (final name in ['Copy', 'Share'])
+                  FortalButtonGroupItem(
+                    icon: RemixIcons.copy,
+                    semanticLabel: name,
+                    onPressed: () => pressed.add(name),
+                  ),
+              ],
+            ),
+          ),
+          textDirection: direction,
+        );
+        Rect inside() => tester.getRect(find.byType(_Group)).deflate(1);
+        Rect copy() => tester.getRect(find.byType(RemixIconButton).first);
+        Rect share() => tester.getRect(find.byType(RemixIconButton).last);
+
+        for (final width in [78.0, 40.0, 78.0]) {
+          await pump(width);
+          expect(
+            find.semantics.byLabel('Share'),
+            findsOne,
+            reason: 'Share has a semantics node at ${width}px',
+          );
+        }
+
+        await pump(40);
+        expect(copy(), inside());
+        expect(share().overlaps(inside()), isFalse);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(
+          share(),
+          inside(),
+          reason: 'The focused segment scrolls into the frame.',
+        );
+        expect(
+          tester.renderObject(_viewport),
+          paints..clipRect(rect: const Rect.fromLTWH(0, 0, 38, 38)),
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        expect(pressed, ['Share']);
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pump();
+        expect(copy(), inside(), reason: 'Focus moving back scrolls back.');
+
+        tester.semantics.showOnScreen(find.semantics.byLabel('Share'));
+        await tester.pump();
+        expect(
+          share(),
+          inside(),
+          reason: 'Assistive technology scrolls a clipped segment in.',
+        );
+
+        await pump(78);
+        expect(
+          copy().expandToInclude(share()),
+          inside(),
+          reason: 'A group that fits again shows both.',
+        );
+        expect(tester.renderObject(_viewport), isNot(paints..clipRect()));
+        semantics.dispose();
+      });
+    }
+
+    testWidgets('a clipped group clips the highlight of a half-shown '
+        'segment at its frame', (tester) async {
+      final boundary = GlobalKey();
+      await tester.pumpRemixApp(
+        _scaled(
+          2,
+          RepaintBoundary(
+            key: boundary,
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: SizedBox(
+                width: 100,
+                child: _group(
+                  items: [
+                    for (final label in ['Save', 'Rebase', 'Squash'])
+                      FortalButtonGroupItem(
+                        label: label,
+                        onPressed: label == 'Squash' ? () {} : null,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final frame = tester.getRect(find.byType(_Group));
+      final origin = tester.getRect(find.byKey(boundary)).topLeft;
+      expect(frame.width, 100);
+      final rest = await capturePixels(tester, boundary);
+
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(frame.centerLeft + const Offset(82, 0));
+      await tester.pumpAndSettle();
+      expect(_highlightOpacity(tester), 1);
+      final hovered = await capturePixels(tester, boundary);
+
+      List<(int, int)> changed(Rect area) {
+        final within =
+            (area.shift(-origin).topLeft * pixelScale.toDouble()) &
+            (area.size * pixelScale.toDouble());
+        return [
+          for (var y = within.top.ceil(); y < within.bottom.floor(); y++)
+            for (var x = within.left.ceil(); x < within.right.floor(); x++)
+              if (rest.at(x, y) != hovered.at(x, y)) (x, y),
+        ];
+      }
+
+      expect(
+        changed(frame.deflate(1)),
+        isNotEmpty,
+        reason: 'The highlight shows inside the frame.',
+      );
+      expect(
+        changed(
+          Rect.fromLTRB(frame.right, frame.top, frame.right + 20, frame.bottom),
+        ),
+        isEmpty,
+        reason: 'The highlight paints nothing past the frame.',
       );
     });
 
@@ -519,7 +663,7 @@ void main() {
         lessThan(frame.left),
       );
       expect(
-        tester.renderObject(_row),
+        tester.renderObject(_viewport),
         paints..clipRect(rect: const Rect.fromLTWH(0, 0, 98, 38)),
       );
     });

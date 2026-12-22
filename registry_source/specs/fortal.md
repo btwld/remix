@@ -886,8 +886,12 @@ segments take fair shares of the rest, shortest first, with their labels
 ellipsized. Even shares, as flexible row children take, would cut a long
 label beside a short one in a group that fits. No labelled segment narrows
 under its least width: its sides around its icon and the gap after it, and
-never less than its height. A group too narrow even for those clips its
-segments at the frame. Keyboard focus draws the focus ring on the
+never less than its height. A group too narrow even for those becomes a
+horizontal viewport: it clips the segments and their highlight at the frame,
+keeps every segment's semantics node, and scrolls a segment into view when
+keyboard focus or assistive technology reaches it. A pointer does not scroll
+it. The clip applies only then, so the focus ring of a group that fits shows
+outside the frame. Keyboard focus draws the focus ring on the
 segment. A segment follows its action across a reorder,
 including a move into the first position. The group matches the accessible
 name and occurrence by default. Supply a stable `FortalButtonGroupItem.key`
