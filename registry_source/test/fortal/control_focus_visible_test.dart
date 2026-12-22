@@ -95,7 +95,11 @@ Future<Uint32List> _capture(WidgetTester tester) async {
   );
   return (await tester.runAsync(() async {
     final image = await boundary.toImage();
-    return (await image.toByteData())!.buffer.asUint32List();
+    try {
+      return (await image.toByteData())!.buffer.asUint32List();
+    } finally {
+      image.dispose();
+    }
   }))!;
 }
 
