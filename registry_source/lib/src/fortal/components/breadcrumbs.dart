@@ -594,10 +594,21 @@ class _RenderTrail extends RenderBox
   }
 
   /// The first step's baseline, as a row's first baseline is its first
-  /// item's: the chevron glyphs sit on their own.
+  /// item's: the chevron glyphs sit on their own. A child left out of layout
+  /// has none to ask for, so an empty trail, whose only child is the hidden
+  /// mark, has no baseline.
   @override
-  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
-      defaultComputeDistanceToFirstActualBaseline(baseline);
+  double? computeDistanceToActualBaseline(TextBaseline baseline) {
+    for (final (index, child) in getChildrenAsList().indexed) {
+      if (_leftOut(index)) continue;
+      final distance = child.getDistanceToActualBaseline(baseline);
+      if (distance != null) {
+        return (child.parentData! as _TrailParentData).offset.dy + distance;
+      }
+    }
+
+    return null;
+  }
 
   /// The mark and the steps under it take no pointer.
   @override

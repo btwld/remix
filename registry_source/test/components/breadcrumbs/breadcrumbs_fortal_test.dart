@@ -922,6 +922,27 @@ void main() {
       );
     });
 
+    testWidgets('an empty trail in a baseline row has no baseline', (
+      tester,
+    ) async {
+      await tester.pumpRemixApp(
+        const Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [FortalBreadcrumbs(items: [])],
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      final trail = tester.renderObject<RenderBox>(_trail);
+      expect(
+        trail.getDryBaseline(trail.constraints, TextBaseline.alphabetic),
+        isNull,
+      );
+      expect(tester.getSize(find.byType(FortalBreadcrumbs)), Size.zero);
+    });
+
     testWidgets('the dry baseline matches the laid-out one', (tester) async {
       await tester.pumpRemixApp(
         const SizedBox(
