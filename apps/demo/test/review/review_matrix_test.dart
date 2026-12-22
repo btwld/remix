@@ -10,7 +10,7 @@
 /// ```
 ///
 /// `--dart-define=FORTAL_REVIEW_ONLY=<substring>` limits the run to matching
-/// routes. The test records what it sees. Severity is decided by the report.
+/// routes; `tool/review.sh` passes the environment variable of that name on. The test records what it sees. Severity is decided by the report.
 library;
 
 import 'dart:convert';
@@ -126,7 +126,8 @@ void main() {
 }
 
 /// Splits the routes under [directories] into those a run filtered to [only]
-/// reviews and those it skips.
+/// reviews and those it skips. The planted stories are never skipped, so a
+/// filtered run still proves its checks fire.
 ({List<String> routes, List<String> skipped}) reviewScope(
   List<WidgetbookNode> directories, {
   required String only,
@@ -135,9 +136,12 @@ void main() {
     children: directories,
   ).leaves.whereType<WidgetbookUseCase>().map((useCase) => useCase.path);
 
+  bool reviewed(String path) =>
+      path.startsWith('planted/') || path.contains(only);
+
   return (
-    routes: [...all.where((path) => path.contains(only))],
-    skipped: [...all.where((path) => !path.contains(only))],
+    routes: [...all.where(reviewed)],
+    skipped: [...all.where((path) => !reviewed(path))],
   );
 }
 
