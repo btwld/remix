@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:registry_source/fortal.dart';
@@ -69,6 +70,18 @@ Map<Element, ScrollableState> _alwaysVisibleBars(
         )
         .first,
 };
+
+/// A host app's scroll behavior that lets a mouse drag scroll, as the
+/// dashboard's does.
+class _MouseDragBehavior extends ScrollBehavior {
+  const _MouseDragBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+    ...super.dragDevices,
+    PointerDeviceKind.mouse,
+  };
+}
 
 void main() {
   // Measured on the unfixed recipes: the large-text fixes must not move them.
@@ -167,6 +180,33 @@ void main() {
         ),
       );
       expect(_panel(t, calendar).width, moreOrLessEquals(width, epsilon: 0.01));
+    });
+  }
+
+  for (final family in ['picker', 'range-picker']) {
+    testWidgets('a mouse drag scrolls the cut-short $family popup when the '
+        'host app lets a mouse drag scroll', (t) async {
+      final calendar = await _open(
+        t,
+        family,
+        scale: 1,
+        height: 500,
+        picker: ScrollConfiguration(
+          behavior: const _MouseDragBehavior(),
+          child: fixture(family),
+        ),
+      );
+      final scroller = _scroller(t, calendar, Axis.vertical);
+      expect(scroller.position.maxScrollExtent, greaterThan(0));
+
+      final before = scroller.position.pixels;
+      await t.drag(
+        calendar,
+        const Offset(0, -100),
+        kind: PointerDeviceKind.mouse,
+      );
+      await t.pumpAndSettle();
+      expect(scroller.position.pixels, greaterThan(before));
     });
   }
 }

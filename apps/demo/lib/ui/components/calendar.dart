@@ -549,9 +549,15 @@ final class _CalendarScrollCue extends WidgetModifier<_CalendarScrollCue> {
   const _CalendarScrollCue();
 
   @override
-  Widget build(Widget child) => ScrollConfiguration(
-    behavior: const _CalendarScrollBehavior(),
-    child: child,
+  Widget build(Widget child) => Builder(
+    // The cue adds a scrollbar; which pointers drag stays the host app's
+    // choice.
+    builder: (context) => ScrollConfiguration(
+      behavior: const _CalendarScrollBehavior().copyWith(
+        dragDevices: ScrollConfiguration.of(context).dragDevices,
+      ),
+      child: child,
+    ),
   );
 
   @override
