@@ -160,6 +160,21 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('popover reopens when Invite is clicked while it is closing', (
+    tester,
+  ) async {
+    await _openStory(tester, 'remixpopover/popover-component');
+    await _tap(tester, find.text('Invite'));
+    expect(find.text('Invite teammates'), findsOneWidget);
+
+    await tester.tap(find.text('Invite'));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Invite teammates'), findsOneWidget);
+    await _tap(tester, find.text('Invite'));
+    expect(find.text('Invite teammates'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('text field clears edits and disposes its controller', (
     tester,
   ) async {

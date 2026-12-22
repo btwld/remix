@@ -44,8 +44,12 @@ class _InvitePopoverState extends State<_InvitePopover> {
     super.dispose();
   }
 
-  void _toggle() =>
-      _controller.isOpen ? _controller.close() : _controller.open();
+  /// What the last request asked for. `MenuController.isOpen` stays true
+  /// until the exit animation ends, so it cannot tell a click during the exit
+  /// from a click on an open popover.
+  var _openRequested = false;
+
+  void _toggle() => _openRequested ? _controller.close() : _controller.open();
 
   @override
   Widget build(BuildContext context) => FortalPopover(
@@ -53,6 +57,14 @@ class _InvitePopoverState extends State<_InvitePopover> {
     openOnTap: false,
     triggerFocusNode: _triggerFocus,
     consumeOutsideTaps: widget.consumeOutsideTaps,
+    onOpenRequested: (position, showOverlay) {
+      _openRequested = true;
+      showOverlay();
+    },
+    onCloseRequested: (hideOverlay) {
+      _openRequested = false;
+      hideOverlay();
+    },
     popoverChild: SizedBox(
       width: 280,
       child: Column(
