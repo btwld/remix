@@ -44,7 +44,12 @@ final _subjects = <String, (Widget, Finder)>{
   ),
 };
 
-Future<void> _pump(WidgetTester tester, Widget child, double scale) async {
+Future<void> _pump(
+  WidgetTester tester,
+  Widget child,
+  double scale, {
+  NavigationMode navigationMode = .traditional,
+}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(900, 500);
   addTearDown(tester.view.reset);
@@ -57,9 +62,10 @@ Future<void> _pump(WidgetTester tester, Widget child, double scale) async {
           pageBuilder: (context, _, _) => builder(context),
         ),
         builder: (context, navigator) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(scale)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(scale),
+            navigationMode: navigationMode,
+          ),
           child: navigator!,
         ),
         home: Center(
@@ -141,5 +147,54 @@ void main() {
         );
       });
     }
+  }
+
+  // Directional navigation keeps a disabled control focusable.
+  for (final (name, picker) in [
+    (
+      'date picker trigger',
+      FortalDatePicker(
+        value: null,
+        firstDate: DateTime(2025),
+        lastDate: DateTime(2028, 12, 31),
+        semanticLabel: 'Appointment date',
+        enabled: false,
+        onChanged: (_) {},
+      ),
+    ),
+    (
+      'date range picker trigger',
+      FortalDateRangePicker(
+        value: null,
+        firstDate: DateTime(2025),
+        lastDate: DateTime(2028, 12, 31),
+        semanticLabel: 'Reporting period',
+        enabled: false,
+        onChanged: (_) {},
+      ),
+    ),
+  ]) {
+    testWidgets('keyboard focus under directional navigation paints nothing '
+        'on the disabled $name', (tester) async {
+      await _pump(tester, picker, 1, navigationMode: .directional);
+      final resting = await _capture(tester);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .getRect(find.byType(RemixButton))
+            .contains(FocusManager.instance.primaryFocus!.rect.center),
+        isTrue,
+        reason: 'Tab focuses the disabled $name',
+      );
+      final focused = await _capture(tester);
+
+      var changed = 0;
+      for (var i = 0; i < resting.length; i++) {
+        if (resting[i] != focused[i]) changed++;
+      }
+      expect(changed, 0, reason: 'a disabled control does not ring');
+    });
   }
 }

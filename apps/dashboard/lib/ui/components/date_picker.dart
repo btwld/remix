@@ -224,7 +224,13 @@ ButtonStyler _trigger(BuildContext context) {
       .onHovered(_triggerHover)
       .onPressed(_triggerHover)
       .onFocusVisible(.containerEffects(uiFocusOutline()))
-      .onDisabled(ButtonStyler().wrap(.opacity(0.5)))
+      // Directional navigation still focuses a disabled trigger, which must
+      // not ring.
+      .onDisabled(
+        ButtonStyler()
+            .wrap(.opacity(0.5))
+            .containerEffects(.outline(.style(.none))),
+      )
       .animate(
         AnimationConfig.curve(
           duration: UiMotion.fast,
