@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:demo/ui/ui.dart';
 
@@ -36,7 +38,8 @@ class CatalogMatrix extends StatelessWidget {
 
   /// Widen this for presets whose cells are wider than the default, so the
   /// columns stay aligned instead of overflowing into each other. This is the
-  /// width at 100% text; cells grow with the ambient text scale.
+  /// width at 100% text; cells grow with the ambient text scale and never
+  /// shrink, because the fixed parts of a control keep their size.
   final double cellWidth;
 
   static const _rowLabelWidth = 84.0;
@@ -48,8 +51,14 @@ class CatalogMatrix extends StatelessWidget {
     ).style.copyWith(fontSize: 11, color: FortalTokens.gray11.resolve(context));
     final showRowLabels = rows.any((label) => label.isNotEmpty);
     final textScaler = MediaQuery.textScalerOf(context);
-    final cellWidth = textScaler.scale(this.cellWidth);
-    final rowLabelWidth = textScaler.scale(_rowLabelWidth);
+    final cellWidth = math.max(
+      this.cellWidth,
+      textScaler.scale(this.cellWidth),
+    );
+    final rowLabelWidth = math.max(
+      _rowLabelWidth,
+      textScaler.scale(_rowLabelWidth),
+    );
 
     return Scaffold(
       body: SingleChildScrollView(

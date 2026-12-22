@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:demo/main.dart';
 import 'package:demo/main.directories.g.dart';
 import 'package:flutter/material.dart';
@@ -22,14 +24,14 @@ void main() {
   });
 
   for (final path in routes) {
-    for (final textScale in [1.0, 2.0]) {
+    for (final textScale in [0.85, 1.0, 2.0]) {
       final atScale = textScale == 1
           ? ''
           : ' at ${(textScale * 100).round()}% text';
       testWidgets('Widgetbook route $path renders$atScale', (tester) async {
         tester.view.devicePixelRatio = 1;
         // Catalog stories intentionally show all enum combinations at once.
-        tester.view.physicalSize = Size(4000, 3000 * textScale);
+        tester.view.physicalSize = Size(4000, 3000 * math.max(1, textScale));
         addTearDown(tester.view.reset);
 
         await tester.pumpWidget(
