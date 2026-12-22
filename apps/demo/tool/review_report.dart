@@ -128,6 +128,42 @@ final class _Problem {
       '${observation.route}|${observation.config}|$check|$summary|$example';
 }
 
+/// One run directory: what the matrix test recorded there, and which routes
+/// its filter left out.
+final class _Run {
+  _Run(this.dir)
+    : observations = [
+        for (final file in dir.listSync().whereType<File>())
+          if (file.path.split('/').last.startsWith('observations-'))
+            for (final line in file.readAsLinesSync())
+              if (line.isNotEmpty)
+                Observation(jsonDecode(line) as Map<String, Object?>),
+      ],
+      skipped = switch (File('${dir.path}/scope.json')) {
+        final scope when scope.existsSync() => {
+          ...((jsonDecode(scope.readAsStringSync())
+                      as Map<String, Object?>)['skipped']!
+                  as List)
+              .cast<String>(),
+        },
+        _ => const {},
+      };
+
+  final Directory dir;
+  final List<Observation> observations;
+
+  /// Routes `FORTAL_REVIEW_ONLY` filtered out. Empty for a full run.
+  final Set<String> skipped;
+
+  /// Families with a route this run did not render.
+  Set<String> skippedFamilies(List<String> families) => {
+    for (final route in skipped) ?_familyOf(route, families),
+  };
+}
+
+/// The directory a route's screenshots are written to.
+String _slug(String route) => route.replaceAll(RegExp('[^a-z0-9]+'), '_');
+
 void main(List<String> args) => exitCode = runReport(args, stdout, stderr);
 
 /// Writes the report for `args` and returns the process exit code.
@@ -137,13 +173,8 @@ int runReport(List<String> args, StringSink stdout, StringSink stderr) {
   final before = against == -1 ? null : Directory(positional[against + 1]);
   if (against != -1) positional.removeRange(against, against + 2);
   final dir = Directory(positional.single);
-  final observations = [
-    for (final file in dir.listSync().whereType<File>())
-      if (file.path.split('/').last.startsWith('observations-'))
-        for (final line in file.readAsLinesSync())
-          if (line.isNotEmpty)
-            Observation(jsonDecode(line) as Map<String, Object?>),
-  ];
+  final run = _Run(dir);
+  final observations = run.observations;
   final harness = observations.where((o) => o.check == 'harness').toList();
   if (harness.isNotEmpty) {
     for (final o in harness) {
@@ -240,8 +271,11 @@ int runReport(List<String> args, StringSink stdout, StringSink stderr) {
     }
   }
   final reviewed = _mergeVisual(dir, families, findings, stderr);
+  final untested = run
+      .skippedFamilies(families)
+      .difference(routesByFamily.keys.toSet());
   for (final family in families) {
-    if (!routesByFamily.containsKey(family)) {
+    if (!routesByFamily.containsKey(family) && !untested.contains(family)) {
       findings['$family|story'] = Finding(
         family: family,
         check: 'story',
@@ -276,7 +310,7 @@ int runReport(List<String> args, StringSink stdout, StringSink stderr) {
   );
   File(
     '${dir.path}/matrix.md',
-  ).writeAsStringSync(_matrix(families, routesByFamily, sorted));
+  ).writeAsStringSync(_matrix(families, routesByFamily, untested, sorted));
 
   final counts = {
     for (final severity in Severity.values)
@@ -285,7 +319,8 @@ int runReport(List<String> args, StringSink stdout, StringSink stderr) {
   stdout
     ..writeln('observations: ${observations.length}')
     ..writeln(
-      'families: ${families.length}, with stories: ${routesByFamily.length}',
+      'families: ${families.length}, with stories: ${routesByFamily.length}'
+      '${untested.isEmpty ? '' : ', untested: ${untested.length}'}',
     )
     ..writeln('findings: $counts')
     ..writeln('unmapped routes: ${unmapped.isEmpty ? 'none' : unmapped}')
@@ -294,7 +329,7 @@ int runReport(List<String> args, StringSink stdout, StringSink stderr) {
       '${reviewed.length < families.length ? ', missing ${families.where((f) => !reviewed.contains(f)).join(' ')}' : ''}',
     )
     ..writeln('wrote matrix.md, issues.md and findings.json in ${dir.path}');
-  if (before != null) _compare(dir, before, stdout);
+  if (before != null) _compare(run, _Run(before), families, stdout);
 
   return plantedOk ? 0 : 1;
 }
@@ -305,13 +340,23 @@ int runReport(List<String> args, StringSink stdout, StringSink stderr) {
 /// rows were written by a person from screenshots, so a changed shot only marks
 /// them stale. Shots compare by bytes: Flutter's PNG encoder is deterministic,
 /// and a byte-only difference errs toward a second look.
-void _compare(Directory now, Directory before, StringSink stdout) {
-  Map<String, Map<String, Object?>> automated(Directory run) => {
+void _compare(_Run now, _Run before, List<String> families, StringSink stdout) {
+  // A family either run filtered out, even in part, was not measured twice.
+  final notCompared = {
+    ...now.skippedFamilies(families),
+    ...before.skippedFamilies(families),
+  }.toList()..sort();
+  final skippedShots = {
+    for (final route in [...now.skipped, ...before.skipped]) _slug(route),
+  };
+  Map<String, Map<String, Object?>> automated(_Run run) => {
     for (final finding
-        in (jsonDecode(File('${run.path}/findings.json').readAsStringSync())
+        in (jsonDecode(File('${run.dir.path}/findings.json').readAsStringSync())
                 as List<Object?>)
             .cast<Map<String, Object?>>())
-      if (finding['check'] != 'visual') _diffKey(finding): finding,
+      if (finding['check'] != 'visual' &&
+          !notCompared.contains(finding['family']))
+        _diffKey(finding): finding,
   };
   final was = automated(before);
   final found = automated(now);
@@ -320,17 +365,19 @@ void _compare(Directory now, Directory before, StringSink stdout) {
   final added = found.keys.where((key) => !was.containsKey(key)).toList()
     ..sort();
 
-  Map<String, File> shots(Directory run) {
-    final root = Directory('${run.path}/shots');
+  String routeOf(String shot) => shot.split('/').first;
+  Map<String, File> shots(_Run run) {
+    final root = Directory('${run.dir.path}/shots');
     if (!root.existsSync()) return {};
     return {
       for (final file in root.listSync(recursive: true).whereType<File>())
         if (file.path.endsWith('.png'))
-          file.path.substring(root.path.length + 1): file,
+          if (file.path.substring(root.path.length + 1) case final shot
+              when !skippedShots.contains(routeOf(shot)))
+            shot: file,
     };
   }
 
-  String routeOf(String shot) => shot.split('/').first;
   final oldShots = shots(before);
   final newShots = shots(now);
   final oldRoutes = {for (final shot in oldShots.keys) routeOf(shot)};
@@ -345,7 +392,7 @@ void _compare(Directory now, Directory before, StringSink stdout) {
   final gone = oldRoutes.difference(newRoutes);
 
   final stale = [
-    for (final file in before.listSync().whereType<File>())
+    for (final file in before.dir.listSync().whereType<File>())
       if (file.path.split('/').last.startsWith('visual-'))
         for (final line in file.readAsLinesSync())
           if (line.trim().isNotEmpty)
@@ -359,12 +406,15 @@ void _compare(Directory now, Directory before, StringSink stdout) {
   String line(String label, Map<String, Object?> finding) =>
       '  $label ${finding['severity']} ${finding['family']} '
       '${finding['check']}: ${finding['summary']}';
-  final name = before.path.split('/').where((part) => part.isNotEmpty).last;
+  final name = before.dir.path.split('/').where((part) => part.isNotEmpty).last;
   stdout
     ..writeln(
       'against $name: ${was.length} -> ${found.length} automated findings',
     )
     ..writeln('resolved ${resolved.length}, added ${added.length}');
+  if (notCompared.isNotEmpty) {
+    stdout.writeln('not compared: ${notCompared.join(' ')}');
+  }
   for (final key in resolved) {
     stdout.writeln(line('RESOLVED', was[key]!));
   }
@@ -383,7 +433,7 @@ void _compare(Directory now, Directory before, StringSink stdout) {
       '(${row['evidence']})',
     );
   }
-  File('${now.path}/diff-vs-$name.json').writeAsStringSync(
+  File('${now.dir.path}/diff-vs-$name.json').writeAsStringSync(
     const JsonEncoder.withIndent(' ').convert({
       'resolved': [for (final key in resolved) was[key]],
       'added': [for (final key in added) found[key]],
@@ -391,6 +441,7 @@ void _compare(Directory now, Directory before, StringSink stdout) {
       'new_routes': appeared.toList()..sort(),
       'gone_routes': gone.toList()..sort(),
       'stale_visual': stale,
+      'not_compared': notCompared,
     }),
   );
 }
@@ -719,9 +770,11 @@ String _issues(List<Finding> findings) {
 String _matrix(
   List<String> families,
   Map<String, Set<String>> routes,
+  Set<String> untested,
   List<Finding> findings,
 ) {
   String cell(String family, String check) {
+    if (untested.contains(family)) return 'untested';
     if (!routes.containsKey(family)) return 'n/a';
     final worst = findings
         .where((f) => f.family == family && f.check == check)
@@ -738,7 +791,8 @@ String _matrix(
     ..writeln()
     ..writeln(
       'Each cell is the worst finding for that family and check, or `ok`. '
-      '`n/a` means the family has no Widgetbook story.',
+      '`n/a` means the family has no Widgetbook story, and `untested` that '
+      'the run was filtered to other stories.',
     )
     ..writeln()
     ..writeln('| family | stories | ${_columns.join(' | ')} |')

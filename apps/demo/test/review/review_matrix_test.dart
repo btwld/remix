@@ -102,13 +102,14 @@ void main() {
   // One file per process, so parallel shards never share a writer.
   final log = File('$_out/observations-$pid.jsonl')
     ..createSync(recursive: true);
-  final routes = WidgetbookRoot(children: _directories).leaves
-      .whereType<WidgetbookUseCase>()
-      .map((useCase) => useCase.path)
-      .where((path) => path.contains(_only))
-      .toList();
+  final scope = reviewScope(_directories, only: _only);
+  // The report cannot tell a family the filter skipped from one with no
+  // story unless the run says what it left out.
+  File(
+    '$_out/scope.json',
+  ).writeAsStringSync(jsonEncode({'only': _only, 'skipped': scope.skipped}));
 
-  for (final route in routes) {
+  for (final route in scope.routes) {
     for (final config in _configs) {
       testWidgets(
         'review $route ${config.id}',
@@ -122,6 +123,22 @@ void main() {
       );
     }
   }
+}
+
+/// Splits the routes under [directories] into those a run filtered to [only]
+/// reviews and those it skips.
+({List<String> routes, List<String> skipped}) reviewScope(
+  List<WidgetbookNode> directories, {
+  required String only,
+}) {
+  final all = WidgetbookRoot(
+    children: directories,
+  ).leaves.whereType<WidgetbookUseCase>().map((useCase) => useCase.path);
+
+  return (
+    routes: [...all.where((path) => path.contains(only))],
+    skipped: [...all.where((path) => !path.contains(only))],
+  );
 }
 
 /// Reviews [route] from [directories] in one [config] and appends what it
