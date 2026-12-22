@@ -6,9 +6,18 @@
 # FORTAL_REVIEW_ONLY=<substring> limits the run to matching routes.
 set -euo pipefail
 
-out="$(mkdir -p "$1" && cd "$1" && pwd)"
+out="$(mkdir -p "$1" && cd "$1" && pwd -P)"
 report=("$out")
-if [[ "${2:-}" == --against ]]; then report+=(--against "$(cd "$3" && pwd)"); fi
+if [[ "${2:-}" == --against ]]; then
+  against="$(cd "$3" && pwd -P)"
+  # This run would overwrite the baseline's findings and then compare the new
+  # file with itself.
+  if [[ "$against" == "$out" ]]; then
+    echo "review.sh: $1 is the baseline; write this run somewhere else" >&2
+    exit 64
+  fi
+  report+=(--against "$against")
+fi
 cd "$(dirname "$0")/.."
 
 rm -f "$out"/observations-*.jsonl

@@ -71,5 +71,23 @@ void main() {
         contains('--dart-define=FORTAL_REVIEW_ONLY=remixdialog/'),
       );
     });
+
+    test('refuses the baseline as its output before clearing anything', () {
+      final earlier = File('${root.path}/out/observations-1.jsonl')
+        ..createSync(recursive: true);
+      Link('${root.path}/alias').createSync('${root.path}/out');
+
+      final result = Process.runSync('bash', [
+        'tool/review.sh',
+        '${root.path}/alias',
+        '--against',
+        '${root.path}/out',
+      ], environment: environment);
+
+      expect(result.exitCode, 64);
+      expect(result.stderr, contains('is the baseline'));
+      expect(earlier.existsSync(), isTrue);
+      expect(calls('flutter'), isEmpty);
+    });
   }, skip: Platform.isWindows ? 'review.sh is a bash script' : null);
 }

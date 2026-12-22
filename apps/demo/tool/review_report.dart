@@ -173,6 +173,15 @@ int runReport(List<String> args, StringSink stdout, StringSink stderr) {
   final before = against == -1 ? null : Directory(positional[against + 1]);
   if (against != -1) positional.removeRange(against, against + 2);
   final dir = Directory(positional.single);
+  // Writing this run's findings.json would replace the one to compare with.
+  if (before != null &&
+      before.resolveSymbolicLinksSync() == dir.resolveSymbolicLinksSync()) {
+    stderr.writeln(
+      '${before.path} is the run being reported; pass an earlier run to '
+      '--against',
+    );
+    return 64;
+  }
   final run = _Run(dir);
   final observations = run.observations;
   final harness = observations.where((o) => o.check == 'harness').toList();
