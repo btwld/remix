@@ -373,16 +373,22 @@ Future<void> reviewRoute(
       return !listEquals(fresh, resting);
     }
 
+    var restored = true;
     if (await leaked()) {
-      // The same keys put a toggle back.
+      // The same keys put a toggle back. Nothing the harness can send puts
+      // back a value the story replaced, so that is recorded for the report:
+      // this story's later rows start from the changed state.
       await _open(tester, shell(), ratio);
-      if (await leaked()) {
-        throw _HarnessFailure(
-          'state outlives the story: a fresh mount no longer rests as it '
-          'did before the first control was activated',
-        );
-      }
+      restored = !await leaked();
     }
+    record(
+      'isolation',
+      restored ? 'pass' : 'fail',
+      restored
+          ? null
+          : 'a fresh mount no longer rests as it did before the first '
+                'control was activated',
+    );
     await tester.pumpWidget(const SizedBox.shrink());
   } on _HarnessFailure catch (failure) {
     record('harness', 'fail', failure.message);

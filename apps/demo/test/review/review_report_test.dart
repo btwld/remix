@@ -49,6 +49,17 @@ void main() {
     expect(now.matrixCell('button', 'render'), 'ok');
   });
 
+  test('a story whose state outlives it shows in the matrix', () {
+    final now = run('now')
+      ..observe(_button, 'light-1x-ltr', 'isolation', 'fail', detail: 'changed')
+      ..observe(_button, 'light-1x-rtl', 'isolation', 'pass');
+
+    now.report();
+
+    expect(now.findings().single, containsPair('configs', ['light-1x-ltr']));
+    expect(now.matrixCell('button', 'isolation'), 'medium');
+  });
+
   for (final order in [
     ['light-1x-rtl', 'light-1x-ltr'],
     ['light-1x-ltr', 'light-1x-rtl'],

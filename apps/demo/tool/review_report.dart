@@ -55,6 +55,7 @@ const _columns = [
   'focusVisible',
   'hover',
   'interaction',
+  'isolation',
   'visual',
 ];
 
@@ -509,6 +510,16 @@ List<(Severity, String, String?)> _grade(
             'throws during $when: ${_short(message)}',
             null,
           ),
+      ];
+    case 'isolation':
+      if (o.status != 'fail') return const [];
+      return [
+        (
+          Severity.medium,
+          'story keeps state outside its widgets, so its later '
+              'configurations start from changed state',
+          null,
+        ),
       ];
     case 'text':
       return [

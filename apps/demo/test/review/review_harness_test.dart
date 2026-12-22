@@ -304,26 +304,18 @@ void main() {
         );
 
         final dump = 'semantics/probe_toggle/${config.id}';
-        expect(records.where((r) => r['check'] == 'harness'), isEmpty);
+        expect(records.the('isolation'), containsPair('status', 'pass'));
         expect(artifact('$dump.txt'), isNot(contains('Panel body')));
         expect(records.the('open'), containsPair('detail', 'Enter'));
         expect(artifact('$dump-open.txt'), contains('Panel body'));
       }
     });
 
-    testWidgets('state that cannot be put back fails the harness', (
-      tester,
-    ) async {
+    testWidgets('state that cannot be put back is recorded', (tester) async {
       addTearDown(() => _presses = 0);
       final records = await review(tester, 'probe/counter', stories: [_probes]);
 
-      expect(
-        records.the('harness'),
-        allOf(
-          containsPair('status', 'fail'),
-          containsPair('detail', contains('outlives the story')),
-        ),
-      );
+      expect(records.the('isolation'), containsPair('status', 'fail'));
     });
 
     testWidgets('a screenshot that cannot be written fails the harness', (

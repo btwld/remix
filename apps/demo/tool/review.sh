@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the Fortal review matrix over every Widgetbook route, including the
 # planted defects that prove each check fires, then writes matrix.md and
-# issues.md. Takes about 4 minutes.
+# issues.md. Takes about 6 minutes.
 # Usage: apps/demo/tool/review.sh <out dir> [--against <earlier out dir>]
 # FORTAL_REVIEW_ONLY=<substring> limits the run to matching routes.
 set -euo pipefail
