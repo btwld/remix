@@ -567,6 +567,26 @@ void main() {
       });
     }
 
+    testWidgets('the segments paint their labels', (tester) async {
+      final boundary = GlobalKey();
+      await tester.pumpRemixApp(
+        RepaintBoundary(key: boundary, child: _group()),
+      );
+      final pixels = await capturePixels(tester, boundary);
+      final segment = tester
+          .getRect(_segment('Merge'))
+          .shift(-tester.getTopLeft(find.byKey(boundary)));
+
+      expect(
+        {
+          for (var x = segment.left.ceil(); x < segment.right.floor(); x++)
+            pixels.at(x * pixelScale, segment.center.dy.round() * pixelScale),
+        },
+        hasLength(greaterThan(1)),
+        reason: 'The row through Merge crosses its sides and its ink.',
+      );
+    });
+
     testWidgets('a clipped group clips the highlight of a half-shown '
         'segment at its frame', (tester) async {
       final boundary = GlobalKey();
