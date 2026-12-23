@@ -180,7 +180,10 @@ class UiDatePicker extends StatelessWidget {
       panelRows: 6,
     ).merge(selectorStyle),
     calendarStyle: uiCalendarStyle(
-      style: uiCalendarGeometry(context, width: 288).merge(calendarStyle),
+      style: uiCalendarGeometry(
+        context,
+        width: 288,
+      ).wrap(uiCalendarScrollCue()).merge(calendarStyle),
     ),
   );
 }
@@ -220,7 +223,14 @@ ButtonStyler _trigger(BuildContext context) {
       .icon(.size(scaler.scale(16)).color(UiTokens.gray10()))
       .onHovered(_triggerHover)
       .onPressed(_triggerHover)
-      .onDisabled(ButtonStyler().wrap(.opacity(0.5)))
+      .onFocusVisible(.containerEffects(uiFocusOutline()))
+      // Directional navigation still focuses a disabled trigger, which must
+      // not ring.
+      .onDisabled(
+        ButtonStyler()
+            .wrap(.opacity(0.5))
+            .containerEffects(.outline(.style(.none))),
+      )
       .animate(
         AnimationConfig.curve(
           duration: UiMotion.fast,

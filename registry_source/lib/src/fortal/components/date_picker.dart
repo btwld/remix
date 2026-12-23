@@ -184,7 +184,10 @@ class FortalDatePicker extends StatelessWidget {
       panelRows: 6,
     ).merge(selectorStyle),
     calendarStyle: fortalCalendarStyle(
-      style: fortalCalendarGeometry(context, width: 288).merge(calendarStyle),
+      style: fortalCalendarGeometry(
+        context,
+        width: 288,
+      ).wrap(fortalCalendarScrollCue()).merge(calendarStyle),
     ),
   );
 }
@@ -224,7 +227,14 @@ ButtonStyler _trigger(BuildContext context) {
       .icon(.size(scaler.scale(16)).color(FortalTokens.gray10()))
       .onHovered(_triggerHover)
       .onPressed(_triggerHover)
-      .onDisabled(ButtonStyler().wrap(.opacity(0.5)))
+      .onFocusVisible(.containerEffects(fortalFocusOutline()))
+      // Directional navigation still focuses a disabled trigger, which must
+      // not ring.
+      .onDisabled(
+        ButtonStyler()
+            .wrap(.opacity(0.5))
+            .containerEffects(.outline(.style(.none))),
+      )
       .animate(
         AnimationConfig.curve(
           duration: FortalMotion.fast,

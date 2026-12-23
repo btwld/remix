@@ -1257,7 +1257,8 @@ pickers combine five independently overridable child stylers.
   selector panels cap at six touch targets for a date and six and a half
   for a range, plus the two borders. The caps scale with text to keep the
   lower edge clear of the day numbers. Both have a persistent gray9 scroll
-  cue.
+  cue (`fortalCalendarScrollCue`), and so does the calendar inside each
+  popover, which scrolls when large text makes it taller than its room.
 - Caller styles merge last. `summaryBuilder`, localized labels, RTL and range
   semantics pass through unchanged. No new date or interaction machinery.
 

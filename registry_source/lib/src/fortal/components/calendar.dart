@@ -444,6 +444,9 @@ class _CalendarHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = fortalCalendarNavigationStyle(context).merge(navigationStyle);
+    // The chevrons are not mirrored glyphs, so right-to-left text swaps them
+    // to keep each pointing away from the month.
+    final ltr = Directionality.of(context) == TextDirection.ltr;
 
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 34),
@@ -462,22 +465,19 @@ class _CalendarHeader extends StatelessWidget {
           ),
           // The buttons' empty edge lines up with the last day's circle.
           Transform.translate(
-            offset: Offset(
-              Directionality.of(context) == TextDirection.ltr ? 6 : -6,
-              0,
-            ),
+            offset: Offset(ltr ? 6 : -6, 0),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               spacing: 2,
               children: [
                 RemixIconButton(
-                  icon: RemixIcons.chevronLeft,
+                  icon: ltr ? RemixIcons.chevronLeft : RemixIcons.chevronRight,
                   semanticLabel: labels.previousMonth,
                   onPressed: onPrevious,
                   style: style,
                 ),
                 RemixIconButton(
-                  icon: RemixIcons.chevronRight,
+                  icon: ltr ? RemixIcons.chevronRight : RemixIcons.chevronLeft,
                   semanticLabel: labels.nextMonth,
                   onPressed: onNext,
                   style: style,
@@ -521,8 +521,15 @@ SelectStyler fortalCalendarSelectorStyle(
               FortalTokens.touchTargetMin.resolve(context) * panelRows + 2,
             ),
           )
-          .wrap(WidgetModifierConfig.modifier(const _CalendarScrollCueMix())),
+          .wrap(fortalCalendarScrollCue()),
     );
+
+/// Makes every vertical scroll view under the styled widget draw an
+/// always-visible gray 9 thumb, so a calendar or selector panel cut short by
+/// its room shows that more weeks or months lie below. A view with nothing
+/// to scroll draws none.
+WidgetModifierConfig fortalCalendarScrollCue() =>
+    WidgetModifierConfig.modifier(const _CalendarScrollCueMix());
 
 final class _CalendarScrollCueMix extends ModifierMix<_CalendarScrollCue> {
   const _CalendarScrollCueMix();
@@ -542,9 +549,15 @@ final class _CalendarScrollCue extends WidgetModifier<_CalendarScrollCue> {
   const _CalendarScrollCue();
 
   @override
-  Widget build(Widget child) => ScrollConfiguration(
-    behavior: const _CalendarScrollBehavior(),
-    child: child,
+  Widget build(Widget child) => Builder(
+    // The cue adds a scrollbar; which pointers drag stays the host app's
+    // choice.
+    builder: (context) => ScrollConfiguration(
+      behavior: const _CalendarScrollBehavior().copyWith(
+        dragDevices: ScrollConfiguration.of(context).dragDevices,
+      ),
+      child: child,
+    ),
   );
 
   @override
@@ -564,13 +577,18 @@ class _CalendarScrollBehavior extends ScrollBehavior {
     BuildContext context,
     Widget child,
     ScrollableDetails details,
-  ) => RawScrollbar(
-    controller: details.controller,
-    thumbVisibility: true,
-    thumbColor: FortalTokens.gray9.resolve(context),
-    thickness: FortalTokens.space1.resolve(context),
-    child: child,
-  );
+  ) =>
+      // The date popup's grid is 2px wider than its row at 100% text, so a
+      // sideways cue would draw a bar under every resting popup.
+      axisDirectionToAxis(details.direction) == Axis.horizontal
+      ? super.buildScrollbar(context, child, details)
+      : RawScrollbar(
+          controller: details.controller,
+          thumbVisibility: true,
+          thumbColor: FortalTokens.gray9.resolve(context),
+          thickness: FortalTokens.space1.resolve(context),
+          child: child,
+        );
 }
 
 /// Fortal's Calendar composition.

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:remix/remix.dart';
 import 'package:remix_ui_icons/remix_ui_icons.dart';
@@ -170,6 +172,7 @@ class UiDateRangePicker extends StatelessWidget {
     expandedStyle: _triggerHover,
     buttonStyle: _trigger(context).merge(buttonStyle),
     popoverStyle: uiPopoverStyle()
+        .maxWidth(_popupMaxWidth(context))
         .padding(.all(10))
         .borderRadius(.all(_panelCorner()))
         .color(UiTokens.colorPanelSolid())
@@ -178,9 +181,21 @@ class UiDateRangePicker extends StatelessWidget {
     navigationStyle: uiCalendarNavigationStyle(context).merge(navigationStyle),
     selectorStyle: uiCalendarSelectorStyle(context).merge(selectorStyle),
     calendarStyle: uiRangeCalendarStyle(
-      style: uiCalendarGeometry(context, width: 252).merge(calendarStyle),
+      style: uiCalendarGeometry(
+        context,
+        width: 252,
+      ).wrap(uiCalendarScrollCue()).merge(calendarStyle),
     ),
   );
+}
+
+/// The calendar scales with text, so the popup's cap grows with it. Reduced
+/// text keeps the cap, which would otherwise fall under the popup's minimum
+/// width.
+double _popupMaxWidth(BuildContext context) {
+  final cap = UiTokens.popoverMaxWidth.resolve(context);
+
+  return math.max(cap, MediaQuery.textScalerOf(context).scale(cap));
 }
 
 String Function(CivilDateRange) _range(RemixCalendarLabels labels) =>
@@ -233,7 +248,14 @@ ButtonStyler _trigger(BuildContext context) {
       .icon(.size(scaler.scale(16)).color(UiTokens.gray11()))
       .onHovered(_triggerHover)
       .onPressed(_triggerHover)
-      .onDisabled(ButtonStyler().wrap(.opacity(0.5)))
+      .onFocusVisible(.containerEffects(uiFocusOutline()))
+      // Directional navigation still focuses a disabled trigger, which must
+      // not ring.
+      .onDisabled(
+        ButtonStyler()
+            .wrap(.opacity(0.5))
+            .containerEffects(.outline(.style(.none))),
+      )
       .animate(
         AnimationConfig.curve(
           duration: UiMotion.fast,

@@ -211,11 +211,16 @@ void main() {
             spec.container.spec.constraints?.maxHeight,
             equals(range ? 262 : 242),
           );
+          // The popup's calendar has a scrollbar too; only the panel's own
+          // counts here.
           expect(
-            find.byWidgetPredicate(
-              (w) => w is RawScrollbar && w.thumbVisibility == true,
+            find.descendant(
+              of: find.byType(StyleSpecProvider<SelectContentSpec>),
+              matching: find.byWidgetPredicate(
+                (w) => w is RawScrollbar && w.thumbVisibility == true,
+              ),
             ),
-            findsWidgets,
+            findsOneWidget,
           );
           expect(t.takeException(), isNull);
         },

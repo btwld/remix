@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:remix/remix.dart';
 import 'package:remix_ui_icons/remix_ui_icons.dart';
@@ -170,6 +172,7 @@ class FortalDateRangePicker extends StatelessWidget {
     expandedStyle: _triggerHover,
     buttonStyle: _trigger(context).merge(buttonStyle),
     popoverStyle: fortalPopoverStyle()
+        .maxWidth(_popupMaxWidth(context))
         .padding(.all(10))
         .borderRadius(.all(_panelCorner()))
         .color(FortalTokens.colorPanelSolid())
@@ -180,9 +183,21 @@ class FortalDateRangePicker extends StatelessWidget {
     ).merge(navigationStyle),
     selectorStyle: fortalCalendarSelectorStyle(context).merge(selectorStyle),
     calendarStyle: fortalRangeCalendarStyle(
-      style: fortalCalendarGeometry(context, width: 252).merge(calendarStyle),
+      style: fortalCalendarGeometry(
+        context,
+        width: 252,
+      ).wrap(fortalCalendarScrollCue()).merge(calendarStyle),
     ),
   );
+}
+
+/// The calendar scales with text, so the popup's cap grows with it. Reduced
+/// text keeps the cap, which would otherwise fall under the popup's minimum
+/// width.
+double _popupMaxWidth(BuildContext context) {
+  final cap = FortalTokens.popoverMaxWidth.resolve(context);
+
+  return math.max(cap, MediaQuery.textScalerOf(context).scale(cap));
 }
 
 String Function(CivilDateRange) _range(RemixCalendarLabels labels) =>
@@ -237,7 +252,14 @@ ButtonStyler _trigger(BuildContext context) {
       .icon(.size(scaler.scale(16)).color(FortalTokens.gray11()))
       .onHovered(_triggerHover)
       .onPressed(_triggerHover)
-      .onDisabled(ButtonStyler().wrap(.opacity(0.5)))
+      .onFocusVisible(.containerEffects(fortalFocusOutline()))
+      // Directional navigation still focuses a disabled trigger, which must
+      // not ring.
+      .onDisabled(
+        ButtonStyler()
+            .wrap(.opacity(0.5))
+            .containerEffects(.outline(.style(.none))),
+      )
       .animate(
         AnimationConfig.curve(
           duration: FortalMotion.fast,
