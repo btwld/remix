@@ -69,6 +69,11 @@
   upload bar and counted percentage on one spring, a drawn check, or a
   failure that shakes and offers Retry. Flutter has no file drop or picker of
   its own, so the app brings both.
+- `FortalContextMenu` draws the focus ring around its target while the
+  keyboard has focused it; before, a focused target showed nothing. The new
+  `targetRadius` sets the ring's corner for a target that is not a default
+  `FortalCard`. A focused control inside the target keeps its own ring, and
+  hover inside the target is unchanged.
 - Add `FortalRating`: outlined stars that fill in the warning tone, with the
   value in words beside them, a faint mark of the committed value under a hover
   preview, and a star-by-star fill sweep. Sizes `size1` to `size3`; needs the

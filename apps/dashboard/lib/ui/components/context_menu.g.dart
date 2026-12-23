@@ -15,6 +15,10 @@ part of 'context_menu.dart';
 ///
 /// [highContrast] draws the focus ring on the keyboard-focused row, on top of
 /// the highlight fill.
+///
+/// A [UiContextMenu] draws the focus ring around its target while the
+/// keyboard has focused it. `targetRadius` sets the ring's corner for a target
+/// that is not a default [UiCard].
 class UiContextMenu<T> extends StatelessWidget {
   const UiContextMenu({
     super.key,
@@ -33,6 +37,7 @@ class UiContextMenu<T> extends StatelessWidget {
     this.focusNode,
     this.useRootOverlay = false,
     this.positioning,
+    this.targetRadius,
   });
 
   final bool highContrast;
@@ -65,9 +70,11 @@ class UiContextMenu<T> extends StatelessWidget {
 
   final OverlayPositionConfig? positioning;
 
+  final Radius? targetRadius;
+
   @override
   Widget build(BuildContext _) {
-    return RemixContextMenu<T>(
+    return _FocusRingedContextMenu<T>(
       style: uiContextMenuStyle(highContrast: highContrast, style: style),
       items: items,
       controller: controller,
@@ -81,6 +88,7 @@ class UiContextMenu<T> extends StatelessWidget {
       focusNode: focusNode,
       useRootOverlay: useRootOverlay,
       positioning: positioning,
+      targetRadius: targetRadius,
       child: child,
     );
   }
