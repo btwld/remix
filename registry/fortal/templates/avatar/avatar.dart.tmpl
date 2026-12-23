@@ -100,9 +100,11 @@ AvatarStyler _base({{typePrefix}}AvatarSize size, {required int fallbackLength})
   return AvatarStyler()
       .clipBehavior(.antiAlias)
       .label(
-        TextStyler(
-          style: _fallbackText(size, fallbackLength).mix(),
-        ).fontWeight({{typePrefix}}Tokens.fontWeightMedium()),
+        TextStyler(style: _fallbackText(size, fallbackLength).mix())
+            .fontWeight({{typePrefix}}Tokens.fontWeightMedium())
+            .maxLines(1)
+            .softWrap(false)
+            .wrap(WidgetModifierConfig.modifier(const _AvatarGlyphScaleMix())),
       )
       .icon(.size(icon))
       .size(dimension, dimension)
@@ -114,6 +116,42 @@ AvatarStyler _base({{typePrefix}}AvatarSize size, {required int fallbackLength})
           blurSigma: {{typePrefix}}Motion.blurSoft,
         ),
       );
+}
+
+/// Keeps the label at a text scale of 1: the initials, and whatever a
+/// `labelBuilder` returns, such as the avatar group's `+N` counter.
+///
+/// The circle does not grow with text, and each size's type is a fraction of
+/// its circle, so the label belongs to the graphic, as icons do. It wraps the
+/// label rather than the avatar so a badge and a custom child keep the
+/// system text scale.
+final class _AvatarGlyphScaleMix extends ModifierMix<_AvatarGlyphScale> {
+  const _AvatarGlyphScaleMix();
+
+  @override
+  _AvatarGlyphScale resolve(BuildContext context) => const _AvatarGlyphScale();
+
+  @override
+  _AvatarGlyphScaleMix merge(_AvatarGlyphScaleMix? other) => other ?? this;
+
+  @override
+  List<Object?> get props => const [];
+}
+
+final class _AvatarGlyphScale extends WidgetModifier<_AvatarGlyphScale> {
+  const _AvatarGlyphScale();
+
+  @override
+  Widget build(Widget child) => MediaQuery.withNoTextScaling(child: child);
+
+  @override
+  _AvatarGlyphScale copyWith() => this;
+
+  @override
+  _AvatarGlyphScale lerp(_AvatarGlyphScale? other, double t) => this;
+
+  @override
+  List<Object?> get props => const [];
 }
 
 /// The fallback text style. One and two initials share each size's style.

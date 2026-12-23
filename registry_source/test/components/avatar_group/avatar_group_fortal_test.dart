@@ -7,6 +7,7 @@ import 'package:registry_source/fortal.dart';
 import 'package:remix/remix.dart';
 
 import '../../helpers/contrast.dart';
+import '../../helpers/glyphs.dart';
 import '../../helpers/test_helpers.dart';
 
 const _team = [
@@ -407,6 +408,37 @@ void main() {
         expect(rect.size, const Size.square(28));
       }
     });
+
+    for (final size in FortalAvatarGroupSize.values) {
+      testWidgets('${size.name}: 200% text keeps the count inside its circle, '
+          'where it sits at 100%', (tester) async {
+        Future<({Rect circle, Rect count})> pump(double scale) async {
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await tester.pumpRemixApp(
+            FortalAvatarGroup(members: _team, size: size),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          return (
+            circle: tester.getRect(find.byType(FortalAvatar).last),
+            count: glyphRect(tester, find.text('+3')),
+          );
+        }
+
+        final regular = await pump(1);
+        final large = await pump(2);
+
+        expect(insideCircle(regular.count, regular.circle), isTrue);
+        expect(
+          insideCircle(large.count, large.circle),
+          isTrue,
+          reason: '${large.count} must sit inside ${large.circle}',
+        );
+        expect(large.count, regular.count);
+        expect(paintedFontSize(tester, '+3', at: 10), 10);
+      });
+    }
   });
 }
 

@@ -86,6 +86,18 @@ double? _opacityAbove(WidgetTester tester, Finder finder) {
   return tester.widget<Opacity>(opacity.first).opacity;
 }
 
+/// The painted value: the union of its glyph boxes, in global coordinates.
+Rect _valueRect(WidgetTester tester) {
+  final editable = tester.state<EditableTextState>(_editor).renderEditable;
+  final boxes = editable.getBoxesForSelection(
+    TextSelection(baseOffset: 0, extentOffset: editable.plainText.length),
+  );
+  return boxes
+      .map((box) => box.toRect())
+      .reduce((a, b) => a.expandToInclude(b))
+      .shift(editable.localToGlobal(Offset.zero));
+}
+
 void main() {
   for (final dark in [false, true]) {
     final mode = dark ? FortalThemeMode.dark : FortalThemeMode.light;
@@ -280,4 +292,39 @@ void main() {
       }
     });
   });
+
+  for (final (size, height) in const [
+    (FortalNumberFieldSize.size1, 32.0),
+    (FortalNumberFieldSize.size2, 40.0),
+    (FortalNumberFieldSize.size3, 44.0),
+  ]) {
+    for (final scale in const [1.0, 2.0]) {
+      testWidgets('${size.name} at ${(scale * 100).toInt()}% text keeps the '
+          'value inside the shell', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpRemixApp(
+          _Host(initial: 10, size: size),
+          accent: .orla,
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final editable = tester.state<EditableTextState>(_editor);
+        expect(editable.renderEditable.textScaler.scale(10), 10 * scale);
+        expect(
+          tester.getSize(_shell).height,
+          scale == 1 ? height : greaterThan(height),
+        );
+        // Inside the 1px border.
+        final paddingBox = tester.getRect(_shell).deflate(1);
+        final value = _valueRect(tester);
+        expect(
+          paddingBox.intersect(value),
+          value,
+          reason: 'value $value must sit inside $paddingBox',
+        );
+      });
+    }
+  }
 }
