@@ -72,6 +72,7 @@ Widget buildRadioCatalogUseCase(BuildContext context) {
     // carries its own group with that cell's value already selected.
     cell: (row, column) => RemixRadioGroup<String>(
       groupValue: 'on',
+      onChanged: (_) {},
       child: FortalRadio<String>(
         semanticLabel: 'Option',
         value: 'on',

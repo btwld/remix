@@ -126,6 +126,10 @@
   "data_table": {
     "cases": [
       {
+        "name": "Data Table Component",
+        "path": "components/remixdatatable/data-table-component"
+      },
+      {
         "name": "Catalog",
         "path": "components/remixdatatable/catalog"
       }
@@ -206,6 +210,10 @@
   "link": {
     "cases": [
       {
+        "name": "Shipping policy",
+        "path": "components/fortallink/shipping-policy"
+      },
+      {
         "name": "Catalog",
         "path": "components/fortallink/catalog"
       }
@@ -273,6 +281,10 @@
   },
   "segmented_control": {
     "cases": [
+      {
+        "name": "Segmented Control Component",
+        "path": "components/remixsegmentedcontrol<object>/segmented-control-component"
+      },
       {
         "name": "Catalog",
         "path": "components/remixsegmentedcontrol<object>/catalog"
@@ -361,6 +373,10 @@
   },
   "textarea": {
     "cases": [
+      {
+        "name": "Delivery notes",
+        "path": "components/fortaltextarea/delivery-notes"
+      },
       {
         "name": "Catalog",
         "path": "components/fortaltextarea/catalog"

@@ -37,9 +37,7 @@ Widget buildDividerCatalogUseCase(BuildContext context) {
   return CatalogMatrix(
     columns: labelsOf(FortalDividerSize.values),
     rows: noRowAxis,
-    cell: (row, column) => SizedBox(
-      width: 120,
-      child: FortalDivider(size: FortalDividerSize.values[column]),
-    ),
+    cell: (row, column) =>
+        FortalDivider(size: FortalDividerSize.values[column]),
   );
 }

@@ -162,7 +162,7 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 8),
+    padding: const EdgeInsetsDirectional.only(end: 8),
     child: SizedBox(
       width: 148,
       child: FortalCard(

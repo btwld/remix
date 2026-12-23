@@ -99,7 +99,34 @@ final threeAxisCatalogCellCounts = <String, int>{
       FortalTextWeight.values.length,
 };
 
+Widget _host(WidgetBuilder builder) => WidgetsApp(
+  color: const Color(0xFFFFFFFF),
+  pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+    settings: settings,
+    pageBuilder: (context, _, _) => builder(context),
+  ),
+  home: FortalTheme(child: Builder(builder: builder)),
+);
+
 void main() {
+  testWidgets('accordion catalog starts collapsed every time it is built', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(4000, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_host(accordion.buildAccordionCatalogUseCase));
+    await tester.tap(find.text('Section').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Panel body'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(_host(accordion.buildAccordionCatalogUseCase));
+    await tester.pumpAndSettle();
+    expect(find.text('Panel body'), findsNothing);
+  });
+
   for (final entry in catalogs.entries) {
     testWidgets('${entry.key} catalog renders every combination', (
       tester,
@@ -110,16 +137,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(
-        WidgetsApp(
-          color: const Color(0xFFFFFFFF),
-          pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
-            settings: settings,
-            pageBuilder: (context, _, _) => builder(context),
-          ),
-          home: FortalTheme(child: Builder(builder: entry.value)),
-        ),
-      );
+      await tester.pumpWidget(_host(entry.value));
       // Not pumpAndSettle: Spinner and Skeleton animate indefinitely, so a
       // settle would time out rather than report a rendering failure.
       await tester.pump(const Duration(milliseconds: 100));

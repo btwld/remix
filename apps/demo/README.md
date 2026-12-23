@@ -6,7 +6,7 @@ The Widgetbook entrypoint is `lib/main.dart`. The standalone polish board is:
 fvm flutter run -d chrome -t lib/polish_main.dart
 ```
 
-It reviews all 39 Fortal families, every size and variant, paired light/dark
+It reviews all 71 Fortal families, every size and variant, paired light/dark
 panels, all eight accents, and hover/pressed/focus/disabled states on a 4px
 grid. URL query parameters `accent=mar&group=Inputs` select a focused view.
 
