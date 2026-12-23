@@ -1,3 +1,8 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart'
+    show listEquals, precisionErrorTolerance;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:remix/remix.dart';
 {{icon:import}}
@@ -76,8 +81,11 @@ class {{typePrefix}}ButtonGroupItem {
 /// The frame is 40px tall with a 1px border and a 14px corner
 /// ([{{typePrefix}}ButtonGroupSize.size1]: 32px). Segments have no fill of their
 /// own: 13px medium text with 14px sides (12px), at least as wide as they
-/// are tall; a segment without a label is a square. The highlight sits 3px
-/// inside the segment under the pointer, or under a pressed segment, or
+/// are tall; a segment without a label is a square. In a box too narrow for
+/// the group the labelled segments share the width the others leave, and
+/// their labels ellipsize on one line. Narrower than that, the group clips
+/// at its frame and scrolls a focused segment into view. The highlight sits
+/// 3px inside the segment under the pointer, or under a pressed segment, or
 /// under the chevron while the menu is open. It glides between segments on
 /// the snappy spring, appears in place, fades out when the pointer leaves,
 /// and deepens while pressed. The dividers beside it fade away. A pressed
@@ -266,16 +274,46 @@ class _{{typePrefix}}ButtonGroupState<T> extends State<{{typePrefix}}ButtonGroup
       ),
       child: Padding(
         padding: EdgeInsets.all({{typePrefix}}Tokens.borderWidth1.resolve(context)),
-        child: {{typePrefix}}IndicatorTrack(
-          selected: count == 0 ? null : _last.clamp(0, count - 1),
-          jump: _appear,
-          timing: {{typePrefix}}Timing.snappy,
-          indicator: _Highlight(
-            visible: active != null,
-            pressed: active != null && active == _pressed,
-            variant: widget.variant,
+        // The highlight clips and scrolls with the segments it sits under.
+        child: Scrollable(
+          // The viewport counts offsets from the group's start in both text
+          // directions. AxisDirection.left would have the position flip the
+          // side focus traversal asks to keep visible, and leave a focused
+          // segment clipped in right-to-left text.
+          axisDirection: AxisDirection.right,
+          // Focus and assistive technology scroll it; a drag would run
+          // backwards in right-to-left text.
+          physics: const NeverScrollableScrollPhysics(),
+          // A group that fits reads as it always did; a clipped segment
+          // keeps its node, and showing it on screen scrolls to it.
+          excludeFromSemantics: true,
+          viewportBuilder: (context, offset) => _SegmentViewport(
+            offset: offset,
+            child: {{typePrefix}}IndicatorTrack(
+              selected: count == 0 ? null : _last.clamp(0, count - 1),
+              jump: _appear,
+              timing: {{typePrefix}}Timing.snappy,
+              indicator: _Highlight(
+                visible: active != null,
+                pressed: active != null && active == _pressed,
+                variant: widget.variant,
+              ),
+              child: _Segments(
+                least: [
+                  for (final item in widget.items)
+                    item.iconOnly
+                        ? null
+                        : _leastWidth(
+                            context,
+                            widget.size,
+                            icon: item.icon != null,
+                          ),
+                  if (hasMenu) null,
+                ],
+                children: segments,
+              ),
+            ),
           ),
-          child: Row(mainAxisSize: .min, children: segments),
         ),
       ),
     );
@@ -360,6 +398,8 @@ class _{{typePrefix}}ButtonGroupState<T> extends State<{{typePrefix}}ButtonGroup
                       text,
                       style: spec.style,
                       alignment: AlignmentDirectional.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
@@ -584,6 +624,467 @@ class _Divided extends StatelessWidget {
           ),
       ],
     );
+  }
+}
+
+/// The least a labelled segment narrows to: its sides around its icon and
+/// the space after it, and never less than its height. Narrower, the content
+/// would overflow the segment. The numbers are the ones
+/// [{{valuePrefix}}ButtonGroupSegmentStyle] sets.
+double _leastWidth(
+  BuildContext context,
+  {{typePrefix}}ButtonGroupSize size, {
+  required bool icon,
+}) {
+  final large = size == .size2;
+  final sides = 2 * (large ? _inline2 : {{typePrefix}}Tokens.space3.resolve(context));
+  final glyph = icon
+      ? {{typePrefix}}Tokens.space4.resolve(context) +
+            (large ? {{typePrefix}}Tokens.space2.resolve(context) : _phaseGap1)
+      : 0.0;
+
+  return math.max(_segmentExtent(size).resolve(context), sides + glyph);
+}
+
+/// Lays the segments out in one row, centered on its height.
+///
+/// A [Row] cannot shrink its children, and one of flexible children splits
+/// the width evenly: it would cut a long label beside a short one in a group
+/// that fits. This keeps every segment at its natural width while they fit.
+/// Past that the labelled segments share what the others leave, shortest
+/// first, so a short label stays whole and the longer ones ellipsize. No
+/// segment narrows under its [least] width: the sum of those is the row's
+/// minimum intrinsic width, under which a [_SegmentViewport] scrolls it.
+class _Segments extends MultiChildRenderObjectWidget {
+  const _Segments({required this.least, required super.children});
+
+  /// The least each child narrows to, or null for a child that keeps its
+  /// natural width.
+  final List<double?> least;
+
+  @override
+  _RenderSegments createRenderObject(BuildContext context) =>
+      _RenderSegments(least, Directionality.of(context));
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSegments renderObject) =>
+      renderObject
+        ..least = least
+        ..textDirection = Directionality.of(context);
+}
+
+class _SegmentParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderSegments extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _SegmentParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _SegmentParentData> {
+  _RenderSegments(this._least, this._textDirection);
+
+  List<double?> _least;
+  set least(List<double?> value) {
+    if (listEquals(value, _least)) return;
+    _least = value;
+    markNeedsLayout();
+  }
+
+  TextDirection _textDirection;
+  set textDirection(TextDirection value) {
+    if (value == _textDirection) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _SegmentParentData) {
+      child.parentData = _SegmentParentData();
+    }
+  }
+
+  /// The least widths: under their sum a segment would lose content.
+  @override
+  double computeMinIntrinsicWidth(double height) {
+    var sum = 0.0;
+    for (final (index, child) in getChildrenAsList().indexed) {
+      final natural = child.getMaxIntrinsicWidth(height);
+      sum += math.min(natural, _least[index] ?? natural);
+    }
+
+    return sum;
+  }
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => getChildrenAsList().fold(
+    0,
+    (sum, child) => sum + child.getMaxIntrinsicWidth(height),
+  );
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      computeMaxIntrinsicHeight(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => getChildrenAsList().fold(
+    0,
+    (tallest, child) =>
+        math.max(tallest, child.getMaxIntrinsicHeight(double.infinity)),
+  );
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final childConstraints = _childConstraints(constraints);
+    return _sizeAround(constraints, [
+      for (final (index, child) in getChildrenAsList().indexed)
+        child.getDryLayout(childConstraints[index]),
+    ]);
+  }
+
+  /// The highest of the segments' baselines, as a row's is.
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) {
+    final children = getChildrenAsList();
+    final childConstraints = _childConstraints(constraints);
+    final sizes = [
+      for (final (index, child) in children.indexed)
+        child.getDryLayout(childConstraints[index]),
+    ];
+    final height = _sizeAround(constraints, sizes).height;
+    double? highest;
+    for (final (index, child) in children.indexed) {
+      final distance = child.getDryBaseline(childConstraints[index], baseline);
+      if (distance == null) continue;
+      final fromTop = (height - sizes[index].height) / 2 + distance;
+      highest = highest == null ? fromTop : math.min(highest, fromTop);
+    }
+
+    return highest;
+  }
+
+  @override
+  void performLayout() {
+    final children = getChildrenAsList();
+    final childConstraints = _childConstraints(constraints);
+    for (final (index, child) in children.indexed) {
+      child.layout(childConstraints[index], parentUsesSize: true);
+    }
+    size = _sizeAround(constraints, [for (final child in children) child.size]);
+
+    var start = 0.0;
+    for (final child in children) {
+      final width = child.size.width;
+      (child.parentData! as _SegmentParentData).offset = Offset(
+        _textDirection == TextDirection.ltr
+            ? start
+            : size.width - start - width,
+        (size.height - child.size.height) / 2,
+      );
+      start += width;
+    }
+  }
+
+  /// Each child's share of the width, at most the row's height.
+  List<BoxConstraints> _childConstraints(BoxConstraints constraints) => [
+    for (final width in _fit(
+      [
+        for (final child in getChildrenAsList())
+          child.getMaxIntrinsicWidth(double.infinity),
+      ],
+      _least,
+      constraints.maxWidth,
+    ))
+      BoxConstraints(maxWidth: width, maxHeight: constraints.maxHeight),
+  ];
+
+  /// The row around children of [sizes]: their widths, and the tallest of
+  /// them.
+  Size _sizeAround(BoxConstraints constraints, List<Size> sizes) =>
+      constraints.constrain(
+        Size(
+          sizes.fold(0, (sum, size) => sum + size.width),
+          sizes.fold(0, (tallest, size) => math.max(tallest, size.height)),
+        ),
+      );
+
+  /// The widest each child may be: unbounded while the [natural] widths fit
+  /// [available]. Otherwise a child without a [least] width keeps its
+  /// natural one, and the others take fair shares of the rest, shortest
+  /// first, none under its least width.
+  static List<double> _fit(
+    List<double> natural,
+    List<double?> least,
+    double available,
+  ) {
+    final total = natural.fold(0.0, (sum, width) => sum + width);
+    if (total <= available) return List.filled(natural.length, double.infinity);
+
+    final widths = [...natural];
+    var sharing = [
+      for (final (index, floor) in least.indexed)
+        if (floor != null) index,
+    ]..sort((a, b) => natural[a].compareTo(natural[b]));
+    var remaining = sharing.fold(
+      available - total,
+      (sum, index) => sum + natural[index],
+    );
+    // A child whose share falls under its least width takes that width and
+    // leaves the sharing, which makes every other share smaller: the rest
+    // share again until none falls under.
+    while (true) {
+      var left = remaining;
+      for (final (order, index) in sharing.indexed) {
+        final share = math.max(0.0, left) / (sharing.length - order);
+        widths[index] = math.min(natural[index], share);
+        left -= widths[index];
+      }
+      final under = {
+        for (final index in sharing)
+          if (widths[index] < math.min(natural[index], least[index]!)) index,
+      };
+      if (under.isEmpty) return widths;
+      for (final index in under) {
+        widths[index] = math.min(natural[index], least[index]!);
+        remaining -= widths[index];
+      }
+      sharing = [
+        for (final index in sharing)
+          if (!under.contains(index)) index,
+      ];
+    }
+  }
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      defaultComputeDistanceToHighestActualBaseline(baseline);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+}
+
+/// Shows the segments whole while they fit, least widths included. A group
+/// narrower than that clips them at its frame and scrolls: keyboard focus
+/// and assistive technology bring a clipped segment into view, and every
+/// segment keeps its semantics node.
+class _SegmentViewport extends SingleChildRenderObjectWidget {
+  const _SegmentViewport({required this.offset, required super.child});
+
+  final ViewportOffset offset;
+
+  @override
+  _RenderSegmentViewport createRenderObject(BuildContext context) =>
+      _RenderSegmentViewport(offset, Directionality.of(context));
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSegmentViewport renderObject,
+  ) => renderObject
+    ..offset = offset
+    ..textDirection = Directionality.of(context);
+}
+
+class _RenderSegmentViewport extends RenderBox
+    with RenderObjectWithChildMixin<RenderBox>
+    implements RenderAbstractViewport {
+  _RenderSegmentViewport(this._offset, this._textDirection);
+
+  ViewportOffset _offset;
+  set offset(ViewportOffset value) {
+    if (value == _offset) return;
+    if (attached) _offset.removeListener(_scrolled);
+    _offset = value;
+    if (attached) _offset.addListener(_scrolled);
+    markNeedsLayout();
+  }
+
+  TextDirection _textDirection;
+  set textDirection(TextDirection value) {
+    if (value == _textDirection) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  void _scrolled() {
+    markNeedsPaint();
+    markNeedsSemanticsUpdate();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _offset.addListener(_scrolled);
+  }
+
+  @override
+  void detach() {
+    _offset.removeListener(_scrolled);
+    super.detach();
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      child!.getMinIntrinsicWidth(height);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      child!.getMaxIntrinsicWidth(height);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      child!.getMinIntrinsicHeight(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      child!.getMaxIntrinsicHeight(width);
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      child!.getDistanceToActualBaseline(baseline);
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.constrain(
+    child!.getDryLayout(_childConstraints(constraints)),
+  );
+
+  /// The box's own constraints while the segments fit at their least widths,
+  /// and exactly those widths once they do not.
+  BoxConstraints _childConstraints(BoxConstraints constraints) {
+    final least = child!.getMinIntrinsicWidth(double.infinity);
+    // Least widths that fill the box can add up a float's last digit over it.
+    return least > constraints.maxWidth + precisionErrorTolerance
+        ? constraints.copyWith(minWidth: least, maxWidth: least)
+        : constraints;
+  }
+
+  @override
+  void performLayout() {
+    child!.layout(_childConstraints(constraints), parentUsesSize: true);
+    size = constraints.constrain(child!.size);
+
+    final extent = _scrollExtent;
+    if (_offset.hasPixels && _offset.pixels > extent) {
+      _offset.correctBy(extent - _offset.pixels);
+    }
+    _offset
+      ..applyViewportDimension(size.width)
+      ..applyContentDimensions(0, extent);
+  }
+
+  double get _scrollExtent => math.max(0, child!.size.width - size.width);
+
+  bool get _overflows => _scrollExtent > 0;
+
+  /// Where the segments sit when scrolled [pixels] from their start.
+  Offset _paintOffset([double? pixels]) => Offset(
+    _textDirection == TextDirection.ltr
+        ? -(pixels ?? _offset.pixels)
+        : (pixels ?? _offset.pixels) - _scrollExtent,
+    0,
+  );
+
+  final _clip = LayerHandle<ClipRectLayer>();
+
+  /// Clips only a group that scrolls, so the focus ring of a segment that
+  /// fits still shows outside the frame.
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    void paintSegments(PaintingContext context, Offset offset) =>
+        context.paintChild(child!, offset + _paintOffset());
+
+    if (!_overflows) {
+      _clip.layer = null;
+      paintSegments(context, offset);
+      return;
+    }
+    _clip.layer = context.pushClipRect(
+      needsCompositing,
+      offset,
+      Offset.zero & size,
+      paintSegments,
+      oldLayer: _clip.layer,
+    );
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    transform.translateByDouble(_paintOffset().dx, 0, 0, 1);
+  }
+
+  @override
+  Rect? describeApproximatePaintClip(RenderObject child) =>
+      _overflows ? Offset.zero & size : null;
+
+  /// Every segment, shown or scrolled away, stays in the semantics tree.
+  @override
+  Rect describeSemanticsClip(RenderObject child) =>
+      (_paintOffset() & this.child!.size).expandToInclude(Offset.zero & size);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      result.addWithPaintOffset(
+        offset: _paintOffset(),
+        position: position,
+        hitTest: (result, transformed) =>
+            child!.hitTest(result, position: transformed),
+      );
+
+  @override
+  RevealedOffset getOffsetToReveal(
+    RenderObject target,
+    double alignment, {
+    Rect? rect,
+    Axis? axis,
+  }) {
+    rect ??= target.paintBounds;
+    if (target is! RenderBox) {
+      return RevealedOffset(offset: _offset.pixels, rect: rect);
+    }
+    final bounds = MatrixUtils.transformRect(
+      target.getTransformTo(child),
+      rect,
+    );
+    final leading = _textDirection == TextDirection.ltr
+        ? bounds.left
+        : child!.size.width - bounds.right;
+    final pixels = leading - (size.width - bounds.width) * alignment;
+
+    return RevealedOffset(
+      offset: pixels,
+      rect: bounds.shift(_paintOffset(pixels)),
+    );
+  }
+
+  @override
+  void showOnScreen({
+    RenderObject? descendant,
+    Rect? rect,
+    Duration duration = Duration.zero,
+    Curve curve = Curves.ease,
+  }) => super.showOnScreen(
+    rect: RenderViewportBase.showInViewport(
+      descendant: descendant,
+      viewport: this,
+      offset: _offset,
+      rect: rect,
+      duration: duration,
+      curve: curve,
+    ),
+    duration: duration,
+    curve: curve,
+  );
+
+  @override
+  void dispose() {
+    _clip.layer = null;
+    super.dispose();
   }
 }
 

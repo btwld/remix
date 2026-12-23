@@ -202,6 +202,10 @@ class _UiSwapState extends State<UiSwap> {
 /// With [staggerWords], each word of the new text enters on its own,
 /// [UiMotion.staggerWord] after the one before; the old text leaves as
 /// one line. Under reduced motion the text crossfades.
+///
+/// The text wraps to as many lines as it needs unless [maxLines] caps them;
+/// [overflow] then says how the text past the cap shows. Under a cap with
+/// [staggerWords], each word keeps to one line and overflows the same way.
 class UiTextSwap extends StatefulWidget {
   const UiTextSwap(
     this.text, {
@@ -210,6 +214,8 @@ class UiTextSwap extends StatefulWidget {
     this.direction = UiSwapDirection.up,
     this.staggerWords = false,
     this.alignment = AlignmentDirectional.centerStart,
+    this.maxLines,
+    this.overflow,
   });
 
   final String text;
@@ -217,6 +223,8 @@ class UiTextSwap extends StatefulWidget {
   final UiSwapDirection direction;
   final bool staggerWords;
   final AlignmentGeometry alignment;
+  final int? maxLines;
+  final TextOverflow? overflow;
 
   @override
   State<UiTextSwap> createState() => _UiTextSwapState();
@@ -258,9 +266,17 @@ class _UiTextSwapState extends State<UiTextSwap> {
                   key: ValueKey(widget.text),
                   text: widget.text,
                   style: style,
+                  maxLines: widget.maxLines,
+                  overflow: widget.overflow,
                   enter: _changed ? motion.enter : null,
                 )
-              : Text(widget.text, key: ValueKey(widget.text), style: style),
+              : Text(
+                  widget.text,
+                  key: ValueKey(widget.text),
+                  style: style,
+                  maxLines: widget.maxLines,
+                  overflow: widget.overflow,
+                ),
         );
       },
     );
@@ -272,11 +288,15 @@ class _StaggeredWords extends StatelessWidget {
     super.key,
     required this.text,
     required this.style,
+    required this.maxLines,
+    required this.overflow,
     required this.enter,
   });
 
   final String text;
   final TextStyle style;
+  final int? maxLines;
+  final TextOverflow? overflow;
   final UiSwapPhase? enter;
 
   @override
@@ -298,13 +318,22 @@ class _StaggeredWords extends StatelessWidget {
                     ? const UiVisualTiming.all(UiTiming.enter)
                     : enter.timing.delayed(UiMotion.staggerWord * index),
                 initial: enter?.visual,
-                child: Text(words[index], style: style),
+                // The outer paragraph lays each word out as one box, which
+                // wraps on its own unless it is capped too.
+                child: Text(
+                  words[index],
+                  style: style,
+                  maxLines: maxLines == null ? null : 1,
+                  overflow: overflow,
+                ),
               ),
             ),
           ],
         ],
       ),
       style: style,
+      maxLines: maxLines,
+      overflow: overflow,
     );
   }
 }

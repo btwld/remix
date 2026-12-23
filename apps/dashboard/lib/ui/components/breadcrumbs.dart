@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show precisionErrorTolerance;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:remix/remix.dart';
 import 'package:remix_ui_icons/remix_ui_icons.dart';
 
+import '../motion/trail_fit.dart';
 import '../theme/theme.dart';
 import 'link.dart';
 import 'text.dart';
@@ -53,8 +55,12 @@ class UiBreadcrumbItem {
 /// The trail keeps to one line. Every step keeps its full width while the
 /// trail fits. Past that, the chevrons keep theirs and the steps share what
 /// is left: a step shorter than its share stays whole, and the longer ones
-/// ellipsize. Chevrons point toward the current page and mirror in
-/// right-to-left text; assistive technology skips them.
+/// ellipsize. Where a share would leave no room for a glyph and an ellipsis,
+/// the leading steps give way to one "…" mark, and the current page always
+/// shows. The mark takes no press; the steps behind it still read to
+/// assistive technology and still take keyboard focus, which rings the
+/// mark. Chevrons point toward the current page and mirror in right-to-left
+/// text; assistive technology skips them.
 class UiBreadcrumbs extends StatelessWidget {
   const UiBreadcrumbs({
     super.key,
@@ -87,6 +93,16 @@ class UiBreadcrumbs extends StatelessWidget {
 
     final trail = _Trail(
       gap: fontSize * 6 / 13,
+      glyph: MediaQuery.textScalerOf(context).scale(fontSize),
+      mark: ExcludeSemantics(
+        child: Padding(
+          padding: _inset,
+          child: StyledText(
+            '…',
+            style: uiTextStyle(size: text).color(_mutedInk(highContrast)),
+          ),
+        ),
+      ),
       children: [
         for (final (index, item) in items.indexed) ...[
           if (index > 0)
@@ -157,7 +173,7 @@ Widget _step(
           : uiTextStyle(
               size: size,
               truncate: true,
-            ).color(highContrast ? UiTokens.gray11() : UiTokens.gray10()),
+            ).color(_mutedInk(highContrast)),
     ),
   );
   if (item.semanticLabel == null) return text;
@@ -170,6 +186,10 @@ Widget _step(
 }
 
 const _inset = EdgeInsets.symmetric(horizontal: 2, vertical: 4);
+
+/// The ink of a step on the way, and of the mark that stands for several.
+Color _mutedInk(bool highContrast) =>
+    highContrast ? UiTokens.gray11() : UiTokens.gray10();
 
 /// The 6px step plus one: the 7px corner of a step's focus outline.
 final _corner = ContextToken<Radius>(
@@ -206,41 +226,80 @@ class _Chevron extends StatelessWidget {
 }
 
 /// Lays out alternating steps and chevrons on one centered line, [gap]
-/// apart.
+/// apart, with [mark] among them when steps collapse.
 ///
 /// A [Row] of flexible steps would split the width evenly and ellipsize a
 /// long step beside a short one even when the whole trail fits. This keeps
-/// every child at its natural width while they fit, and otherwise shares the
-/// space left after the chevrons fairly: the shortest steps stay whole, and
-/// the rest split what remains.
+/// every child at its natural width while they fit, and otherwise fits them
+/// as [fitTrail] says.
 class _Trail extends MultiChildRenderObjectWidget {
-  const _Trail({required this.gap, required super.children});
+  _Trail({
+    required this.gap,
+    required this.glyph,
+    required Widget mark,
+    required List<Widget> children,
+  }) : super(children: [...children, mark]);
 
   final double gap;
 
+  /// The width one glyph of a step needs: its font size, text scaling
+  /// included.
+  final double glyph;
+
+  @override
+  MultiChildRenderObjectElement createElement() => _TrailElement(this);
+
   @override
   _RenderTrail createRenderObject(BuildContext context) =>
-      _RenderTrail(gap, Directionality.of(context));
+      _RenderTrail(gap, glyph, Directionality.of(context));
 
   @override
   void updateRenderObject(BuildContext context, _RenderTrail renderObject) =>
       renderObject
         ..gap = gap
+        ..glyph = glyph
         ..textDirection = Directionality.of(context);
+}
+
+class _TrailElement extends MultiChildRenderObjectElement {
+  _TrailElement(_Trail super.widget);
+
+  /// Finders and the widget inspector pass over what the trail leaves out.
+  @override
+  void debugVisitOnstageChildren(ElementVisitor visitor) {
+    final trail = renderObject as _RenderTrail;
+    for (final (index, child) in children.indexed) {
+      if (!trail._leftOut(index)) visitor(child);
+    }
+  }
 }
 
 class _TrailParentData extends ContainerBoxParentData<RenderBox> {}
 
+/// Its last child is the mark; the ones before it alternate steps and
+/// chevrons.
+///
+/// A mark that does not show and a chevron between collapsed steps are left
+/// out of layout, painting, hit testing and semantics, as an overlay leaves
+/// out the routes under an opaque one: with a size they would still read as
+/// text on the page to anything that walks the render tree.
 class _RenderTrail extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _TrailParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _TrailParentData> {
-  _RenderTrail(this._gap, this._textDirection);
+  _RenderTrail(this._gap, this._glyph, this._textDirection);
 
   double _gap;
   set gap(double value) {
     if (value == _gap) return;
     _gap = value;
+    markNeedsLayout();
+  }
+
+  double _glyph;
+  set glyph(double value) {
+    if (value == _glyph) return;
+    _glyph = value;
     markNeedsLayout();
   }
 
@@ -258,31 +317,44 @@ class _RenderTrail extends RenderBox
     }
   }
 
-  List<RenderBox> get _children => [
-    for (var child = firstChild; child != null; child = childAfter(child))
-      child,
-  ];
+  /// The steps and chevrons, without the mark.
+  List<RenderBox> get _links => getChildrenAsList()..removeLast();
 
-  double get _gaps => _gap * math.max(0, childCount - 1);
+  RenderBox get _mark => lastChild!;
 
-  /// Steps can ellipsize to nothing; the chevrons and gaps cannot shrink.
+  /// A trail of several steps narrows to the mark, one chevron and a current
+  /// page ellipsized to nothing. A single step ellipsizes to nothing alone.
+  /// Steps narrower than the mark never collapse into it, so their whole
+  /// trail can be narrower than that: its full width is then the least.
   @override
-  double computeMinIntrinsicWidth(double height) => _children.indexed
-      .where((entry) => entry.$1.isOdd)
-      .fold(_gaps, (sum, entry) => sum + entry.$2.getMinIntrinsicWidth(height));
+  double computeMinIntrinsicWidth(double height) {
+    final links = _links;
+    if (links.length < 2) return 0;
+
+    return math.min(
+      _mark.getMinIntrinsicWidth(height) +
+          links[1].getMinIntrinsicWidth(height) +
+          2 * _gap,
+      computeMaxIntrinsicWidth(height),
+    );
+  }
 
   @override
-  double computeMaxIntrinsicWidth(double height) => _children.fold(
-    _gaps,
-    (sum, child) => sum + child.getMaxIntrinsicWidth(height),
-  );
+  double computeMaxIntrinsicWidth(double height) {
+    final links = _links;
+
+    return links.fold(
+      _gap * math.max(0, links.length - 1),
+      (sum, child) => sum + child.getMaxIntrinsicWidth(height),
+    );
+  }
 
   @override
   double computeMinIntrinsicHeight(double width) =>
       computeMaxIntrinsicHeight(width);
 
   @override
-  double computeMaxIntrinsicHeight(double width) => _children.fold(
+  double computeMaxIntrinsicHeight(double width) => _links.fold(
     0,
     (tallest, child) =>
         math.max(tallest, child.getMaxIntrinsicHeight(double.infinity)),
@@ -290,11 +362,10 @@ class _RenderTrail extends RenderBox
 
   @override
   Size computeDryLayout(BoxConstraints constraints) {
-    final children = _children;
-    final childConstraints = _childConstraints(constraints);
-    return _sizeAround(constraints, [
-      for (final (index, child) in children.indexed)
-        child.getDryLayout(childConstraints[index]),
+    final plan = _plan(constraints);
+    return _sizeAround(constraints, plan.fit, [
+      for (final (index, child) in getChildrenAsList().indexed)
+        _dryLayout(child, plan.constraints[index]),
     ]);
   }
 
@@ -303,15 +374,17 @@ class _RenderTrail extends RenderBox
     BoxConstraints constraints,
     TextBaseline baseline,
   ) {
-    final children = _children;
-    final childConstraints = _childConstraints(constraints);
+    final children = getChildrenAsList();
+    final plan = _plan(constraints);
     final sizes = [
       for (final (index, child) in children.indexed)
-        child.getDryLayout(childConstraints[index]),
+        _dryLayout(child, plan.constraints[index]),
     ];
-    final height = _sizeAround(constraints, sizes).height;
+    final height = _sizeAround(constraints, plan.fit, sizes).height;
     for (final (index, child) in children.indexed) {
-      final distance = child.getDryBaseline(childConstraints[index], baseline);
+      final childConstraints = plan.constraints[index];
+      if (childConstraints == null) continue;
+      final distance = child.getDryBaseline(childConstraints, baseline);
       if (distance != null) {
         return (height - sizes[index].height) / 2 + distance;
       }
@@ -320,82 +393,170 @@ class _RenderTrail extends RenderBox
     return null;
   }
 
+  static Size _dryLayout(RenderBox child, BoxConstraints? constraints) =>
+      constraints == null ? Size.zero : child.getDryLayout(constraints);
+
   @override
   void performLayout() {
-    final children = _children;
-    final childConstraints = _childConstraints(constraints);
+    final children = getChildrenAsList();
+    final plan = _plan(constraints);
     for (final (index, child) in children.indexed) {
-      child.layout(childConstraints[index], parentUsesSize: true);
+      final childConstraints = plan.constraints[index];
+      if (childConstraints != null) {
+        child.layout(childConstraints, parentUsesSize: true);
+      }
     }
-    size = _sizeAround(constraints, [for (final child in children) child.size]);
+    _lead = plan.fit.lead;
+    _collapsed = plan.fit.collapsed;
+    size = _sizeAround(constraints, plan.fit, [
+      for (final (index, child) in children.indexed)
+        plan.constraints[index] == null ? Size.zero : child.size,
+    ]);
+
+    void place(RenderBox child, double start) =>
+        (child.parentData! as _TrailParentData).offset = Offset(
+          _textDirection == TextDirection.ltr
+              ? start
+              : size.width - start - child.size.width,
+          (size.height - child.size.height) / 2,
+        );
 
     var start = 0.0;
-    for (final child in children) {
-      final width = child.size.width;
-      (child.parentData! as _TrailParentData).offset = Offset(
-        _textDirection == TextDirection.ltr
-            ? start
-            : size.width - start - width,
-        (size.height - child.size.height) / 2,
-      );
-      start += width + _gap;
+    for (final (index, child) in _links.indexed) {
+      if (_collapsed > 0 && index == 2 * _lead) {
+        // The mark and the steps it stands for share one place.
+        place(_mark, start);
+        for (var step = 0; step < _collapsed; step++) {
+          place(children[index + 2 * step], start);
+        }
+        start += _mark.size.width + _gap;
+      }
+      if (trailShows(index, _lead, _collapsed)) {
+        place(child, start);
+        start += child.size.width + _gap;
+      }
     }
     // Chevrons and gaps never shrink, so a narrow enough box overflows.
-    _overflows = start - _gap > size.width;
+    // Shares that fill the trail can add up a float's last digit over it.
+    _overflows = start - _gap > size.width + precisionErrorTolerance;
   }
 
-  /// Each child's share of the width, at most the trail's height.
-  List<BoxConstraints> _childConstraints(BoxConstraints constraints) => [
-    for (final width in _fit([
-      for (final child in _children)
-        child.getMaxIntrinsicWidth(double.infinity),
-    ], constraints.maxWidth - _gaps))
-      BoxConstraints(maxWidth: width, maxHeight: constraints.maxHeight),
-  ];
+  /// How many steps stay ahead of the mark and how many it stands for, as of
+  /// the last layout.
+  int _lead = 0;
+  int _collapsed = 0;
 
-  /// The trail around children of [sizes]: their widths and gaps, and the
-  /// tallest of them.
-  Size _sizeAround(BoxConstraints constraints, List<Size> sizes) =>
-      constraints.constrain(
-        Size(
-          sizes.fold(_gaps, (sum, size) => sum + size.width),
-          sizes.fold(0, (tallest, size) => math.max(tallest, size.height)),
+  /// Whether the child at [index] is left out of the trail: a mark that does
+  /// not show, or a chevron between collapsed steps.
+  bool _leftOut(int index) => index == childCount - 1
+      ? _collapsed == 0
+      : index.isOdd && !trailShows(index, _lead, _collapsed);
+
+  /// How the trail fits [constraints], and each child's constraints then, at
+  /// most the trail's height: none for a child left out of layout.
+  ({TrailFit fit, List<BoxConstraints?> constraints}) _plan(
+    BoxConstraints constraints,
+  ) {
+    final mark = _mark.getMaxIntrinsicWidth(double.infinity);
+    final natural = [
+      for (final child in _links) child.getMaxIntrinsicWidth(double.infinity),
+    ];
+    final fit = fitTrail(
+      [
+        for (final (index, width) in natural.indexed)
+          index.isEven ? width : width + 2 * _gap,
+      ],
+      constraints.maxWidth,
+      // One glyph beside the ellipsis, in a step's inset: the mark is the
+      // ellipsis in that inset.
+      floor: mark + _glyph,
+      mark: mark,
+    );
+    final height = constraints.maxHeight;
+
+    return (
+      fit: fit,
+      constraints: [
+        for (final (index, width) in natural.indexed)
+          if (trailShows(index, fit.lead, fit.collapsed))
+            BoxConstraints(
+              maxWidth: index.isOdd ? width : fit.widths[index],
+              maxHeight: height,
+            )
+          else if (index.isOdd)
+            null
+          else
+            // As wide as the mark, a collapsed step keeps a place for its
+            // focus ring and its semantics node: on the mark.
+            BoxConstraints(minWidth: mark, maxWidth: mark, maxHeight: height),
+        fit.collapsed > 0 ? BoxConstraints(maxHeight: height) : null,
+      ],
+    );
+  }
+
+  /// The trail around children of [sizes]: the widths and gaps of the ones
+  /// that show, and the tallest step or chevron.
+  Size _sizeAround(BoxConstraints constraints, TrailFit fit, List<Size> sizes) {
+    final shown = [
+      if (fit.collapsed > 0) sizes.last,
+      for (final (index, size) in sizes.indexed.take(sizes.length - 1))
+        if (trailShows(index, fit.lead, fit.collapsed)) size,
+    ];
+
+    return constraints.constrain(
+      Size(
+        shown.fold(
+          _gap * math.max(0, shown.length - 1),
+          (sum, size) => sum + size.width,
         ),
-      );
-
-  /// The width of each child: [natural] while the children fit [available];
-  /// otherwise the chevrons, at odd indices, keep theirs, and the steps take
-  /// fair shares of the rest, shortest first.
-  static List<double> _fit(List<double> natural, double available) {
-    final total = natural.fold(0.0, (sum, width) => sum + width);
-    if (total <= available) return natural;
-
-    final widths = [...natural];
-    var remaining = available;
-    for (var index = 1; index < natural.length; index += 2) {
-      remaining -= natural[index];
-    }
-    final steps = [
-      for (var index = 0; index < natural.length; index += 2) index,
-    ]..sort((a, b) => natural[a].compareTo(natural[b]));
-    for (final (order, index) in steps.indexed) {
-      final share = math.max(0.0, remaining) / (steps.length - order);
-      widths[index] = math.min(natural[index], share);
-      remaining -= widths[index];
-    }
-
-    return widths;
+        sizes
+            .take(sizes.length - 1)
+            .fold(0, (tallest, size) => math.max(tallest, size.height)),
+      ),
+    );
   }
 
   /// The first step's baseline, as a row's first baseline is its first
-  /// item's: the chevron glyphs sit on their own.
+  /// item's: the chevron glyphs sit on their own. A child left out of layout
+  /// has none to ask for, so an empty trail, whose only child is the hidden
+  /// mark, has no baseline.
   @override
-  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
-      defaultComputeDistanceToFirstActualBaseline(baseline);
+  double? computeDistanceToActualBaseline(TextBaseline baseline) {
+    for (final (index, child) in getChildrenAsList().indexed) {
+      if (_leftOut(index)) continue;
+      final distance = child.getDistanceToActualBaseline(baseline);
+      if (distance != null) {
+        return (child.parentData! as _TrailParentData).offset.dy + distance;
+      }
+    }
+
+    return null;
+  }
+
+  /// The mark and the steps under it take no pointer.
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    for (final (index, child) in _links.indexed.toList().reversed) {
+      if (!trailShows(index, _lead, _collapsed)) continue;
+      final offset = (child.parentData! as _TrailParentData).offset;
+      final hit = result.addWithPaintOffset(
+        offset: offset,
+        position: position,
+        hitTest: (result, transformed) =>
+            child.hitTest(result, position: transformed),
+      );
+      if (hit) return true;
+    }
+
+    return false;
+  }
 
   @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      defaultHitTestChildren(result, position: position);
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    for (final (index, child) in getChildrenAsList().indexed) {
+      if (!_leftOut(index)) visitor(child);
+    }
+  }
 
   /// Whether the children are wider than the box.
   bool _overflows = false;
@@ -406,16 +567,42 @@ class _RenderTrail extends RenderBox
   void paint(PaintingContext context, Offset offset) {
     if (!_overflows) {
       _clip.layer = null;
-      defaultPaint(context, offset);
+      _paintChildren(context, offset);
       return;
     }
     _clip.layer = context.pushClipRect(
       needsCompositing,
       offset,
       Offset.zero & size,
-      defaultPaint,
+      _paintChildren,
       oldLayer: _clip.layer,
     );
+  }
+
+  /// Paints what shows. A collapsed step paints only outside its own box,
+  /// where its focus ring draws around the mark: a label short enough to fit
+  /// the mark's width would otherwise show over it.
+  void _paintChildren(PaintingContext context, Offset offset) {
+    for (final (index, child) in getChildrenAsList().indexed) {
+      if (_leftOut(index)) continue;
+      final at = offset + (child.parentData! as _TrailParentData).offset;
+      if (index.isOdd || trailShows(index, _lead, _collapsed)) {
+        context.paintChild(child, at);
+        continue;
+      }
+      final box = Offset.zero & child.size;
+      final around = box.inflate(box.height);
+      context.pushClipPath(
+        needsCompositing,
+        at,
+        around,
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(around)
+          ..addRect(box),
+        (context, offset) => context.paintChild(child, offset),
+      );
+    }
   }
 
   @override

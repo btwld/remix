@@ -1,5 +1,27 @@
 ## Unreleased
 
+- `FortalBreadcrumbs` keeps the current page in view in a narrow trail. A
+  step cut narrower than a glyph and an ellipsis painted nothing, so at 200%
+  text a truncated trail could show only its chevrons. The leading steps
+  now give way to one "…" mark before any step is cut that far, and the
+  current page never does. A leading step no wider than the mark stays
+  ahead of it. The mark takes no press. The steps behind it
+  still read to assistive technology and take keyboard focus, which rings
+  the mark. A collapsed step paints only that ring, so a label short enough
+  to fit the mark's width does not show over it. A trail that fits, and one
+  whose shares all hold a glyph and an ellipsis, lay out as before.
+- `FortalButtonGroup` shrinks its labelled segments in a box too narrow for
+  the group and ellipsizes their labels on one line. The segments sat in a
+  row that could not shrink, so at 200% text a size2 group in a 280px box
+  overflowed. Segments keep their natural widths while the group fits;
+  past that the squares and the chevron keep theirs and the labelled ones
+  share the rest, shortest first, none under its sides, its icon and its
+  height. A group too narrow even for that clips its segments and their
+  highlight at its frame and scrolls: keyboard focus and assistive
+  technology bring a clipped segment into view, and every segment keeps its
+  semantics node.
+  `FortalTextSwap` takes `maxLines` and `overflow` for the one-line label,
+  and holds the cap with `staggerWords` too.
 - Add `FortalActionButton`: a solid 40px button with 18px sides that runs an
   async action and shows it in place. The label crossfades to a pending
   label beside a spinner, then to a success label beside a check that draws

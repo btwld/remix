@@ -76,6 +76,7 @@
     "lib/ui/motion/stroke.dart": "btwld/remix/registry#fortal/motion",
     "lib/ui/motion/swap.dart": "btwld/remix/registry#fortal/motion",
     "lib/ui/motion/timing.dart": "btwld/remix/registry#fortal/motion",
+    "lib/ui/motion/trail_fit.dart": "btwld/remix/registry#fortal/motion",
     "lib/ui/motion/underline.dart": "btwld/remix/registry#fortal/motion",
     "lib/ui/motion/visual.dart": "btwld/remix/registry#fortal/motion",
     "lib/ui/recipes/agent_glyphs_recipe.dart": "btwld/remix/registry#fortal/agent_glyphs_recipe",
