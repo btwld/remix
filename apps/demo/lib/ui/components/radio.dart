@@ -79,10 +79,10 @@ RadioStyler _circle(FortalRadioSize size) {
   };
 
   return RadioStyler(
-        container: .size(
-          circle,
-          circle,
-        ).alignment(.center).borderRadius(.all(FortalTokens.radiusCircle())),
+        container: .size(circle, circle)
+            .alignment(.center)
+            .borderRadius(.all(FortalTokens.radiusCircle()))
+            .wrap(fortalFocusRingTarget(radius: FortalTokens.radiusCircle())),
         indicator: .size(
           dot,
           dot,
@@ -170,15 +170,18 @@ RadioStyler _copy(FortalRadioSize size, bool highContrast) {
       );
 }
 
-/// The 40px touch target and a focus ring around the 40px box inside the
-/// 48px tap target, with the control corner.
+/// The 40px touch target and a focus ring around the circle. A labeled
+/// radio's target is the whole row, and a ring around it runs through the
+/// circle and the label. The row keeps the ring's room around the circle at
+/// rest and focused, so a clipping parent such as an unpadded list never cuts
+/// the ring and focus never moves the layout. A caller's style that wraps
+/// the radio with `fortalFocusRingModifier` on focus replaces this ring,
+/// visible or hidden.
 RadioStyler _target() => RadioStyler()
     .wrap(fortalTouchTarget())
-    .onFocusVisible(
-      RadioStyler().wrap(
-        fortalFocusRingModifier(radius: const .circular(14), inset: 4),
-      ),
-    );
+    .row(BoxStyler().padding(.all(fortalFocusOutlineExtent())))
+    .wrap(fortalFocusRingOnTarget(visible: false))
+    .onFocusVisible(RadioStyler().wrap(fortalFocusRingOnTarget()));
 
 /// A 1px framed card row with 12px padding and the control corner; muted on
 /// hover and press, control-ink frame and a 5% tint when selected. The ring

@@ -14,6 +14,15 @@ RemixBoxEffectsMix {{valuePrefix}}FocusOutline() => RemixBoxEffectsMix(
   outlineOffset: {{typePrefix}}Tokens.focusRingOffset(),
 );
 
+/// How far [{{valuePrefix}}FocusOutline] reaches outside its box: the gap plus the
+/// ring. A row pads by it so the ring of a control at its edge stays inside
+/// the row, where no clipping ancestor can cut it.
+final {{valuePrefix}}FocusOutlineExtent = ContextToken<double>(
+  (c) =>
+      {{typePrefix}}Tokens.focusRingOffset.resolve(c) +
+      {{typePrefix}}Tokens.focusRingWidth.resolve(c),
+);
+
 /// Contiguous slider ring: no rail-coloured notch between neighbouring thumbs.
 /// Its ink and width follow the polished slider's token roles in both modes.
 RemixBoxEffectsMix {{valuePrefix}}SliderFocusOutline() => RemixBoxEffectsMix(
@@ -75,6 +84,24 @@ WidgetModifierConfig {{valuePrefix}}FocusRingModifier({
 }) =>
     WidgetModifierConfig.modifier(_{{typePrefix}}FocusRingMix(radius, visible, inset));
 
+/// The ring around the box marked with [{{valuePrefix}}FocusRingTarget] inside the
+/// wrapped widget, where a ring around the widget itself would cross its
+/// content: the square of a labeled checkbox, not its row.
+///
+/// It is the same modifier as [{{valuePrefix}}FocusRingModifier], so a style merged
+/// over it that wraps with either one replaces it: a caller's own ring never
+/// paints beside this one. Wrap the resting style with `visible: false`, so
+/// focus changes the ring and not the widget tree.
+WidgetModifierConfig {{valuePrefix}}FocusRingOnTarget({bool visible = true}) =>
+    WidgetModifierConfig.modifier(
+      _{{typePrefix}}FocusRingMix(null, visible, 0, onTarget: true),
+    );
+
+/// Marks a box as the one [{{valuePrefix}}FocusRingOnTarget] circles, with [radius]
+/// as the box's corner. It paints nothing under any other ring.
+WidgetModifierConfig {{valuePrefix}}FocusRingTarget({Radius? radius}) =>
+    WidgetModifierConfig.modifier(_{{typePrefix}}FocusRingTargetMix(radius));
+
 extension {{typePrefix}}FocusRingFlexBox on FlexBoxStyler {
   FlexBoxStyler {{valuePrefix}}FocusRing({Radius? radius}) =>
       wrap({{valuePrefix}}FocusRingModifier(radius: radius));
@@ -86,10 +113,16 @@ extension {{typePrefix}}FocusRingBox on BoxStyler {
 }
 
 final class _{{typePrefix}}FocusRingMix extends ModifierMix<_{{typePrefix}}FocusRingModifier> {
-  const _{{typePrefix}}FocusRingMix(this.radius, this.visible, this.inset);
+  const _{{typePrefix}}FocusRingMix(
+    this.radius,
+    this.visible,
+    this.inset, {
+    this.onTarget = false,
+  });
   final Radius? radius;
   final bool visible;
   final double inset;
+  final bool onTarget;
 
   @override
   _{{typePrefix}}FocusRingModifier resolve(BuildContext context) {
@@ -102,13 +135,14 @@ final class _{{typePrefix}}FocusRingMix extends ModifierMix<_{{typePrefix}}Focus
       radius:
           MixOps.resolve(context, Prop.maybe(radius)) ??
           {{typePrefix}}Tokens.radius2.resolve(context),
+      onTarget: onTarget,
     );
   }
 
   @override
   _{{typePrefix}}FocusRingMix merge(_{{typePrefix}}FocusRingMix? other) => other ?? this;
   @override
-  List<Object?> get props => [radius, visible, inset];
+  List<Object?> get props => [radius, visible, inset, onTarget];
 }
 
 final class _{{typePrefix}}FocusRingModifier
@@ -119,12 +153,16 @@ final class _{{typePrefix}}FocusRingModifier
     required this.offset,
     required this.radius,
     required this.inset,
+    this.onTarget = false,
   });
   final Color color;
   final double width;
   final double offset;
   final Radius radius;
   final double inset;
+
+  /// Whether the marked box inside paints the ring, with its own corner.
+  final bool onTarget;
 
   @override
   _{{typePrefix}}FocusRingModifier copyWith({
@@ -133,12 +171,14 @@ final class _{{typePrefix}}FocusRingModifier
     double? offset,
     Radius? radius,
     double? inset,
+    bool? onTarget,
   }) => _{{typePrefix}}FocusRingModifier(
     color: color ?? this.color,
     width: width ?? this.width,
     offset: offset ?? this.offset,
     radius: radius ?? this.radius,
     inset: inset ?? this.inset,
+    onTarget: onTarget ?? this.onTarget,
   );
   @override
   _{{typePrefix}}FocusRingModifier lerp(_{{typePrefix}}FocusRingModifier? other, double t) =>
@@ -150,14 +190,91 @@ final class _{{typePrefix}}FocusRingModifier
           offset: offset + (other.offset - offset) * t,
           radius: Radius.lerp(radius, other.radius, t)!,
           inset: inset + (other.inset - inset) * t,
+          onTarget: t < 0.5 ? onTarget : other.onTarget,
         );
   @override
-  Widget build(Widget child) => CustomPaint(
-    foregroundPainter: _{{typePrefix}}FocusPainter(color, width, offset, radius, inset),
-    child: child,
+  Widget build(Widget child) => onTarget
+      ? _{{typePrefix}}FocusRingScope(ring: this, child: child)
+      : CustomPaint(
+          foregroundPainter: _{{typePrefix}}FocusPainter(
+            color,
+            width,
+            offset,
+            radius,
+            inset,
+          ),
+          child: child,
+        );
+  @override
+  List<Object?> get props => [color, width, offset, radius, inset, onTarget];
+}
+
+/// Hands the ring of [{{valuePrefix}}FocusRingOnTarget] down to the marked box.
+class _{{typePrefix}}FocusRingScope extends InheritedWidget {
+  const _{{typePrefix}}FocusRingScope({required this.ring, required super.child});
+  final _{{typePrefix}}FocusRingModifier ring;
+
+  @override
+  bool updateShouldNotify(_{{typePrefix}}FocusRingScope old) => ring != old.ring;
+}
+
+final class _{{typePrefix}}FocusRingTargetMix
+    extends ModifierMix<_{{typePrefix}}FocusRingTarget> {
+  const _{{typePrefix}}FocusRingTargetMix(this.radius);
+  final Radius? radius;
+
+  @override
+  _{{typePrefix}}FocusRingTarget resolve(BuildContext context) =>
+      _{{typePrefix}}FocusRingTarget(
+        MixOps.resolve(context, Prop.maybe(radius)) ??
+            {{typePrefix}}Tokens.radius2.resolve(context),
+      );
+
+  @override
+  _{{typePrefix}}FocusRingTargetMix merge(_{{typePrefix}}FocusRingTargetMix? other) =>
+      other ?? this;
+  @override
+  List<Object?> get props => [radius];
+}
+
+final class _{{typePrefix}}FocusRingTarget
+    extends WidgetModifier<_{{typePrefix}}FocusRingTarget> {
+  const _{{typePrefix}}FocusRingTarget(this.radius);
+  final Radius radius;
+
+  @override
+  _{{typePrefix}}FocusRingTarget copyWith({Radius? radius}) =>
+      _{{typePrefix}}FocusRingTarget(radius ?? this.radius);
+  @override
+  _{{typePrefix}}FocusRingTarget lerp(_{{typePrefix}}FocusRingTarget? other, double t) =>
+      other == null
+      ? this
+      : _{{typePrefix}}FocusRingTarget(Radius.lerp(radius, other.radius, t)!);
+  @override
+  Widget build(Widget child) => Builder(
+    builder: (context) {
+      final ring = context
+          .dependOnInheritedWidgetOfExactType<_{{typePrefix}}FocusRingScope>()
+          ?.ring;
+
+      // Always a CustomPaint, so a ring arriving with focus does not rebuild
+      // the box under a new parent and restart its animations.
+      return CustomPaint(
+        foregroundPainter: ring == null
+            ? null
+            : _{{typePrefix}}FocusPainter(
+                ring.color,
+                ring.width,
+                ring.offset,
+                radius,
+                0,
+              ),
+        child: child,
+      );
+    },
   );
   @override
-  List<Object?> get props => [color, width, offset, radius, inset];
+  List<Object?> get props => [radius];
 }
 
 class _{{typePrefix}}FocusPainter extends CustomPainter {

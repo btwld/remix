@@ -51,13 +51,14 @@ void main() {
   testWidgets(
     'fortalCheckboxGroupItemStyle preserves checkbox anatomy across the matrix',
     (tester) async {
-      // Item-only label metrics layer on top of the checkbox recipe, so the
+      // Item-only label metrics, the row's room for the focus ring and the
+      // resting ring modifier layer on top of the checkbox recipe, so the
       // resolved specs must stay equal on everything else. Deliberate: this
-      // exempts `label`/`labelSpacing` by substitution rather than comparing
-      // the remaining fields one by one, so the StyleSpec's animation and
-      // widget modifiers keep their coverage instead of silently dropping out
-      // of the assertion. `label`/`labelSpacing` are pinned by the typography
-      // test below.
+      // exempts those by substitution rather than comparing the remaining
+      // fields one by one, so the StyleSpec's animation and the shared widget
+      // modifiers keep their coverage instead of silently dropping out of the
+      // assertion. `label`/`labelSpacing` are pinned by the typography test
+      // below.
       for (final variant in FortalCheckboxVariant.values) {
         for (final size in FortalCheckboxSize.values) {
           for (final highContrast in const [false, true]) {
@@ -79,15 +80,25 @@ void main() {
               ),
             );
 
+            final shared = direct.widgetModifiers!;
+            final ring = wrapped.widgetModifiers!.skip(shared.length);
+            expect(ring, hasLength(1), reason: reason);
+            expect(
+              wrapped.spec.row?.spec.padding,
+              const EdgeInsets.all(4),
+              reason: reason,
+            );
             expect(
               wrapped,
               equals(
                 direct.copyWith(
+                  widgetModifiers: [...shared, ...ring],
                   spec: direct.spec.copyWith(
                     label: wrapped.spec.label,
                     labelSpacing: wrapped.spec.labelSpacing,
                     description: wrapped.spec.description,
                     descriptionSpacing: wrapped.spec.descriptionSpacing,
+                    row: wrapped.spec.row,
                   ),
                 ),
               ),

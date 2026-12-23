@@ -1,5 +1,16 @@
 ## Unreleased
 
+- The keyboard focus ring of `FortalCheckboxGroupItem`, and of `FortalRadio`
+  outside the card variant, now circles the square or circle 2px out instead
+  of the whole 48px target. On a labeled row the old ring ran through the
+  control and the label. An unlabeled `FortalCheckbox` keeps its ring around
+  the 40px box. The row keeps the ring's 4px of room around the control, at
+  rest and focused, so a clipping parent such as an unpadded list never cuts
+  the ring; the row is 8px wider and taller before its minimum target
+  applies. A style that wraps the item or radio with
+  `fortalFocusRingModifier` on focus still replaces the ring, visible or
+  hidden: the default is now `fortalFocusRingOnTarget()`, the same modifier
+  painting around the box marked with `fortalFocusRingTarget()`.
 - Add `FortalActionButton`: a solid 40px button with 18px sides that runs an
   async action and shows it in place. The label crossfades to a pending
   label beside a spinner, then to a success label beside a check that draws

@@ -119,6 +119,11 @@ void main() {
 
     for (final (name, build, root) in <(String, _Build, Finder)>[
       ('checkbox', _checkbox, find.byType(FortalCheckbox)),
+      (
+        'checkbox item',
+        _checkboxItem,
+        find.byType(FortalCheckboxGroupItem<String>),
+      ),
       ('radio', _radio, find.byType(FortalRadio<String>)),
       ('switch', _switch, find.byType(FortalSwitch)),
     ]) {
